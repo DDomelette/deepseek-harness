@@ -258,7 +258,8 @@ describe('PairingSessions', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(START))
     const store = sessions()
-    const sources = (store as unknown as { sources: Map<string, unknown> }).sources
+    const sources = Reflect.get(store, 'sources')
+    if (!(sources instanceof Map)) throw new Error('the pairing store exposed no throttle map')
 
     for (let attempt = 1; attempt <= 4; attempt++) store.stateOf('ZZZZZZZZ', `192.168.0.${attempt}`)
     for (let attempt = 1; attempt <= 5; attempt++) store.stateOf('ZZZZZZZZ', 'locked-peer')

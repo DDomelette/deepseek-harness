@@ -7,7 +7,7 @@
  */
 
 import { randomInt } from 'node:crypto'
-import type { PairedDeviceId } from '@deepseek-ai/dsh-client-connection'
+import type { PairedDeviceId } from './device-brand.ts'
 
 /** Code alphabet: base32 without the glyphs a phone camera or a human confuses (`0/O`, `1/I`). */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
