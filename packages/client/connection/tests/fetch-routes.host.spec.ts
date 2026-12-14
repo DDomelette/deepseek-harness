@@ -1,8 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import type { PeerScope, Principal } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
-import type { BrowserAuth } from '../src/browser-auth.ts'
-import { DEFAULT_MAX_REQUEST_BODY_BYTES } from '../src/http-bridge.ts'
+import { ConnectionAuthentication } from '../src/authentication.ts'
 import { HostConnectionService } from '../src/rpc-host.ts'
 
 async function mounted(): Promise<{
@@ -11,7 +10,7 @@ async function mounted(): Promise<{
 }> {
   const ctx = new Context()
   const fiber = ctx.plugin((pluginCtx) => {
-    new HostConnectionService(pluginCtx, [], {} as BrowserAuth, DEFAULT_MAX_REQUEST_BODY_BYTES)
+    new ConnectionAuthentication(pluginCtx); new HostConnectionService(pluginCtx, [])
   })
   await fiber.await()
   return {
@@ -102,6 +101,44 @@ describe('Connection exact Fetch routes', () => {
     await disposeFiber()
   })
 
+  it('lets a non-owner Peer through an exact route only when its access predicate allows it', async () => {
+    const { connection, dispose: disposeFiber } = await mounted()
+    const guest = connection.createPeer({ principal: GUEST })
+    let allowed = false
+    const access = vi.fn(async (_request: Request, peer: PeerScope) => {
+      await Promise.resolve()
+      return allowed && peer.principal.kind === 'test-guest'
+    })
+    const route = vi.fn(async () => new Response('granted'))
+    const disposeRoute = connection.fetch.register({
+      path: '/api/session.uploadFileBinary',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      access,
+      fetch: route,
+    })
+    const shared = connection.createSharedFetchHandler('/api')
+    const request = (): Request => new Request('http://host/api/session.uploadFileBinary?sessionId=s1', {
+      method: 'POST',
+    })
+
+    const denied = await shared.fetch(request(), guest)
+    expect(denied.status).toBe(403)
+    expect(route).not.toHaveBeenCalled()
+
+    allowed = true
+    const granted = await shared.fetch(request(), guest)
+    expect(granted.status).toBe(200)
+    expect(await granted.text()).toBe('granted')
+    expect(access).toHaveBeenCalledTimes(2)
+
+    expect((await shared.fetch(request(), connection.browserPeer)).status).toBe(200)
+    expect(access).toHaveBeenCalledTimes(2)
+
+    await disposeRoute()
+    await disposeFiber()
+  })
+
   it('refuses exact routes to non-owner Peers while the RPC interceptor still receives them', async () => {
     const { connection, dispose: disposeFiber } = await mounted()
     const route = vi.fn(async () => new Response('route'))
@@ -158,7 +195,7 @@ describe('Connection in-process Peers', () => {
 
   it('disposes a created Peer with the plugin that read the Connection', async () => {
     const ctx = new Context()
-    const provider = ctx.plugin((pluginCtx) => { new HostConnectionService(pluginCtx, [], {} as BrowserAuth) })
+    const provider = ctx.plugin((pluginCtx) => { new ConnectionAuthentication(pluginCtx); new HostConnectionService(pluginCtx, []) })
     await provider.await()
     let created: PeerScope | undefined
     const consumer = ctx.plugin({

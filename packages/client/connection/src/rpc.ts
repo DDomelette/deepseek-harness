@@ -139,8 +139,14 @@ export type ConnectionRpcEndpointMatcher = (endpoint: string) => boolean
 /** HTTP methods supported by exact Fetch routes on the shared API channel. */
 export type ConnectionFetchMethod = 'GET' | 'HEAD' | 'POST'
 
-/** How the node:http bridge presents one request body to its Fetch route. */
-export type ConnectionRequestBodyMode = 'buffered' | 'streaming'
+/**
+ * How the node:http bridge presents one request body to its Fetch route.
+ * `'none'` is the only legal mode for a route that owns no body-carrying
+ * method: Fetch forbids a body on `GET` and `HEAD`, so such a route always
+ * receives a bodyless `Request`, and a client that frames one is refused by
+ * the bridge rather than reaching the route.
+ */
+export type ConnectionRequestBodyMode = 'none' | 'buffered' | 'streaming'
 
 /** One exact, transport-independent Fetch route owned by a Host feature. */
 export interface ConnectionFetchRoute {
@@ -150,14 +156,23 @@ export interface ConnectionFetchRoute {
   readonly methods: readonly ConnectionFetchMethod[]
   /**
    * Buffered requests obey the configured JSON cap; streaming requests arrive
-   * with backpressure and no aggregate cap. GET and HEAD requests never carry
-   * a request body in either mode.
+   * with backpressure and no aggregate cap; `none` belongs to a route that owns
+   * only `GET`/`HEAD`.
    */
   readonly requestBody: ConnectionRequestBodyMode
   /**
+   * Whether a non-owner Peer may reach this route. Omitted keeps the route
+   * owner-only. The shared handler asks before the route reads the request
+   * body; owner Peers reach every exact route without asking.
+   * @param request - the request being dispatched.
+   * @param peer - the authenticated caller.
+   * @returns true to dispatch to {@link fetch}; false answers 403.
+   */
+  readonly access?: (request: Request, peer: PeerScope) => boolean | Promise<boolean>
+  /**
    * Handle one request after the physical carrier has applied its trust and
-   * authentication policy. Only owner Peers reach an exact route; the shared
-   * handler answers 403 for every other principal.
+   * authentication policy. The route reaches this function only when the
+   * caller is the owner or {@link access} allows the request.
    */
   readonly fetch: (request: Request) => Promise<Response>
 }
@@ -251,7 +266,7 @@ export interface ConnectionFetchHandler {
    * Dispatch one already-authenticated request.
    * @param request - Fetch request below the shared channel.
    * @param peer - Peer to dispatch as; required, never defaulted.
-   * @returns the registered response, a 403 response for an exact route and a non-owner Peer, or a 404 response.
+   * @returns the registered response, a 403 response when an exact route refuses a non-owner Peer, or a 404 response.
    */
   fetch(request: Request, peer: PeerScope): Promise<Response>
 }

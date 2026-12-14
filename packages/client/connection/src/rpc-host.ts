@@ -38,6 +38,7 @@ interface ConnectionRpcInterceptor {
 interface RegisteredFetchRoute {
   readonly methods: ReadonlySet<string>
   readonly requestBody: ConnectionFetchRoute['requestBody']
+  readonly access: ConnectionFetchRoute['access']
   readonly fetch: ConnectionFetchRoute['fetch']
 }
 
@@ -148,13 +149,17 @@ export class HostConnectionService extends Service implements HostConnectionHand
         const route = this.fetchRoutes.get(url.pathname)
         return route?.methods.has(method) === true ? route.requestBody : 'buffered'
       },
-      fetch: (request, peer) => {
+      fetch: async (request, peer) => {
         const pathname = new URL(request.url).pathname
         const route = this.fetchRoutes.get(pathname)
         if (route?.methods.has(request.method) === true) {
-          // Exact routes bypass Gateway access checks, so only the owner reaches them.
+          // Exact routes bypass Gateway access checks; omitted access keeps them owner-only.
           // oxlint-disable-next-line typescript/no-unnecessary-condition -- other packages merge non-owner kinds into PrincipalMap.
-          if (peer.principal.kind !== 'owner') return Promise.resolve(new Response('forbidden', { status: 403 }))
+          if (peer.principal.kind !== 'owner') {
+            if (route.access === undefined || !(await route.access(request, peer))) {
+              return new Response('forbidden', { status: 403 })
+            }
+          }
           return route.fetch(request)
         }
         const endpoint = endpointFromPath(channel, pathname)
@@ -175,6 +180,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
     const registered: RegisteredFetchRoute = {
       methods: new Set(route.methods),
       requestBody: route.requestBody,
+      access: route.access,
       fetch: route.fetch,
     }
     return owner.effect(() => {
@@ -341,5 +347,12 @@ function assertFetchRoute(route: ConnectionFetchRoute): void {
   const methods = new Set(route.methods)
   if (methods.size !== route.methods.length) {
     throw new Error(`connection: exact Fetch route ${JSON.stringify(route.path)} repeats a method`)
+  }
+  const bodyMethod = route.methods.find(method => method !== 'GET' && method !== 'HEAD')
+  if (bodyMethod === undefined && route.requestBody !== 'none') {
+    throw new Error(`connection: exact Fetch route ${JSON.stringify(route.path)} owns only GET and HEAD and must declare requestBody 'none'`)
+  }
+  if (bodyMethod !== undefined && route.requestBody === 'none') {
+    throw new Error(`connection: exact Fetch route ${JSON.stringify(route.path)} owns ${bodyMethod} and cannot declare requestBody 'none'`)
   }
 }
