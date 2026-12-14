@@ -7,6 +7,12 @@
   "include": ["src"],
   "references": [
     {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/error"
+    },
+    {
       "path": "../../../vendor/cosmokit"
     },
     {
@@ -26,6 +32,12 @@
     },
     {
       "path": "../fs"
+    },
+    {
+      "path": "../fs-local"
+    },
+    {
+      "path": "../fs-exec-host"
     },
     {
       "path": "../fs-observation-policy"
@@ -52,7 +64,13 @@
       "path": "../../util/values"
     },
     {
+      "path": "../../core/session-store"
+    },
+    {
       "path": "../../session/working-directory"
+    },
+    {
+      "path": "../../experimental/exec-host"
     }
   ]
 }

@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy": Reply with a one-sentence description
   - text: Standard mode
+  - button "Session panel"
   - button "More actions"
   - button "Open the notes panel"
   - button "Open right sidebar"

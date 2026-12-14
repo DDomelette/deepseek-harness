@@ -6,7 +6,9 @@
  * share from the return type.
  */
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
-import type { ArchivedFilter } from './tree.ts'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { reconcileManualOrder, type ArchivedFilter, type SessionRowState } from './tree.ts'
 
 /** Browser-local order account for the hierarchy-free flat Session list. */
 export const FLAT_SESSION_ORDER_KEY = '__flat_session_order__'
@@ -26,6 +28,12 @@ type WorkspaceViewState = {
   sessionOrderByAccount: Record<string, string[]>
   /** Archived-row visibility; omitted in pre-filter v5 snapshots and read as 'default'. */
   archivedFilter?: ArchivedFilter
+}
+
+type SessionOrderSource = {
+  members: Readonly<Record<string, readonly SessionId[]>>
+  summaries: SessionListState['byId']
+  rowState: Pick<SessionRowState, 'pinnedSessionIds' | 'archivedSessionIds'>
 }
 
 /**
@@ -50,6 +58,19 @@ type WorkspaceViewActions = {
     accountKey: string,
     order: readonly string[],
     initialOrders: Readonly<Record<string, readonly string[]>>,
+  ) => void
+  pinSessionOrder: (
+    draft: WorkspaceViewState,
+    sessionId: string,
+    accountKeys: readonly string[],
+    source: SessionOrderSource,
+  ) => void
+  placeForkOrder: (
+    draft: WorkspaceViewState,
+    childId: string,
+    sourceId: string,
+    accountKeys: readonly string[],
+    source: SessionOrderSource,
   ) => void
   setArchivedFilter: (draft: WorkspaceViewState, filter: ArchivedFilter) => void
 }
@@ -103,7 +124,29 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
         d.orderBy = 'manual'
         d.sessionOrderByAccount[accountKey] = [...order]
       },
+      pinSessionOrder: (d, sessionId, accountKeys, source) => {
+        const selected = new Set(accountKeys)
+        d.sessionOrderByAccount = Object.fromEntries(Object.entries(source.members).map(([key, members]) => {
+          const order = reconcileManualOrder(members, d.sessionOrderByAccount[key], source.summaries, source.rowState)
+          return [key, selected.has(key) ? [sessionId, ...order.filter(id => id !== sessionId)] : order]
+        }))
+      },
+      placeForkOrder: (d, childId, sourceId, accountKeys, source) => {
+        if (d.orderBy !== 'manual') return
+        const selected = new Set(accountKeys)
+        for (const [key, members] of Object.entries(source.members)) {
+          if (!selected.has(key) || d.sessionOrderByAccount[key]?.includes(childId)) continue
+          const order: string[] = reconcileManualOrder(members, d.sessionOrderByAccount[key], source.summaries, source.rowState)
+            .filter(id => id !== childId)
+          const at = order.indexOf(sourceId)
+          if (at === -1) continue
+          d.sessionOrderByAccount[key] = [...order.slice(0, at), childId, ...order.slice(at)]
+        }
+      },
       setArchivedFilter: (d, filter: ArchivedFilter) => { d.archivedFilter = filter },
     },
   })
 }
+
+/** The bound write set of one viewing-store instance (what the UiWorkspace service drives). */
+export type WorkspaceViewStoreActions = ReturnType<ReturnType<typeof createWorkspaceViewStore>['create']>['actions']

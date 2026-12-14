@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy": Stream one TypeScript fence for
   - text: Standard mode
+  - button "Session panel"
   - button "More actions"
   - button "Open the notes panel"
   - button "Open right sidebar"
@@ -11,6 +12,7 @@
 - text: Stream one TypeScript fence for the highlighting snapshot. {{clock}}
 - button "Copy"
 - button "Context injection runtime-context"
+- button "Context injection skill-catalog"
 - button "Context injection time-context"
 - text: ts
 - button "Wrap lines" [pressed]

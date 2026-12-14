@@ -8,7 +8,7 @@
 
 打开**设置 → 模型**，输入 [DeepSeek API 密钥](https://platform.deepseek.com/)并保存。模型路由会立即可用，不需要重启服务器。
 
-[模型配置指南](providers.zh.md)介绍其他提供方和自定义 OpenAI 兼容端点。
+[模型配置指南](./providers.zh.md)介绍其他提供方和自定义 OpenAI 兼容端点。
 
 ## 选择工作区
 
@@ -24,8 +24,12 @@ Agent（智能体）可以读取和编辑工作区文件、运行命令、委派
 
 ## 继续使用
 
-- [配置模型](providers.zh.md)
-- [使用 Python SDK](python-sdk.zh.md)
-- [在反向代理之后发布 Web UI](public-deployments.zh.md)
+- [配置模型](./providers.zh.md)
+- [导入 DeepSeek 对话](./deepseek-chat-import.zh.md)
+- [使用自动电脑操作](./computer-use.zh.md)
+- [在 Session 之间发送消息](../session-control.zh.md)
+- [使用 Python SDK](./python-sdk.zh.md)
+- [在反向代理之后发布 Web UI](./public-deployments.zh.md)
+- [卸载 DSH 桌面端](./desktop-uninstall-cleanup.zh.md)
 - [使用其他 CLI 模式](../../../apps/cli/README.zh.md)
 - [开发插件](../develop/basic/index.zh.md)

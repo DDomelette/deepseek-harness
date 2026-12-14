@@ -12,8 +12,8 @@
  * @module @deepseek-ai/dsh-native-command/path-opener
  */
 
-import { release as osRelease } from 'node:os'
-import { dirname, extname, posix } from 'node:path'
+import { isWsl } from './host-environment.ts'
+import { dirname, extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { runNativeCommand, type NativeCommandRunner } from './runner.ts'
 
@@ -88,35 +88,6 @@ type PathOpenIntent = 'default' | 'association' | 'text-editor'
 /** Whether one environment marker is set to a non-empty value. */
 function present(value: string | undefined): boolean {
   return value !== undefined && value !== ''
-}
-
-/** Distinguish WSL from desktop Linux using its process and kernel markers. */
-function isWsl(internals: PathOpenerInternals): boolean {
-  const env = internals.env ?? process.env
-  if (present(env.WSL_DISTRO_NAME) || present(env.WSL_INTEROP)) return true
-  return (internals.osRelease ?? osRelease()).toLowerCase().includes('microsoft')
-}
-
-/**
- * Translate a validated absolute Windows path into the WSL Host's own spelling.
- * Other hosts receive the input unchanged; callers enforce their native path rules.
- * @param path - fully qualified Windows path, passed as one shell-free argument.
- * @param signal - caller lifetime; cancellation terminates path translation.
- * @param internals - platform facts and command runner for adapter tests.
- * @returns an absolute WSL path, or the original path outside WSL.
- */
-export async function windowsPathToHost(
-  path: string,
-  signal: AbortSignal,
-  internals: PathOpenerInternals = {},
-): Promise<string> {
-  signal.throwIfAborted()
-  if ((internals.platform ?? process.platform) !== 'linux' || !isWsl(internals)) return path
-  const { stdout } = await (internals.run ?? runNativeCommand)('wslpath', ['-u', path], signal, 'hidden')
-  signal.throwIfAborted()
-  const translated = stdout.replace(/\r?\n$/, '')
-  if (!posix.isAbsolute(translated)) throw new Error('wslpath returned no absolute Linux path')
-  return translated
 }
 
 /**

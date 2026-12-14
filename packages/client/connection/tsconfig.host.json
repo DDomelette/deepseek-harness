@@ -8,7 +8,9 @@
   "files": [
     "src/api-path.ts",
     "src/api-request-trust.ts",
-    "src/browser-auth.ts",
+    "src/authentication.ts",
+    "src/client/random-uuid.ts",
+    "src/client/rpc.ts",
     "src/connect-protocol.ts",
     "src/http-bridge.ts",
     "src/index.ts",
@@ -18,10 +20,7 @@
     "src/rpc-host.ts",
     "src/rpc-schema.ts",
     "src/rpc.ts",
-    "src/device-brand.ts",
-    "src/device-types.ts",
-    "src/devices.ts",
-    "src/request-authority.ts"
+    "src/types.ts"
   ],
   "references": [
     {
@@ -37,10 +36,10 @@
       "path": "../../core/scope"
     },
     {
-      "path": "../../credentials/credentials"
+      "path": "../../core/session"
     },
     {
-      "path": "../../core/session"
+      "path": "../../credentials/credentials"
     },
     {
       "path": "../../host/webserver"

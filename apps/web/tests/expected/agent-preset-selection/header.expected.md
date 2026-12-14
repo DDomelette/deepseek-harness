@@ -1,6 +1,6 @@
 - navigation "Session hierarchy": Seeded turn
 - text: Minimal mode
-- button "1 subagent"
+- button "Session panel"
 - button "More actions"
 - button "Open the notes panel"
 - button "Open right sidebar"

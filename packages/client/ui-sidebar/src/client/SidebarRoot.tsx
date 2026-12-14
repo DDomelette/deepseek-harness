@@ -18,14 +18,15 @@
  * scrollbar indirection away while it is elsewhere, so a list the user is not
  * pointing at carries no bar.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import clsx from 'clsx'
 import {
   FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
   IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast,
   Tooltip, useModalLayer, writeClipboard,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionHookContext,
   SidebarSectionOwnerProps,
@@ -36,14 +37,6 @@ import css from './SidebarRoot.module.css'
 
 /** Wide-content unmount delay; matches the 150ms wide-content fade-out. */
 const COLLAPSE_SETTLE_MS = 150
-
-/**
- * How long the column's scrollbars stay drawn after the pointer leaves it.
- * The bar is a pointer affordance here, and hiding it on the leave event
- * itself makes it blink out while the pointer is only crossing the column's
- * edge — on the way to the conversation, or around a portalled menu.
- */
-const SCROLLBAR_LINGER_MS = 2000
 
 /** Format complete-build metadata for the local brand badge. */
 function localBuildVersion(): string | undefined {
@@ -74,6 +67,7 @@ function PanelRow({
   id, label, wide, unpinLabel, unpinTooltip, canUnpin, usePanelInfo, selectPanel, setPinned, trackEntryClick, renderFactorySlot,
 }: PanelRowProps) {
   const active = usePanelInfo(info => info.activePanelId === id)
+  const trailing = useId()
   return (
     <div className={clsx(css.panelEntry, wide && css.panelEntryWide, active && css.panelEntryActive)}>
       <Tooltip label={label} delayMs={500} disabled={wide}>
@@ -81,6 +75,7 @@ function PanelRow({
           type="button"
           className={css.panelRow}
           aria-label={label}
+          aria-describedby={trailing}
           aria-current={active ? 'page' : undefined}
           onClick={() => {
             const entry = officialEntry(id)
@@ -96,6 +91,7 @@ function PanelRow({
               {label}
             </span>
           )}
+          <span id={trailing} className={css.panelTrailing}>{renderFactorySlot('sidebar.panel.trailing', { id, wide, active })}</span>
         </button>
       </Tooltip>
       {wide && canUnpin && <Tooltip label={unpinTooltip} side="bottom" align="end" delayMs={500} portal>
@@ -123,7 +119,7 @@ type PanelMoreMenuProps =
 /** The panel list's More launcher: a panel-row button whose menu rows come from `sidebar.panellist.actions`. */
 function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntryClick, renderSlot }: PanelMoreMenuProps) {
   const [open, setOpen] = useState(false)
-  const onDismiss = (): void => { setOpen(false) }
+  const onDismiss = useCallback((): void => { setOpen(false) }, [])
   return (
     <Menu open={open} onClose={onDismiss} portal autoFocus className={css.moreAnchor} listClassName={css.moreMenu}
       anchor={(
@@ -152,7 +148,7 @@ export function SidebarRoot({
   collapsed,
   width,
   drawer,
-  fab = false,
+  animating,
   startSession,
   toggleSidebar,
   selectPanel,
@@ -211,10 +207,9 @@ export function SidebarRoot({
   const animateRail = useRef(!collapsed)
   if (drawer || !collapsed) animateRail.current = !collapsed
 
-  // Scrollbars in the column follow the pointer (.quietBars rebinds them
-  // away): drawn while it is inside, and for SCROLLBAR_LINGER_MS after it
-  // leaves. A pointer that returns within that window cancels the pending
-  // hide rather than restarting from a hidden bar.
+  // Scrollbars in the column follow the pointer: .quietBars rebinds them away
+  // whenever the pointer is outside, and its stylesheet owns the delay and
+  // fade, so a pointer that returns before the fade starts sees no change.
   const column = useRef<HTMLDivElement>(null)
   const sidebarFocus = useRef<Element | null>(null)
   useModalLayer(column, drawer && !collapsed, toggleSidebar)
@@ -229,42 +224,18 @@ export function SidebarRoot({
     if (opener != null && !isBehindModal(opener)) focusWithoutRing(opener, { preventScroll: true })
   }, [drawer, collapsed])
   const [pointerInside, setPointerInside] = useState(false)
-  const lingerTimer = useRef<number | undefined>(undefined)
-  const armLinger = (): void => {
-    if (lingerTimer.current !== undefined) return
-    lingerTimer.current = window.setTimeout(() => {
-      lingerTimer.current = undefined
-      setPointerInside(false)
-    }, SCROLLBAR_LINGER_MS)
-  }
-  const cancelLinger = (): void => {
-    window.clearTimeout(lingerTimer.current)
-    lingerTimer.current = undefined
-  }
-  // Leaving is decided by the column's BOX, not by DOM containment, and only
-  // while the bars are drawn. ui-settings renders its full-viewport panel as a
-  // fixed-position DESCENDANT of this column, so a pointer moved onto that
-  // panel — or onto the conversation once it closes — fires no `pointerleave`
-  // here, and the bars would stay drawn over a column nobody is pointing at.
-  // The element's own leave stays as the one signal geometry cannot give: a
+  // Inside is decided by the column's BOX, not by DOM containment, for every
+  // pointer move that reaches the column. ui-settings renders its
+  // full-viewport panel as a fixed-position DESCENDANT of this column, and the
+  // column's menus and tooltips are React portals, so a pointer over them
+  // fires no `pointerleave` here while their moves still bubble to it. The
+  // element's own leave stays as the one signal geometry cannot give: a
   // pointer that leaves the window emits no further moves.
-  useEffect(() => {
-    if (!pointerInside) return
-    const onMove = (event: PointerEvent): void => {
-      const rect = column.current?.getBoundingClientRect()
-      /* v8 ignore next -- the listener only exists while the column is mounted and revealed. */
-      if (rect === undefined) return
-      const inside = event.clientX >= rect.left && event.clientX < rect.right
-        && event.clientY >= rect.top && event.clientY < rect.bottom
-      if (inside) cancelLinger()
-      else armLinger()
-    }
-    document.addEventListener('pointermove', onMove)
-    return () => {
-      document.removeEventListener('pointermove', onMove)
-      cancelLinger()
-    }
-  }, [pointerInside])
+  const trackPointer = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setPointerInside(event.clientX >= rect.left && event.clientX < rect.right
+      && event.clientY >= rect.top && event.clientY < rect.bottom)
+  }
 
   const buildVersion = localBuildVersion()
   // The local-build fallbacks copy the badge text; the brand button below
@@ -272,33 +243,18 @@ export function SidebarRoot({
   // document-level outside-click listeners see it.
   // Each successful copy bumps the key so a repeated copy replays the toast.
   const [copiedToast, setCopiedToast] = useState<number | null>(null)
+  const clearCopiedToast = useCallback((): void => { setCopiedToast(null) }, [])
+  const openPanel = useCallback((id: string): void => {
+    const entry = officialEntry(id)
+    if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar_more' })
+    const panel = panels.find(candidate => candidate.id === id)
+    if (panel !== undefined) selectPanel(panel.id)
+  }, [panels, selectPanel, trackEntryClick])
   const copyVersion = (version: string) => (): void => {
     void writeClipboard(version).then((ok) => {
       if (ok) setCopiedToast(seq => (seq ?? 0) + 1)
     })
   }
-
-  // Keep the column's plugin seats mounted while the handset button is visible:
-  // their portals, including open settings editors, outlive the hidden column.
-  const floating = collapsed && fab
-  const handsetButton = floating
-    ? (
-      <Tooltip label={t('toggle.open')} delayMs={500}>
-        <button
-          type="button"
-          data-sidebar-opener
-          className={css.fab}
-          aria-label={t('toggle.open')}
-          aria-expanded={false}
-          onClick={() => { toggleSidebar() }}
-        >
-          <span className={css.fabMark} aria-hidden="true">
-            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <FishLogo size={24} /> })}
-          </span>
-        </button>
-      </Tooltip>
-    )
-    : null
 
   const darwinDesktop = isDarwinDesktop()
   // Rail resting state is the whale mark; hovering swaps in the panel icon
@@ -312,7 +268,6 @@ export function SidebarRoot({
         type="button"
         className={clsx(css.iconButton, css.toggle)}
         aria-label={toggleLabel}
-        aria-expanded={!collapsed}
         aria-keyshortcuts={shortcut?.aria}
         onClick={() => { toggleSidebar() }}
       >
@@ -329,176 +284,168 @@ export function SidebarRoot({
   )
 
   return (
-    <>
-      {handsetButton}
-      <div
-        ref={column}
-        hidden={floating}
-        onFocusCapture={(event) => { sidebarFocus.current = event.target }}
-        role={drawer ? 'dialog' : undefined}
-        data-shortcut-modal={drawer ? 'sidebar' : undefined}
-        aria-modal={drawer && !collapsed ? true : undefined}
-        aria-label={drawer ? t('navigation.label') : undefined}
-        tabIndex={drawer ? -1 : undefined}
-        className={clsx(
-          css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
-          !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
-        )}
-        style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
-        onPointerEnter={() => {
-          cancelLinger()
-          setPointerInside(true)
-        }}
-        onPointerLeave={() => { armLinger() }}
-      >
-        {/* macOS hiddenInset titlebar: the strip shares the row with the
+    <div
+      ref={column}
+      onFocusCapture={(event) => { sidebarFocus.current = event.target }}
+      role={drawer ? 'dialog' : undefined}
+      data-shortcut-modal={drawer ? 'sidebar' : undefined}
+      aria-modal={drawer && !collapsed ? true : undefined}
+      aria-label={drawer ? t('navigation.label') : undefined}
+      tabIndex={drawer ? -1 : undefined}
+      className={clsx(
+        css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
+        !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
+      )}
+      style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
+      data-sidebar-animating={animating || undefined}
+      onPointerEnter={trackPointer}
+      onPointerMove={trackPointer}
+      onPointerLeave={() => { setPointerInside(false) }}
+    >
+      {/* macOS hiddenInset titlebar: the strip shares the row with the
           traffic lights and keeps the toggle at the sidebar's top-right. */}
-        {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
-        <div className={css.logoRow} data-window-drag>
-          {/* Expanded, the brand doubles as a New Session shortcut while the
+      {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
+      <div className={css.logoRow} data-window-drag>
+        {/* Expanded, the brand doubles as a New Session shortcut while the
             access snapshot allows `session/create` — except on
             macOS, where it stays part of the logo row's window-drag surface
-            (a button would subtract itself through the global no-drag rule);
+            (the drag-row controls rule would subtract a button);
             the collapsed rail's logo is the expand toggle below instead.
             Mouse clicks on the local-build fallbacks copy the version instead. */}
-          {wide && (() => {
-            const identity = (
-              <span className={css.brandIdentity} aria-hidden="true">
-                <span className={css.brandMark}>
-                  {renderSlot('sidebar.brand.mark', { size: 24 }, {
-                    fallback: buildVersion === undefined
-                      ? <FishLogo size={24} />
-                      : (
-                        <span className={css.copyVersion} data-copy-version onClick={copyVersion(buildVersion)}>
-                          <FishLogo size={24} />
-                        </span>
-                      ),
-                  })}
-                </span>
-                <span className={css.brandName}>
-                  {renderSlot('sidebar.brand.name', {}, {
-                    fallback: buildVersion === undefined
-                      ? <span className={css.fallbackBrandName}>{t('brand.localBuild')}</span>
-                      : (
-                        <span className={clsx(css.localBuildBrand, css.copyVersion)} data-copy-version onClick={copyVersion(buildVersion)}>
-                          <span className={css.localBuildTitle}>{t('brand.localBuild')}</span>
-                          <span className={css.buildVersion}>{buildVersion}</span>
-                        </span>
-                      ),
-                  })}
-                </span>
+        {wide && (() => {
+          const identity = (
+            <span className={css.brandIdentity} aria-hidden="true">
+              <span className={css.brandMark}>
+                {renderSlot('sidebar.brand.mark', { size: 24 }, {
+                  fallback: buildVersion === undefined
+                    ? <FishLogo size={24} />
+                    : <span className={css.copyVersion} data-copy-version onClick={copyVersion(buildVersion)}><FishLogo size={24} /></span>,
+                })}
               </span>
+              <span className={css.brandName}>
+                {renderSlot('sidebar.brand.name', {}, {
+                  fallback: buildVersion === undefined
+                    ? <span className={css.fallbackBrandName}>{t('brand.localBuild')}</span>
+                    : (
+                      <span className={clsx(css.localBuildBrand, css.copyVersion)} data-copy-version onClick={copyVersion(buildVersion)}>
+                        <span className={css.localBuildTitle}>{t('brand.localBuild')}</span>
+                        <span className={css.buildVersion}>{buildVersion}</span>
+                      </span>
+                    ),
+                })}
+              </span>
+            </span>
+          )
+          return darwinDesktop || !canStartSession
+            ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
+            : (
+              <button
+                type="button"
+                className={clsx(css.brand, css.wide)}
+                aria-label={t('session.new.label')}
+                aria-keyshortcuts={newShortcut?.aria}
+                onClick={(event) => {
+                  if ((event.target as Element).closest('[data-copy-version]') !== null) return
+                  openNewSession()
+                }}
+              >
+                {identity}
+              </button>
             )
-            return darwinDesktop || !canStartSession
-              ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
-              : (
+        })()}
+        {!darwinDesktop && toggle}
+      </div>
+
+      {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
+      {canStartSession && (
+        <div className={css.newSessionRow}>
+          {renderSlot('sidebar.session.action', { wide }, {
+            children: (
+              <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
                 <button
                   type="button"
-                  className={clsx(css.brand, css.wide)}
+                  className={css.newSession}
                   aria-label={t('session.new.label')}
                   aria-keyshortcuts={newShortcut?.aria}
-                  onClick={(event) => {
-                    if ((event.target as Element).closest('[data-copy-version]') !== null) return
-                    openNewSession()
-                  }}
+                  onClick={openNewSession}
                 >
-                  {identity}
+                  <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
+                    {wide
+                      ? <IconNewChatOutlineMedium size={14} />
+                      : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
+                    {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
+                  </span></span>
+                  {wide && newShortcut !== undefined && newShortcut.keys.length > 0 && <span className={css.newSessionShortcut} aria-hidden="true">
+                    <ShortcutKeys keys={newShortcut.keys} />
+                  </span>}
                 </button>
-              )
-          })()}
-          {!darwinDesktop && toggle}
+              </Tooltip>
+            ),
+          })}
         </div>
+      )}
 
-        {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
-        {canStartSession && (
-          <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
-            <button
-              type="button"
-              className={css.newSession}
-              aria-label={t('session.new.label')}
-              aria-keyshortcuts={newShortcut?.aria}
-              onClick={openNewSession}
-            >
-              <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
-                {wide
-                  ? <IconNewChatOutlineMedium size={14} />
-                  : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
-                {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
-              </span></span>
-              {wide && newShortcut !== undefined && newShortcut.keys.length > 0 && <span className={css.newSessionShortcut} aria-hidden="true">
-                <ShortcutKeys keys={newShortcut.keys} />
-              </span>}
-            </button>
-          </Tooltip>
-        )}
-
-        <div className={css.scrollRegion}>
-          <div
-            ref={scrollHandoff.bindViewportRef}
-            className={css.scrollArea}
-            data-sidebar-scrollport={wide ? '' : undefined}
-          >
-            {panels.length > 0 && (
-              <nav className={css.panelList} aria-label={t('panels.label')}>
-                {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
-                  <PanelRow
-                    key={id}
-                    id={id}
-                    label={label}
-                    wide={wide}
-                    unpinLabel={t('panels.unpin', { name: label })}
-                    unpinTooltip={t('panels.unpinTooltip')}
-                    canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
-                    setPinned={setPinned}
-                    usePanelInfo={usePanelInfo}
-                    selectPanel={selectPanel}
-                    trackEntryClick={trackEntryClick}
-                    renderFactorySlot={renderFactorySlot}
-                  />
-                ))}
-                {hasEntryActions && (
-                  <PanelMoreMenu
-                    wide={wide}
-                    label={t('panels.more')}
-                    entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)
-                      .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
-                    onOpen={(id) => {
-                      const entry = officialEntry(id)
-                      if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar_more' })
-                      const panel = panels.find(candidate => candidate.id === id)
-                      if (panel !== undefined) selectPanel(panel.id)
-                    }}
-                    onPinnedChange={setPinned}
-                    trackEntryClick={trackEntryClick}
-                    renderSlot={renderSlot}
-                  />
-                )}
-              </nav>
-            )}
-            <div className={css.regionArea}>
-              {renderSlot('sidebar.workspaces', {
-                wide,
-                expandSidebar: () => { if (collapsed) toggleSidebar() },
-              }, { hookContext: sectionHookContext })}
-            </div>
+      <div className={css.scrollRegion}>
+        <div
+          ref={scrollHandoff.bindViewportRef}
+          className={css.scrollArea}
+          data-sidebar-scrollport={wide ? '' : undefined}
+        >
+          {panels.length > 0 && (
+            <nav className={css.panelList} aria-label={t('panels.label')}>
+              {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
+                <PanelRow
+                  key={id}
+                  id={id}
+                  label={label}
+                  wide={wide}
+                  unpinLabel={t('panels.unpin', { name: label })}
+                  unpinTooltip={t('panels.unpinTooltip')}
+                  canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
+                  setPinned={setPinned}
+                  usePanelInfo={usePanelInfo}
+                  selectPanel={selectPanel}
+                  trackEntryClick={trackEntryClick}
+                  renderFactorySlot={renderFactorySlot}
+                />
+              ))}
+              {hasEntryActions && (
+                <PanelMoreMenu
+                  wide={wide}
+                  label={t('panels.more')}
+                  entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)
+                    .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
+                  onOpen={openPanel}
+                  onPinnedChange={setPinned}
+                  trackEntryClick={trackEntryClick}
+                  renderSlot={renderSlot}
+                />
+              )}
+            </nav>
+          )}
+          <div className={css.regionArea}>
+            {renderSlot('sidebar.workspaces', {
+              wide,
+              expandSidebar: () => { if (collapsed) toggleSidebar() },
+            }, { hookContext: sectionHookContext })}
           </div>
-          <span className={css.scrollFade} aria-hidden="true" />
         </div>
+        <span className={css.scrollFade} aria-hidden="true" />
+      </div>
 
-        {copiedToast !== null && (
-          <Toast key={copiedToast} tone="success" text={t('version.copied')} onDone={() => { setCopiedToast(null) }} />
-        )}
+      {copiedToast !== null && (
+        <Toast key={copiedToast} tone="success" text={t('version.copied')} onDone={clearCopiedToast} />
+      )}
 
-        {/* Footer actions stack above Settings in both sidebar widths. */}
-        <div className={css.footArea}>
-          <div className={css.footerActions}>
-            {renderSlot('sidebar.footer.action', { wide })}
-          </div>
-          <div className={css.settingsArea}>
-            {renderSlot('sidebar.settings', { wide })}
-          </div>
+      {/* Footer actions stack above Settings in both sidebar widths. */}
+      <div className={css.footArea}>
+        <div className={css.footerActions}>
+          {renderSlot('sidebar.footer.action', { wide })}
+        </div>
+        <div className={css.settingsArea}>
+          {renderSlot('sidebar.settings', { wide })}
         </div>
       </div>
-    </>
+    </div>
   )
 }

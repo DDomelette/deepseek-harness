@@ -1,37 +1,20 @@
 /** Browser caller for generic Connection unary RPC channels. */
 
-import {
-  RpcId,
-  type ClientRequest,
-  type RpcId as RpcIdType,
-} from '../rpc.ts'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { ClientRequest, RpcId as RpcIdType } from '../rpc.ts'
 import type { ClientConnectionRpc, ConnectionRpcResult } from '../rpc.ts'
 import { randomUuid } from './random-uuid.ts'
 
-const INTERNAL_BASE = 'http://dsh.internal'
 const CHANNEL_PATTERN = /^\/[A-Za-z0-9._~-]+$/
 const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
 
-/** Transport this caller posts through; given a route relative to its application mount. */
-export type RpcFetch = (input: string, init: RequestInit) => Promise<Response>
-
 /**
- * A unary call the carrier refused with an HTTP status. The status is the one
- * fact a caller cannot recover from the message, and it is what separates an
- * expired browser session (401) from a rejected authority (403).
+ * Transport this caller posts through; same signature as the global `fetch`.
+ * Receives the document-relative route so a carrier resolves it against its own base.
  */
-export class ConnectionHttpError extends Error {
-  /**
-   * @param status - response status that failed the call.
-   * @param message - diagnostic naming the target and the status.
-   */
-  constructor(readonly status: number, message: string) {
-    super(message)
-    this.name = 'ConnectionHttpError'
-  }
-}
+export type RpcFetch = (input: string | URL, init: RequestInit) => Promise<Response>
 
-/** Worker-local opener for decoded Gateway Remote streams. */
+/** Worker-local opener for decoded Gateway Remote streams; `uplink` carries the Client's items for the stream. */
 export type RpcStreamOpen = (
   endpoint: string,
   payload: unknown,
@@ -46,19 +29,22 @@ export type RpcStreamOpen = (
  * @returns caller that owns request correlation and response-envelope validation.
  */
 export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStreamOpen): ClientConnectionRpc {
-  const send: RpcFetch = doFetch ?? ((input, init) => globalThis.fetch(requestUrl(input), init))
+  const send: RpcFetch = doFetch ?? ((input, init) => globalThis.fetch(input, init))
   return {
     async call(channel, endpoint, payload, signal) {
       assertTarget(channel, endpoint)
-      const rpcId = RpcId(randomUuid())
+      const rpcId = brandString<RpcIdType>(randomUuid())
       const message: ClientRequest = {
         type: 'client-request',
         rpcId,
         method: endpoint,
         payload,
       }
+      // The channel key is absolute; a page posts the document-relative form, and
+      // a carrier that resolves against the Host root accepts the same form.
+      const route = `${channel}/${endpoint}`.slice(1)
       const response = await send(
-        `${channel.slice(1)}/${endpoint}`,
+        route,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -67,10 +53,7 @@ export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStrea
         },
       )
       if (!response.ok) {
-        throw new ConnectionHttpError(
-          response.status,
-          `transport failure for ${channel}/${endpoint}: HTTP ${String(response.status)}`,
-        )
+        throw new Error(`transport failure for ${channel}/${endpoint}: HTTP ${response.status}`)
       }
       const mediaType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
       const full = mediaType === 'multipart/form-data'
@@ -94,50 +77,7 @@ export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStrea
   }
 }
 
-function parseConnectionResponse(value: unknown): {
-  readonly rpcId: RpcIdType
-  readonly result: ConnectionRpcResult<unknown>
-} {
-  if (!isRecord(value) || value.type !== 'server-response' || typeof value.rpcId !== 'string') {
-    throw new TypeError('connection: invalid server-response envelope')
-  }
-  const result = value.result
-  if (!isRecord(result)) throw new TypeError('connection: invalid server-response result')
-  if (result.ok === true) {
-    return {
-      rpcId: RpcId(value.rpcId),
-      result: { ok: true, value: result.value },
-    }
-  }
-  if (result.ok !== false || !isRecord(result.error)) {
-    throw new TypeError('connection: invalid server-response result')
-  }
-  const error = result.error
-  if (typeof error.code !== 'string' || typeof error.message !== 'string' || !isRecord(error.details)) {
-    throw new TypeError('connection: invalid server-response failure')
-  }
-  return {
-    rpcId: RpcId(value.rpcId),
-    result: {
-      ok: false,
-      error: { code: error.code, message: error.message, details: error.details },
-    },
-  }
-}
-
-function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/**
- * Decode a multipart unary envelope, writing each byte part back onto its path.
- * @param response - multipart response produced by the Host carrier.
- * @returns the same envelope shape the JSON carrier yields.
- */
-async function parseBinaryResponse(response: Response): Promise<{
-  readonly rpcId: RpcIdType
-  readonly result: ConnectionRpcResult<unknown>
-}> {
+async function parseBinaryResponse(response: Response): Promise<ReturnType<typeof parseConnectionResponse>> {
   const body = await response.formData()
   const fields = new Map<string, string | Blob>()
   for (const [name, value] of body) {
@@ -189,34 +129,45 @@ async function parseBinaryResponse(response: Response): Promise<{
     })
   }
   if (fields.size !== 0) throw new TypeError('connection: invalid binary response fields')
-  return { rpcId: full.rpcId, result: { ok: true, value: root.value } }
+  return {
+    rpcId: full.rpcId,
+    result: { ok: true, value: root.value },
+  }
 }
 
-/**
- * Resolve a default transport route inside the application mount.
- * @param route - validated document-relative RPC route.
- * @returns the absolute request URL.
- */
-function requestUrl(route: string): URL {
-  const base = resolveBase()
-  const root = base.endsWith('/') ? base : `${base}/`
-  return new URL(route, root)
+function parseConnectionResponse(value: unknown): {
+  readonly rpcId: RpcIdType
+  readonly result: ConnectionRpcResult<unknown>
+} {
+  if (!isRecord(value) || value.type !== 'server-response' || typeof value.rpcId !== 'string') {
+    throw new TypeError('connection: invalid server-response envelope')
+  }
+  const result = value.result
+  if (!isRecord(result)) throw new TypeError('connection: invalid server-response result')
+  if (result.ok === true) {
+    return {
+      rpcId: brandString<RpcIdType>(value.rpcId),
+      result: { ok: true, value: result.value },
+    }
+  }
+  if (result.ok !== false || !isRecord(result.error)) {
+    throw new TypeError('connection: invalid server-response result')
+  }
+  const error = result.error
+  if (typeof error.code !== 'string' || typeof error.message !== 'string' || !isRecord(error.details)) {
+    throw new TypeError('connection: invalid server-response failure')
+  }
+  return {
+    rpcId: brandString<RpcIdType>(value.rpcId),
+    result: {
+      ok: false,
+      error: { code: error.code, message: error.message, details: error.details },
+    },
+  }
 }
 
-/**
- * Base every request resolves against, so a deployment that mounts the app
- * under a prefix keeps its RPC routes inside that mount. A document answers
- * with its own base; a worker has no document, so its script directory is the
- * equivalent anchor — its origin alone would leave the mount.
- * @returns the document base, the worker script directory, or the internal base.
- */
-function resolveBase(): string {
-  const documentBase = (globalThis as { document?: { baseURI?: string } }).document?.baseURI
-  if (documentBase !== undefined && documentBase !== '' && documentBase !== 'null') return documentBase
-  const href = (globalThis as { location?: { href?: string } }).location?.href
-  if (href !== undefined && href !== '' && href !== 'null') return new URL('.', href).href
-  const origin = (globalThis as { location?: { origin?: string } }).location?.origin
-  return origin !== undefined && origin !== 'null' ? origin : INTERNAL_BASE
+function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function assertTarget(channel: string, endpoint: string): void {

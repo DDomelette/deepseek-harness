@@ -1,12 +1,12 @@
 /**
- * Generate the model-facing client slot catalog served by the Client Slot
- * Inspect Provider. A dynamic package's browser half can only contribute UI
+ * Generate the model-facing client slot catalog consumed by `cordis_inspect
+ * what:"client"`. A dynamic package's browser half can only contribute UI
  * through `ctx.slots.register`, and every fact it needs to do that safely —
  * which keys exist, what each register call must pass, what the component
  * receives, who already occupies the seat, and when the seat exists at all —
  * is decided at compile time by the shipped web bundle. This generator reads
- * those facts lexically (no type-checker program) and emits them as a data
- * module inside `cordis-client-runner`, so the Client Inspect Provider describes the browser
+ * those facts from source and emits them as a data
+ * module inside `tool-cordis`, so the host-side toolset teaches the browser
  * surface without importing a single client runtime module.
  *
  * `--check` verifies the committed artifact is fresh.
@@ -48,9 +48,11 @@ const MAX_DECL_CHARS = 1200
  * share that hands down a subsystem instead of a share, and prose that grew
  * into a manual. Every report also lists one line per standard prop seat of its
  * scope, so the widest Session-scope slot (`tool.call.toolview`, with the
- * global and Session access seats) sets the current 125.
+ * global, document, theme, and Session access seats and one occupant line per keyed tool view) sets the current 138. Three of
+ * those occupant lines are the Office rows registered under the earlier `office_*` tool names, which keep calls
+ * recorded before the rename readable.
  */
-const MAX_ENTRY_LINES = 125
+const MAX_ENTRY_LINES = 138
 
 /** One register-call option as the catalog teaches it. */
 interface OptionDoc {
@@ -62,7 +64,7 @@ interface OptionDoc {
 
 /**
  * Register options per cardinality, curated from `KindOptions` in
- * `packages/client/ui-slots/src/index.ts` — the authority for what a register
+ * `packages/client/ui-slots/src/client/index.ts` — the authority for what a register
  * call may pass. Curated rather than projected because the authority is a
  * conditional type keyed on the slot's kind: it has no per-kind declaration a
  * lexical scan could read, and its own JSDoc addresses the compiler, not a
@@ -83,8 +85,9 @@ const REGISTER_OPTIONS: Readonly<Record<(typeof KINDS)[number], readonly OptionD
     { name: 'select', requirement: 'required', type: '(owner) => unknown | null', doc: 'Pure routing selector. Entries are tried in ascending order; the first non-null result wins and arrives as the component\'s `matched` prop. All-null falls through to the owner\'s fallback.' },
   ],
   hoc: [
-    { name: 'id', requirement: 'required', type: 'string', doc: 'Your layer key. A fresh id adds a layer; reusing a shipped id replaces that layer. Your component must render its `children` prop: a layer that omits it hides the owner content, such as the whole conversation and its composer.' },
-    { name: 'order', requirement: 'optional', type: 'number', doc: 'Nesting position, ascending (default 0); the lowest order is the outermost layer. Render the `children` prop exactly once.' },
+    { name: 'id', requirement: 'required', type: 'string', doc: 'Your layer key. A fresh id adds a layer; reusing a shipped id replaces that layer. Your component may omit `children`, which replaces everything inside the layer.' },
+    { name: 'key', requirement: 'optional', type: 'string', doc: 'Dispatch key this layer serves; omitted, it serves every dispatch. Within one id, an exact-key layer replaces the wildcard layer for that key.' },
+    { name: 'order', requirement: 'optional', type: 'number', doc: 'Nesting position, ascending (default 0); the lowest order is the outermost layer. Render the `children` prop at most once.' },
   ],
 }
 
@@ -98,7 +101,7 @@ const CLIENT_NOTES: readonly string[] = [
   PRIORITY_NOTE,
   'You cannot `import` anything, so the design-system components are out of reach: build markup with `React.createElement` and ship CSS through `styles.insert(css)`. Use the theme CSS variables (`var(--dsw-alias-bg-layer-1)`, `var(--dsw-alias-label-primary)`, …) instead of literal colors, or your contribution breaks in the other color scheme.',
   'Every component receives the framework hook seats listed under `framework props` for its scope; a selector hook is called with a selector, e.g. `useSessions(state => state.current)`.',
-  'A Slot key is registrable only while the entry that declares it is mounted. Read a failed browser registration through `cordis_inspect_self` with its `pluginId` and `packageId`.',
+  'This catalog is the COMPILE-TIME contract of the shipped web bundle, not a snapshot of one page: a key is registrable only where the owner that declares it is mounted. A failed registration surfaces in the browser-half load report — read it back with `cordis_inspect what:"temporary"`.',
 ]
 
 /** Standard-kit interface that applies to each scope, beyond the global one. */
@@ -350,10 +353,13 @@ function ownerCompositionNames(type: ts.TypeNode): string[] {
   return []
 }
 
-/** How a keyed slot's key domain is constrained, '' for the other kinds. */
+/** How a keyed slot's key domain, or a hoc slot's layer dispatch keys, is constrained; '' for the other kinds. */
 function keyDomainOf(declaration: SlotDeclaration, occupants: readonly SlotRegistration[]): string {
-  if (declaration.kind !== 'keyed') return ''
   const taken = [...new Set(occupants.flatMap(occupant => occupant.entryKey === undefined ? [] : [occupant.entryKey]))].sort()
+  if (declaration.kind === 'hoc') {
+    return taken.length === 0 ? '' : `open: any entryKey the owner dispatches; a layer without key serves every dispatch, already taken: ${taken.join(', ')}`
+  }
+  if (declaration.kind !== 'keyed') return ''
   const shipped = taken.length === 0 ? 'none are taken yet' : `already taken: ${taken.join(', ')}`
   return declaration.keyProps === undefined
     ? `open: any string the owner dispatches (no compile-time key set), ${shipped}`
@@ -458,8 +464,8 @@ export function renderClientCatalog(entries: readonly SlotEntry[]): string {
     ' * `pnpm run gen-client-catalog` to regenerate (freshness-gated by',
     ' * `pnpm run verify-client-catalog` in doc-sync).',
     ' *',
-    ' * The Client Slot Inspect Provider serves the shipped web bundle\'s slot API:',
-    ' * every SlotMap key a',
+    ' * The compile-time contract of the shipped web bundle\'s slot surface, as',
+    ' * `cordis_inspect what:"client"` serves it to the model: every SlotMap key a',
     ' * browser half can register into, what that register call must pass, what the',
     ' * component receives, who already occupies the seat, and which owner has to be',
     ' * mounted for the seat to exist. Data only — this module is the one legitimate',
@@ -513,7 +519,8 @@ export function renderClientCatalog(entries: readonly SlotEntry[]): string {
     '  occupants: readonly string[]',
     '  /**',
     '   * `shadows-shipped-ui` when registering here replaces shipped UI; `wraps-owner-content` when your',
-    '   * component wraps the owner content and must render `children`; `none` when additive.',
+    '   * component wraps the owner content and renders `children` at most once, omitting it to replace',
+    '   * that content; `none` when additive.',
     '   */',
     '  replaceRisk: string',
     '  /** A minimal browser half that registers into this slot. */',
