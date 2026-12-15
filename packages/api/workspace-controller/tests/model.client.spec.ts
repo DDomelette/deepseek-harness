@@ -3,6 +3,8 @@ import {
   ClientWorkspaceModel, type WorkspaceRemote,
 } from '../src/client/index.ts'
 import type {
+  WorkspaceArchiveAllSessionsRequest,
+  WorkspaceArchiveAllSessionsValue,
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
   WorkspaceBaseline,
@@ -101,6 +103,10 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     request: WorkspaceArchiveSessionRequest,
   ) => Promise<RemoteResult<WorkspaceArchiveValue>> = request =>
     Promise.resolve(remoteOk(archiveValue([request.sessionId])))
+  onArchiveAllSessions: (
+    _request: WorkspaceArchiveAllSessionsRequest,
+  ) => Promise<RemoteResult<WorkspaceArchiveAllSessionsValue>> = () =>
+    Promise.resolve(remoteOk({ ...archiveValue([]), newlyArchivedSessionIds: [] }))
   onUnarchiveSession: (
     request: WorkspaceUnarchiveSessionRequest,
   ) => Promise<RemoteResult<WorkspaceArchiveValue>> = request =>
@@ -142,6 +148,13 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
   archiveSession(request: WorkspaceArchiveSessionRequest): Promise<RemoteResult<WorkspaceArchiveValue>> {
     this.record('archiveSession', request)
     return this.onArchiveSession(request)
+  }
+
+  archiveAllSessions(
+    request: WorkspaceArchiveAllSessionsRequest,
+  ): Promise<RemoteResult<WorkspaceArchiveAllSessionsValue>> {
+    this.record('archiveAllSessions', request)
+    return this.onArchiveAllSessions(request)
   }
 
   unarchiveSession(request: WorkspaceUnarchiveSessionRequest): Promise<RemoteResult<WorkspaceArchiveValue>> {
@@ -582,6 +595,29 @@ describe('ClientWorkspaceModel', () => {
 
     await expect(model.archiveSession(sid('pinned'))).resolves.toMatchObject({ ok: true })
     expect(model.getSnapshot().archivedSessionIds).toEqual(['pinned'])
+    expect(model.getSnapshot().pinnedSessionIds).toEqual(['kept'])
+  })
+
+  it('installs a Workspace archive echo, drops the archived pins, and ignores a superseded reply', async () => {
+    const remote = new FakeWorkspaceRemote()
+    const model = modelFor(remote)
+    baseline(model, [], [], [sid('a'), sid('kept')])
+    remote.onArchiveAllSessions = () => Promise.resolve(remoteOk({
+      ...archiveValue([sid('a'), sid('b')]), newlyArchivedSessionIds: [sid('a'), sid('b')],
+    }))
+    await expect(model.archiveAllSessions(wid('one'))).resolves.toMatchObject({ ok: true })
+    expect(remote.calls).toContainEqual({ method: 'archiveAllSessions', request: { workspaceId: 'one' } })
+    expect(model.getSnapshot().archivedSessionIds).toEqual(['a', 'b'])
+    expect(model.getSnapshot().pinnedSessionIds).toEqual(['kept'])
+
+    const gate = deferred<RemoteResult<WorkspaceArchiveAllSessionsValue>>()
+    remote.onArchiveAllSessions = () => gate.promise
+    const pending = model.archiveAllSessions(wid('one'))
+    const later = model.archiveSession(sid('c'))
+    await later
+    gate.resolve(remoteOk({ ...archiveValue([sid('stale')]), newlyArchivedSessionIds: [sid('kept')] }))
+    await pending
+    expect(model.getSnapshot().archivedSessionIds).toEqual(['c'])
     expect(model.getSnapshot().pinnedSessionIds).toEqual(['kept'])
   })
 

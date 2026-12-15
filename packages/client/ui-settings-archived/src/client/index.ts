@@ -19,7 +19,7 @@ import { de, en, es, fr, ja, pt, ru, zh, type ArchivedSettingsKey } from './loca
 export type { ArchivedSectionInjected, ArchivedSectionProps } from './ArchivedSection.tsx'
 export type { ArchivedSettingsKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.archived': ArchivedSettingsKey
   }

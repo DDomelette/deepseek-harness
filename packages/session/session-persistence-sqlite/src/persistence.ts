@@ -8,7 +8,13 @@ import pLimit, { type LimitFunction } from 'p-limit'
 import { z } from 'zod'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
-import { SessionPersistence, SessionAlreadyExistsError, SessionPersistenceNotFoundError, materializeCreateHeader } from '@deepseek-ai/dsh-session-persistence'
+import {
+  SessionPersistence,
+  SessionAlreadyExistsError,
+  SessionPersistenceDeletionUnsupportedError,
+  SessionPersistenceNotFoundError,
+  materializeCreateHeader,
+} from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceOpenOptions,
   SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -187,6 +193,15 @@ export class SqliteSessionPersistence extends SessionPersistence {
     if (process.platform === 'win32') return
     const directory = await open(this.directory, 'r')
     try { await directory.sync() } finally { await directory.close() }
+  }
+
+  /**
+   * Refuse permanent deletion: the immutable Segment and event graph has no delete path.
+   * @param _id - Session whose deletion was requested.
+   * @returns a rejected promise naming the SQLite backend.
+   */
+  delete(_id: SessionId): Promise<void> {
+    return Promise.reject(new SessionPersistenceDeletionUnsupportedError('SQLite'))
   }
 
   async create(header: SessionHeader, options?: SessionPersistenceCreateOptions) {

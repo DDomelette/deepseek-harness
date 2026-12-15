@@ -34,8 +34,11 @@ import subagentsRemote from '@deepseek-ai/dsh-subagent/remote'
 import sessionStatusRemote from '@deepseek-ai/dsh-client-ui-session-status/remote'
 export type {} from '@deepseek-ai/dsh-client-ui-session-status/remote'
 import sessionRemote from '@deepseek-ai/dsh-api-session-controller/remote'
+import sessionPinsRemote from '@deepseek-ai/dsh-session-pins/remote'
 import jobRemote from '@deepseek-ai/dsh-api-job-controller/remote'
 import workspaceRemote from '@deepseek-ai/dsh-api-workspace-controller/remote'
+import notesRemote from '@deepseek-ai/dsh-notes/remote'
+import mobRemote from '@deepseek-ai/dsh-mob/remote'
 import terminalRemote from '@deepseek-ai/dsh-api-terminal-controller/remote'
 import workspaceFilesRemote from '@deepseek-ai/dsh-api-workspace-files/remote'
 import webRemote from '@deepseek-ai/dsh-web/remote'
@@ -85,6 +88,9 @@ export type {} from '@deepseek-ai/dsh-subagent/remote'
 export type * from '@deepseek-ai/dsh-subagent/client'
 export type {} from '@deepseek-ai/dsh-api-session-controller/remote'
 export type * from '@deepseek-ai/dsh-api-session-controller/types'
+export type {} from '@deepseek-ai/dsh-session-pins/remote'
+export type {} from '@deepseek-ai/dsh-notes/remote'
+export type {} from '@deepseek-ai/dsh-mob/remote'
 export type {} from '@deepseek-ai/dsh-api-job-controller/remote'
 export type * from '@deepseek-ai/dsh-api-job-controller/types'
 export type {} from '@deepseek-ai/dsh-api-workspace-controller/remote'
@@ -215,7 +221,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       messageFeedbackRemote, sessionFeedbackRemote,
       fileUploadsRemote, fileReferencesRemote, sessionReferencesRemote,
       permissionPresetsRemote, subagentsRemote, sessionRemote, sessionStatusRemote, jobRemote,
-      workspaceRemote, workspaceFilesRemote, terminalRemote,
+      workspaceRemote, workspaceFilesRemote, terminalRemote, sessionPinsRemote, notesRemote, mobRemote,
       officeKitRemote, userQuestionsRemote, webRemote, actionCardsRemote, pluginRecommendationsRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))

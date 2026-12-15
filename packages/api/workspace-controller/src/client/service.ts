@@ -203,6 +203,9 @@ export class WorkspaceController extends Service implements IWorkspaces {
   async archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[]> {
     const result = await this.model.archiveAllSessions(workspaceId)
     if (!result.ok) throw new WorkspaceArchiveError(result.error)
+    // The Host drops the archived Sessions' pins through the pins owner, which
+    // this namespace does not carry, so the ordered model is re-read.
+    await this.pinsModel.reload()
     return result.value.newlyArchivedSessionIds
   }
 

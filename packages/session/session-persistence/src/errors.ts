@@ -36,6 +36,15 @@ export class SessionAlreadyOwnedError extends Error {
   }
 }
 
+/** A backend that does not implement permanent Session deletion refused the request. */
+export class SessionPersistenceDeletionUnsupportedError extends Error {
+  /** @param backend - human-facing backend name for the refusal. */
+  constructor(readonly backend: string) {
+    super(`${backend} Session persistence does not support permanent deletion; use a backend that implements deletion`)
+    this.name = 'SessionPersistenceDeletionUnsupportedError'
+  }
+}
+
 /** A mutation (`append`/`flush`) was called on a read handle. */
 export class SessionReadOnlyError extends Error {
   /**

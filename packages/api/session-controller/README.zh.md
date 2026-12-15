@@ -84,7 +84,7 @@ Client 的首次 `follow`、重连首屏与 `loadOlder()` 至少请求 50 条以
 
 冷列表会隐藏 header 中没有 `cwd` 的已存储会话，因为任何 Workspace 都无法认领它；但 Workspace 注册表已归档的会话除外：已归档设置页读取同一份列表，必须能恢复或删除该行。
 
-`session.delete` 委托给可选的 `ctx.sessionDeletion` 服务（[递归删除](../../session/session-deletion/README.zh.md)），并返回被删除的全部身份。未挂载该服务的部署回答 `session/deletion-unavailable`，而不是传输失败。持久删除计划、持久化清理与 Workspace 账目移除都由该服务负责，因此 Remote 方法只映射它的封闭失败码：已附加的会话或子孙给出 `session/running` 并携带 `runningSessionIds`，非递归删除会留下孤儿子孙时给出 `session/has-descendants` 并携带所请求的 id，`session-not-found` 与其他一元动词一致。`recursive` 需显式开启；已归档设置页发送 `true`，因为一次确认删除要移除整个子代理子树。其他失败保持为内部 Remote 错误，因此存储故障不会被读成业务拒绝。
+`session.delete` 委托给可选的 `ctx.sessionDeletion` 服务（[递归删除](../../session/session-deletion/README.zh.md)），并返回被删除的全部身份。未挂载该服务的部署回答 `session/deletion-unavailable`，而不是传输失败。持久删除计划、持久化清理与 Workspace 账目移除都由该服务负责，因此 Remote 方法只映射它的封闭失败码：已附加的会话或子孙给出 `session/running` 并携带 `runningSessionIds`，非递归删除会留下孤儿子孙时给出 `session/has-descendants` 并携带所请求的 id，`session-not-found` 与其他一元动词一致。没有永久删除能力的持久化后端回答 `session/deletion-unsupported`。`recursive` 需显式开启；已归档设置页发送 `true`，因为一次确认删除要移除整个子代理子树。其他失败保持为内部 Remote 错误，因此存储故障不会被读成业务拒绝。
 
 <a id="client-references"></a>
 ## Client 引用

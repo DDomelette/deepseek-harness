@@ -286,6 +286,10 @@ type SessionTreeProps = Pick<
   setGroupExpanded: (key: string, expanded: boolean) => void
   /** Save a drag order and select Manual. */
   setSessionOrder: (accountKey: string, order: readonly string[]) => void
+  /** Complete pin display order owned by the Host. */
+  pinnedOrder: readonly SessionId[]
+  /** Persist a drag inside the pinned block as the new pin order. */
+  reorderPins: (orderedIds: readonly SessionId[]) => void
   /** Registry-global pin and archive sets plus the archived-visibility choice. */
   rowState: SessionRowState
   /** Switch the archived filter back to the default hide-archived view. */
@@ -357,7 +361,7 @@ function SessionTree({
   renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded,
-  setSessionOrder, home, t,
+  setSessionOrder, pinnedOrder, reorderPins, home, t,
   revealSessionId, onSessionRevealed, shortcuts,
 }: SessionTreeProps) {
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
@@ -457,6 +461,14 @@ function SessionTree({
       : workspaces.find(workspace => workspace.workspaceId === activeDrag.accountKey)?.sessionIds
     if (accountSessionIds === undefined) return
     const renderedSessions = watermarkRows(group.sessions, sessionWatermarks[group.key] ?? SESSION_WATERMARK_BASE).rows
+    if (activeDrag.pinned) {
+      // The pinned block's order belongs to the pin domain, not to the
+      // browser-local session order.
+      const pinnedRows = renderedSessions.filter(row => row.pinned)
+      const nextPinned = sessionDragOrder(pinnedOrder, pinnedRows, activeDrag, over)
+      if (nextPinned !== undefined) reorderPins(nextPinned)
+      return
+    }
     const nextOrder = sessionDragOrder(accountSessionIds, renderedSessions, activeDrag, over)
     if (nextOrder !== undefined) setSessionOrder(activeDrag.accountKey, nextOrder)
   }
@@ -704,7 +716,7 @@ function SessionTree({
 /** The flat "In one list" body: every session is one draggable top-level row. */
 function FlatList({
   list, sessionIds, rowState, onLeaveArchivedOnly, useSessionStatus, useSessionAccess, open, onSessionRenameRequest,
-  usePanelInfo, setSessionOrder, workspaceReady, animationResetKey,
+  usePanelInfo, setSessionOrder, pinnedOrder, reorderPins, workspaceReady, animationResetKey,
   revealSessionId, onSessionRevealed, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, home, t,
 }: Pick<
   SessionTreeProps,
@@ -716,6 +728,8 @@ function FlatList({
   | 'renderFactorySlot' | 'useContextMenuOpener' | 'useContextMenu'
   | 'usePanelInfo'
   | 'setSessionOrder'
+  | 'pinnedOrder'
+  | 'reorderPins'
   | 'workspaceReady'
   | 'animationResetKey'
   | 'revealSessionId'
@@ -745,6 +759,12 @@ function FlatList({
     if (dropCommitted.current) return
     dropCommitted.current = true
     setDrag(null)
+    if (activeDrag.pinned) {
+      const pinnedRows = rows.filter(row => row.pinned)
+      const nextPinned = sessionDragOrder(pinnedOrder, pinnedRows, activeDrag, over)
+      if (nextPinned !== undefined) reorderPins(nextPinned)
+      return
+    }
     const nextOrder = sessionDragOrder(sessionIds, rows, activeDrag, over)
     if (nextOrder !== undefined) setSessionOrder(FLAT_SESSION_ORDER_KEY, nextOrder)
   }
@@ -939,11 +959,13 @@ export function WorkspaceBrowser({
   useSessionAccess,
   useWorkspaceAccess,
   useWorkspaces,
+  usePinnedOrder,
   useStore,
   actions,
   startSession,
   open,
   requestSessionRename,
+  reorderPins,
   notifyArchivedNotOpenable,
   renameWorkspace, useWorkspaceActionRequest, settleWorkspaceAction,
   deleteWorkspace,
@@ -984,7 +1006,7 @@ export function WorkspaceBrowser({
   const workspacePhase = useWorkspaces(state => state.phase)
   const workspaceStreamState = useWorkspaces(state => state.state)
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds)
-  const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
+  const pinnedSessionIds = usePinnedOrder(order => order)
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
@@ -1433,6 +1455,8 @@ export function WorkspaceBrowser({
                 renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
                 useContextMenuOpener={useContextMenuOpener}
                 setSessionOrder={saveSessionOrder}
+                pinnedOrder={pinnedSessionIds}
+                reorderPins={reorderPins}
                 revealSessionId={revealSessionId}
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}
@@ -1459,6 +1483,8 @@ export function WorkspaceBrowser({
                 groupExpansion={groupExpansion}
                 setGroupExpanded={actions.setGroupExpanded}
                 setSessionOrder={saveSessionOrder}
+                pinnedOrder={pinnedSessionIds}
+                reorderPins={reorderPins}
                 rowState={rowState}
                 onLeaveArchivedOnly={leaveArchivedOnly}
                 startSession={startSession}

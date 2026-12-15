@@ -8,7 +8,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import { SessionDeletionError } from '@deepseek-ai/dsh-session-deletion'
@@ -117,5 +117,23 @@ describe('sessions.delete', () => {
     expect(response.ok).toBe(false)
     if (response.ok) return
     expect(response.error.code).toBe('gateway/internal')
+  })
+
+  it('reports a backend that cannot permanently delete without implying descendants', async () => {
+    const ctx = await composed()
+    provideDeletion(ctx, () => Promise.reject(
+      new SessionDeletionError(
+        'session-deletion-unsupported',
+        'SQLite Session persistence does not support permanent deletion',
+      ),
+    ))
+    const response = await (await remote(ctx)).delete({ sessionId: sid('root'), recursive: true })
+    expect(response.ok).toBe(false)
+    if (response.ok) return
+    expect(response.error).toMatchObject({
+      code: 'session/deletion-unsupported',
+      message: 'SQLite Session persistence does not support permanent deletion',
+      details: {},
+    })
   })
 })

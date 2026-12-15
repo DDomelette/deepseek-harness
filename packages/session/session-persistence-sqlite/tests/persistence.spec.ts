@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionPersistenceDeletionUnsupportedError } from '@deepseek-ai/dsh-session-persistence'
 import { meta, oneTurnLog, runPersistenceContract } from '../../session-persistence/tests/contract.ts'
 import { persistenceFixture } from './fixtures/persistence.ts'
 import { headSegment, storedEvents } from './fixtures/store.ts'
@@ -62,6 +63,15 @@ describe('SQLite persistence plugin', () => {
     await writer.append(oneTurnLog())
     await writer.close()
     expect(await readdir(fixture.root)).not.toContain('.segments')
+  })
+
+  it('refuses permanent deletion with an explicit unsupported error', async () => {
+    const fixture = await persistenceFixture()
+    const { persistence } = await fixture.mount('sqlite')
+    await expect(persistence.delete(meta('delete-me').id))
+      .rejects.toBeInstanceOf(SessionPersistenceDeletionUnsupportedError)
+    await expect(persistence.delete(meta('delete-me').id))
+      .rejects.toThrow(/SQLite Session persistence does not support permanent deletion/)
   })
 
   it('drains live Session events before provider disposal', async () => {

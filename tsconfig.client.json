@@ -200,6 +200,10 @@
     {"path":"./packages/client/ui-settings-archived"},
     {"path":"./packages/client/ui-settings-mcp"},
     {"path":"./packages/client/ui-settings-skills"},
-    {"path":"packages/notes/notes/tsconfig.client.json"}
-  ]
+    {"path":"packages/notes/notes/tsconfig.client.json"},
+    { "path": "./packages/client/hmr" },
+    { "path": "./packages/client/ui-tool" },
+    { "path": "./packages/client/ui-workspace" },
+    { "path": "./packages/client/ui-user-questions" },
+]
 }

@@ -45,7 +45,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 // Type-only: pulls the useSessionStatus root standard-hook merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import {
-  type ArchiveSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected, menuOpenStateFactory, type PinSessionInjected,
+  type ArchiveSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected,
+  menuOpenStateFactory, type PinReorderInjected, type PinSessionInjected,
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
   type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState, type SessionRenameDialogInjected,
   type WorkspaceActionRequest, type SessionIdInjected, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
@@ -57,6 +58,7 @@ import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
 import { derive } from './session-actions/derived.ts'
 import { registerSessionMenus } from './session-actions/context-menus.tsx'
+import { MovePinDownMenuItem, MovePinUpMenuItem } from './session-actions/ReorderPins.tsx'
 import { PinSessionRowButton } from './session-actions/PinSession.tsx'
 import { SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
@@ -163,6 +165,7 @@ export const inject = ['contextMenus',
 export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConfig>): void {
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
+  const pins = workspaces.pins
   // One viewing-store instance, created here as ui-layout does for its layout
   // store: the browser declares the handle, and the UiWorkspace service writes
   // view order through the same instance the renderer hands the browser.
@@ -208,8 +211,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {
     uiWorkspace.openSession(sessionId)
   }
-  // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.
-  const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))
+  // Registry-global sets as Sets, rebuilt only when their snapshot changes;
+  // the pin order stays an array because it is the display order itself.
+  const pinnedSet = derive(pins, snapshot => new Set<SessionId>(snapshot.flatOrder))
+  const pinnedOrder = derive(pins, snapshot => snapshot.flatOrder)
   const archivedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.archivedSessionIds))
   const markSession = (sessionId: SessionId, unread: boolean): void => {
     ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { notify({ kind: 'readingFailed' }) })
@@ -245,6 +250,22 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       uiWorkspace.unpinSession(sessionId).catch(() => { notify({ kind: 'unpinFailed' }) })
     },
   })
+  // A refused reorder leaves the rows where the last committed order put them;
+  // the notice is what tells the user the drop did not take.
+  const reorderPins = (orderedIds: readonly SessionId[]): void => {
+    uiWorkspace.reorderPins(orderedIds).catch(() => { notify({ kind: 'reorderPinsFailed' }) })
+  }
+  const movePin = (sessionId: SessionId, direction: 'up' | 'down'): void => {
+    // One place at a time, so a second gesture never lands on a stale order.
+    const order = [...pins.getSnapshot().flatOrder]
+    const from = order.indexOf(sessionId)
+    const to = direction === 'up' ? from - 1 : from + 1
+    if (from === -1 || to < 0 || to >= order.length) return
+    order.splice(from, 1)
+    order.splice(to, 0, sessionId)
+    reorderPins(order)
+  }
+  const reorderInjected = (): PinReorderInjected => ({ hooks: { pinnedOrder }, movePin })
   ctx.on('workspace/archive-followup-failed', (sessionId, text) => {
     if (archivedSet.getSnapshot().has(sessionId)) notify({ kind: 'archived', sessionId, message: text, tone: 'warning' })
   })
@@ -395,6 +416,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     searchSessions,
     searchResultLimit: sessions.searchResultLimit,
     requestSessionRename,
+    reorderPins,
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
     renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },
     deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },
@@ -408,7 +430,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
     hooks: { workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener, directoryFlow: browserFlowSource, hostInfo,
-      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
+      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog, pinnedOrder },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
@@ -438,6 +460,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       kind: 'list', scope: 'root', inject: { hooks: { menuOpenState: menuOpenStateFactory, shortcuts: ctx.shortcuts.catalog } },
     } },
   }, SessionMenu))
+  ctx.slots.inject('sidebar.workspaces.session.menu.item', function* () {
+    yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'pin-up', order: 110, locale: NS, inject: reorderInjected }, MovePinUpMenuItem)
+    yield ctx.slots.register({ name: 'sidebar.workspaces.session.menu.item', id: 'pin-down', order: 120, locale: NS, inject: reorderInjected }, MovePinDownMenuItem)
+  })
   registerSessionMenus(ctx, {
     ...pinInjected(), ...archiveInjected(), ...renameInjected(), ...forkInjected(), ...sessionIdInjected(),
     markSession,

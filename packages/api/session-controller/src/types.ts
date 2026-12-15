@@ -150,6 +150,14 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/migration-required': { readonly sessionId: SessionId }
+    /** Recursive deletion needs the `ctx.sessionDeletion` service, which this deployment does not mount. */
+    'session/deletion-unavailable': Record<string, never>
+    /** The mounted persistence backend cannot permanently delete Sessions. */
+    'session/deletion-unsupported': Record<string, never>
+    /** The Session or one of its descendants still has an attached Agent. */
+    'session/running': { readonly runningSessionIds: readonly SessionId[] }
+    /** A non-recursive delete was requested for a Session that has subagent descendants. */
+    'session/has-descendants': { readonly sessionId: SessionId }
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -184,6 +192,33 @@ export interface SkillEntry {
 /** Human-invocable skills visible through one Session's composition. */
 export interface SkillListValue {
   readonly skills: readonly SkillEntry[]
+}
+
+/**
+ * Full catalog row served to the skills settings panel. Unlike {@link SkillEntry}
+ * this row carries every skill regardless of invocation policy, plus the
+ * discovery source the panel aggregates by and the user-override state.
+ */
+export interface SkillCatalogEntry {
+  /** Kebab-case identifier used to address the skill. */
+  readonly name: string
+  /** Short routing description. */
+  readonly description: string
+  /** Optional extra routing guidance. */
+  readonly whenToUse?: string
+  /** Discovery source bucket the panel aggregates by. */
+  readonly source: string
+  /** Effective model invocation flag, user overrides included. */
+  readonly modelInvocable: boolean
+  /** Effective user invocation flag, user overrides included. */
+  readonly userInvocable: boolean
+  /** Whether a user setting switches this skill off entirely. */
+  readonly disabled: boolean
+}
+
+/** Invocation-neutral catalog for the addressed Session composition. */
+export interface SkillCatalogValue {
+  readonly skills: readonly SkillCatalogEntry[]
 }
 
 /** Session list request. */
@@ -315,6 +350,22 @@ export interface SessionCancelRequest {
 /** Receipt after cancellation is admitted to the live Agent. */
 export interface SessionCancelValue {
   readonly accepted: true
+}
+
+/** Recursive-deletion request for one Session. */
+export interface SessionDeleteRequest {
+  readonly sessionId: SessionId
+  /**
+   * Delete the Session's subagent descendants in the same operation. Without
+   * it, a Session that still has descendants is refused as
+   * `session/has-descendants` rather than leaving orphaned children behind.
+   */
+  readonly recursive?: boolean
+}
+
+/** Every Session removed by one deletion, leaves first. */
+export interface SessionDeleteValue {
+  readonly deletedSessionIds: readonly SessionId[]
 }
 
 /** Client-minted prompt identity used to reconcile optimistic and durable messages. */

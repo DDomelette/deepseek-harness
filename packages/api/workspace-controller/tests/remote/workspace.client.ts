@@ -10,6 +10,8 @@ import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-typert-protoc
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
+  WorkspaceArchiveAllSessionsRequest,
+  WorkspaceArchiveAllSessionsValue,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
   WorkspaceDeleteRequest,
@@ -112,6 +114,11 @@ export const workspaceWorld: RemoteTable = {
     'workspace/archiveSession': (request: WorkspaceArchiveSessionRequest): RemoteResult<WorkspaceArchiveValue> => ok({
       archivedSessionIds: [request.sessionId],
       archivedSessionAts: { [request.sessionId]: '2026-10-17T00:00:00.000Z' },
+    }),
+    'workspace/archiveAllSessions': (_request: WorkspaceArchiveAllSessionsRequest): RemoteResult<WorkspaceArchiveAllSessionsValue> => ok({
+      archivedSessionIds: [],
+      archivedSessionAts: {},
+      newlyArchivedSessionIds: [],
     }),
     'workspace/unarchiveSession': (_request: WorkspaceUnarchiveSessionRequest): RemoteResult<WorkspaceArchiveValue> => ok({
       archivedSessionIds: [],

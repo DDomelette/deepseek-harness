@@ -8,7 +8,9 @@
   "files": [
     "src/client/index.ts",
     "src/client/model.ts",
+    "src/client/pins.ts",
     "src/client/service.ts",
+    "src/archive-instants.ts",
     "src/default-workspace.ts",
     "src/types.ts"
   ],
@@ -20,7 +22,10 @@
     { "path": "../../core/session" },
     { "path": "../../core/session-store" },
     { "path": "../../host/directory-picker" },
+    { "path": "../../session/session-flags" },
+    { "path": "../../session/session-pins" },
     { "path": "../../typert/protocol" },
-    { "path": "../../workspace/workspace" }
+    { "path": "../../workspace/workspace" },
+    { "path": "../remote-access/tsconfig.client.json" }
   ]
 }

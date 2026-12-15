@@ -99,6 +99,32 @@ export interface SessionRowOwnerProps {
 }
 
 /**
+ * Reorder share of the pinned block. Every pinned row reads the complete pin
+ * display order and moves itself by one place through the one write verb; the
+ * browser's drag gesture calls the same verb with the whole dragged order.
+ */
+export interface PinReorderInjected {
+  hooks: {
+    /**
+     * Complete pin display order owned by the `session-pins` domain: a pinned
+     * row's index here is its place in the pinned block of every group and of
+     * the flat list, and its index is stable while that order stands.
+     */
+    pinnedOrder: HostObservable<readonly SessionId[]>
+  }
+  /**
+   * Move one Session one place toward the start (`up`) or the end (`down`) of
+   * the pin order; either end is a no-op.
+   * @param sessionId - the pinned Session to move.
+   * @param direction - toward the block's start or its end.
+   */
+  movePin: (sessionId: SessionId, direction: 'up' | 'down') => void
+}
+
+/** Props of one pin-reorder menu entry. */
+export type ReorderPinMenuItemProps = SessionMenuItemProps<PinReorderInjected>
+
+/**
  * Drag data type a Session row sets to its Session id. The drag allows `copy`, and `move` while the row can be reordered;
  * a drop target outside the list that accepts the Session sets `dropEffect` to `copy`, which discards the pending reorder.
  */
@@ -292,6 +318,13 @@ export type WorkspaceBrowserInjected = {
     hostInfo: HostObservable<RemoteHostFacts>
     workspaceShortcuts: HostObservable<WorkspaceShortcutState>
     shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
+    /**
+     * Complete pin display order owned by the `session-pins` domain. The
+     * browser derives both the pinned membership and the block's order from
+     * it, so a pin written through any surface moves the rows with no local
+     * emulation.
+     */
+    pinnedOrder: HostObservable<readonly SessionId[]>
   }
   /** Open the browser search and focus its input. */
   requestSearch: () => void
@@ -321,6 +354,12 @@ export type WorkspaceBrowserInjected = {
   searchResultLimit: number
   /** Open the Session rename dialog (a row title double-click); the rename action entry raises the same request. */
   requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
+  /**
+   * Persist the complete pinned display order after a drag inside the pinned
+   * block. The order is the pin domain's own; a refused write restores the
+   * rows to the last committed order and raises the reorder notice.
+   */
+  reorderPins: (orderedIds: readonly SessionId[]) => void
   /** Tell the user an archived row cannot be opened (a click on it). */
   notifyArchivedNotOpenable: () => void
   /** Rename a Host Workspace (rejects on name conflict; resolves on durability). */
@@ -368,6 +407,7 @@ export type RowToast =
   | { kind: 'sessionIdCopyFailed' }
   | { kind: 'pinFailed' }
   | { kind: 'unpinFailed' }
+  | { kind: 'reorderPinsFailed' }
   | { kind: 'archivedNotOpenable' }
   | { kind: 'defaultWorkspaceFailed' }
   | { kind: 'forkRequiresOpen'; sessionId: SessionId }

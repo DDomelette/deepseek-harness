@@ -33,7 +33,7 @@ import {
   type SessionPersistenceRevision as PersistenceRevision,
 } from '@deepseek-ai/dsh-session-persistence'
 import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from './storage.ts'
-import { SessionWriteLease } from './lease.ts'
+import { LEASE_FILENAME, SessionWriteLease } from './lease.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
@@ -378,6 +378,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
   private listedHeaders = new Map<string, ListedHeader>()
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
+  /** In-flight removals, awaited before the Host closes the backend. */
+  private readonly deletions = new Set<Promise<void>>()
+  private deletionClosing = false
 
   /**
    * @param ctx - context used for scoped diagnostics and filesystem reads.
@@ -406,6 +409,10 @@ export class JsonlSessionPersistence extends SessionPersistence {
       isUnsupportedMigrationError: (error): error is SessionFormatUnsupportedMigrationError =>
         error instanceof SessionFormatUnsupportedMigrationError,
     }
+    ctx.effect(() => async () => {
+      this.deletionClosing = true
+      await Promise.allSettled(this.deletions)
+    }, 'session-persistence-jsonl: pending deletions')
     this.assertUsableRoot()
   }
 
@@ -586,6 +593,53 @@ export class JsonlSessionPersistence extends SessionPersistence {
    */
   flush(): Promise<void> {
     return this.tracker.flushAll()
+  }
+
+  /**
+   * Remove every generation and attachment while holding the Session's writer lock.
+   * The lock directory remains so another POSIX writer cannot lock a replacement inode.
+   * @param id - stored Session to remove after its writer closes.
+   * @returns completion of artifact removal and lock release.
+   */
+  delete(id: SessionId): Promise<void> {
+    if (this.deletionClosing) return Promise.reject(new Error('session persistence is closing'))
+    const operation = this.deleteArtifacts(id)
+    this.deletions.add(operation)
+    void operation.then(() => { this.deletions.delete(operation) }, () => { this.deletions.delete(operation) })
+    return operation
+  }
+
+  private async deleteArtifacts(id: SessionId): Promise<void> {
+    await this.ensureRootEncoding()
+    this.tracker.claimWrite(id)
+    let lease: SessionWriteLease | undefined
+    try {
+      const selected = await this.findLog(id)
+      if (selected === undefined) throw new SessionPersistenceNotFoundError(id)
+      const dir = dirname(selected.currentPath)
+      lease = await this.acquireLease(id, undefined, dir)
+      const entries = await readdir(dir)
+      const generations = entries.flatMap((name) => {
+        const version = parseGenerationLogFilename(name, this.compression)
+        return version === undefined ? [] : [{ name, version }]
+      }).sort((left, right) => left.version - right.version)
+      if (generations.length === 0) throw new SessionPersistenceNotFoundError(id)
+      // Remove predecessors first: a concurrent header read never falls back to an older generation.
+      for (const entry of entries) {
+        if (entry === LEASE_FILENAME || generations.some(generation => generation.name === entry)) continue
+        await rm(join(dir, entry), { recursive: true, force: true })
+      }
+      for (const generation of generations) await rm(join(dir, generation.name))
+      /* v8 ignore next -- native Windows skips directory fsync; POSIX coverage exercises its durability barrier. */
+      if (process.platform !== 'win32') await this.syncDirPosix(dir)
+      this.coldLogMemo.delete(id)
+    } finally {
+      try {
+        await lease?.release()
+      } finally {
+        this.tracker.releaseClaim(id)
+      }
+    }
   }
 
   /**

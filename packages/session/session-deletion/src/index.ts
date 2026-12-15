@@ -9,7 +9,7 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
+import { SessionPersistenceDeletionUnsupportedError, SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import type { KvTable } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-workspace'
 import { deletionDomainSpec, type DeletionPlanMember, type DeletionPlanRecord } from './spec.ts'
@@ -19,6 +19,7 @@ export type SessionDeletionErrorCode =
   | 'session-not-found'
   | 'session-running'
   | 'session-has-descendants'
+  | 'session-deletion-unsupported'
 
 /** Domain error raised when a requested session deletion cannot start. */
 export class SessionDeletionError extends Error {
@@ -200,6 +201,9 @@ export default class SessionDeletionService extends Service {
               persistence: 'done',
             })
           } catch (error) {
+            if (error instanceof SessionPersistenceDeletionUnsupportedError) {
+              throw new SessionDeletionError('session-deletion-unsupported', error.message)
+            }
             if (!isNotFound(error)) throw error
             latest = await this.advance(latest, member.sessionId, {
               persistence: 'missing',

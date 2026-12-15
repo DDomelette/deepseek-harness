@@ -17,17 +17,19 @@ import {
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RemoteAccessFrame, RemoteAccessGrant } from '@deepseek-ai/dsh-api-remote-access/client'
 import type { WorkspaceArchiveValue, WorkspaceBaseline } from '@deepseek-ai/dsh-api-workspace-controller/types'
-import type { MessageId, ReasoningEffortId, ToolCallId } from '@deepseek-ai/dsh-llm/brand'
 import type {
   AssistantMessage,
   ContentBlock,
+  MessageId,
   MessageSource,
+  ReasoningEffortId,
   StreamChunk,
   TokenUsage,
+  ToolCallId,
   ToolResultMessage,
   UserMessage,
 } from '@deepseek-ai/dsh-llm'
-import { LlmAttemptId } from '@deepseek-ai/dsh-llm/brand'
+import { LlmAttemptId } from '@deepseek-ai/dsh-llm'
 import {
   AssistantStreamAccumulator,
   expandAssistantStream,
@@ -47,7 +49,7 @@ import type {
   SurfaceEventType,
   SurfaceOp,
 } from '@deepseek-ai/dsh-session/types'
-import { SESSION_FORMAT_VERSION, SessionSeq } from '@deepseek-ai/dsh-session/types'
+import { deriveEventMessage, SESSION_FORMAT_VERSION, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { TodoItem } from '@deepseek-ai/dsh-tool-todo/client'
 // Type-only: the brand constructor is host-side; the fixture casts at its
@@ -57,7 +59,7 @@ import type { CommandDescriptor, CommandExecution, CommandResult } from '@deepse
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
 import type { DirectoryListing as FixtureDirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
 import type { SettingsDescribeValue, SettingsNamespaceView } from '@deepseek-ai/dsh-settings/types'
-import { deriveEventMessage, foldSurface } from '@deepseek-ai/dsh-session/surface'
+import { foldSurface } from '@deepseek-ai/dsh-session-store'
 import type {
   ClientConnectionRpc, ConnectionRpcFailure, ConnectionRpcResult, RpcResult,
 } from '@deepseek-ai/dsh-client-connection/client'

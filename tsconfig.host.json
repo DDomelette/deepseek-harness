@@ -417,8 +417,8 @@
     { "path": "./packages/workflow/workflow-ptc" },
     { "path": "./packages/workflow/tool-workflow" },
     { "path": "./packages/experimental/tool-ralph" },
-    { "path": "./packages/experimental/webhook" },
-    { "path": "./packages/experimental/webhook-github" },
+    { "path": "./packages/webhook/webhook" },
+    { "path": "./packages/webhook/webhook-github" },
     { "path": "./packages/todo/tool-todo" },
     { "path": "./packages/plan/plan-mode" },
     { "path": "./packages/preset/agent-preset-registry" },
@@ -459,6 +459,20 @@
     { "path": "./apps/plugin-market-generator" },
     { "path": "./packages/shared-texture/shared-texture/tsconfig.host.json" },
     { "path": "./apps/desktop-host" },
-    { "path": "./apps/desktop/tsconfig.host.json" }
-  ]
+    { "path": "./apps/desktop/tsconfig.host.json" },
+    { "path": "./packages/host/directory-picker-auto" },
+    { "path": "./packages/e2b/e2b" },
+    { "path": "./packages/e2b/subprocess-e2b" },
+    { "path": "./packages/e2b/fs-e2b" },
+    { "path": "./packages/runtime-diagnostics/invariants" },
+    { "path": "packages/bundle/mob/tsconfig.host.json" },
+    { "path": "./packages/experimental/agent-team-web-profile" },
+    { "path": "./packages/session/session-deletion" },
+    { "path": "./packages/session/session-flags" },
+    { "path": "./packages/session/session-pins" },
+    { "path": "./packages/skill/skill-settings" },
+    { "path": "./packages/telemetry/usage-exporter" },
+    { "path": "./packages/telemetry/usage-telemetry" },
+    { "path": "packages/notes/notes/tsconfig.host.json" },
+]
 }

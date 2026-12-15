@@ -41,7 +41,6 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'sessionPins/reorderFlat': 'owner-only',
   'sessionPins/reorderGroup': 'owner-only',
   'sessionPins/setPinned': 'owner-only',
-  'mcpServers/list': 'owner-only',
   'mob/joinUrl': 'owner-only',
   'notes/materialAddImage': 'owner-only',
   'notes/materialAddText': 'owner-only',

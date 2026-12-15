@@ -55,6 +55,7 @@ The Web bundle mounts this row so the [Session Controller](../../api/session-con
 | `session-not-found` | The target is neither live nor persisted and has no plan. |
 | `session-running` | The target or a descendant is attached, or attached during deletion; details carry `runningSessionIds`. |
 | `session-has-descendants` | Recursive deletion was not allowed. |
+| `session-deletion-unsupported` | The mounted persistence backend cannot permanently delete Sessions; no deletion plan is started. |
 
 <a id="model-experience"></a>
 ## Model Experience
@@ -79,6 +80,7 @@ Independent of live requests.
 
 - The service never cancels running sessions; callers cancel first.
 - Workspace cleanup is skipped only when no `workspaceRegistry` is mounted.
+- The mounted persistence backend must support permanent deletion. The SQLite backend rejects the operation with `session-deletion-unsupported`; JSONL is the deletion-capable backend.
 
 <a id="dev-note"></a>
 ### Dev Note

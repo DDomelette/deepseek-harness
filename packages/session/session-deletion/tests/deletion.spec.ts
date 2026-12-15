@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { SESSION_FORMAT_VERSION, SessionId, SessionStore } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
-import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
+import { SessionPersistenceDeletionUnsupportedError, SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
@@ -183,6 +185,22 @@ describe('SessionDeletionService', () => {
       .rejects.toMatchObject({ code: 'session-not-found' })
   })
 
+  it('reports a persistence backend that cannot permanently delete', async () => {
+    const { ctx, forgotten } = await harness({
+      headers: [header('root')],
+      persistenceDelete: async () => {
+        throw new SessionPersistenceDeletionUnsupportedError('SQLite')
+      },
+    })
+    await expect(ctx.sessionDeletion.delete({ sessionId: SessionId('root'), recursive: true }))
+      .rejects.toMatchObject({
+        name: 'SessionDeletionError',
+        code: 'session-deletion-unsupported',
+        message: expect.stringContaining('SQLite Session persistence does not support permanent deletion'),
+      })
+    expect(forgotten).toEqual([])
+  })
+
   it('forgets members that are already gone by execution time, then clears the plan', async () => {
     const { ctx, deleted, forgotten, pool } = await harness({
       headers: [header('root'), header('child', 'root')],
@@ -243,6 +261,7 @@ describe('SessionDeletionService', () => {
     ctx.storage.mount('domain', facility)
     ctx.provide('storageDomain', facility)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
 
     let releaseDelete: (() => void) | undefined
     const deleteGate = new Promise<void>((resolve) => { releaseDelete = resolve })
@@ -261,11 +280,12 @@ describe('SessionDeletionService', () => {
     const pending = ctx.sessionDeletion.delete({ sessionId: SessionId('root'), recursive: true })
     await started
     try {
-      expect(() => ctx.sessions.create(SessionId('root'))).toThrow(/while it is being deleted/)
-      expect(() => ctx.sessions.create(SessionId('new-child'), { meta: { parentSession: SessionId('root') } }))
-        .toThrow(/while it is being deleted/)
-      ctx.sessions.create(SessionId('unrelated'))
-      ctx.sessions.create(SessionId('unrelated-child'), { meta: { parentSession: SessionId('unrelated') } })
+      await expect(createLiveSession(ctx, { id: SessionId('root') })).rejects.toThrow(/while it is being deleted/)
+      await expect(createLiveSession(ctx, {
+        id: SessionId('new-child'), meta: { parentSession: SessionId('root') },
+      })).rejects.toThrow(/while it is being deleted/)
+      await createLiveSession(ctx, { id: SessionId('unrelated') })
+      await createLiveSession(ctx, { id: SessionId('unrelated-child'), meta: { parentSession: SessionId('unrelated') } })
     } finally {
       releaseDelete?.()
     }
@@ -323,6 +343,7 @@ describe('SessionDeletionService', () => {
     ctx.storage.mount('domain', facility)
     ctx.provide('storageDomain', facility)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
 
     let releaseList: (() => void) | undefined
     const listGate = new Promise<void>((resolve) => { releaseList = resolve })
@@ -342,8 +363,9 @@ describe('SessionDeletionService', () => {
     const pending = ctx.sessionDeletion.delete({ sessionId: SessionId('root'), recursive: true })
     await started
     try {
-      expect(() => ctx.sessions.create(SessionId('child'), { meta: { parentSession: SessionId('root') } }))
-        .toThrow(/while it is being deleted/)
+      await expect(createLiveSession(ctx, {
+        id: SessionId('child'), meta: { parentSession: SessionId('root') },
+      })).rejects.toThrow(/while it is being deleted/)
     } finally {
       releaseList?.()
     }

@@ -14,6 +14,30 @@ const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
  */
 export type RpcFetch = (input: string | URL, init: RequestInit) => Promise<Response>
 
+/**
+ * A unary call the carrier refused with an HTTP status. The status is the one
+ * fact a caller cannot recover from the message, and it is what separates an
+ * expired browser session (401) from a rejected authority (403).
+ */
+export class ConnectionHttpError extends Error {
+  /**
+   * @param status - response status that failed the call.
+   * @param message - diagnostic naming the target and the status.
+   */
+  constructor(readonly status: number, message: string) {
+    super(message)
+    this.name = 'ConnectionHttpError'
+  }
+}
+
+/** Caller-visible outcomes of unary HTTP calls, used by the Connection failure classifier. */
+export interface WebConnectionRpcHooks {
+  /** A unary call completed successfully. */
+  onSuccess?(): void
+  /** A unary call was refused with an HTTP status. */
+  onHttpFailure?(status: number): void
+}
+
 /** Worker-local opener for decoded Gateway Remote streams; `uplink` carries the Client's items for the stream. */
 export type RpcStreamOpen = (
   endpoint: string,
@@ -28,7 +52,11 @@ export type RpcStreamOpen = (
  * @param openStream - optional worker-local Gateway stream carrier.
  * @returns caller that owns request correlation and response-envelope validation.
  */
-export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStreamOpen): ClientConnectionRpc {
+export function createWebConnectionRpc(
+  doFetch?: RpcFetch,
+  openStream?: RpcStreamOpen,
+  hooks?: WebConnectionRpcHooks,
+): ClientConnectionRpc {
   const send: RpcFetch = doFetch ?? ((input, init) => globalThis.fetch(input, init))
   return {
     async call(channel, endpoint, payload, signal) {
@@ -53,7 +81,11 @@ export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStrea
         },
       )
       if (!response.ok) {
-        throw new Error(`transport failure for ${channel}/${endpoint}: HTTP ${response.status}`)
+        hooks?.onHttpFailure?.(response.status)
+        throw new ConnectionHttpError(
+          response.status,
+          `transport failure for ${channel}/${endpoint}: HTTP ${String(response.status)}`,
+        )
       }
       const mediaType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
       const full = mediaType === 'multipart/form-data'
@@ -63,6 +95,7 @@ export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStrea
       if (full.rpcId !== rpcId) {
         throw new Error(`rpcId mismatch for ${endpoint}: sent ${rpcId}, got ${full.rpcId}`)
       }
+      hooks?.onSuccess?.()
       return full.result
     },
     ...openStream === undefined ? {} : {

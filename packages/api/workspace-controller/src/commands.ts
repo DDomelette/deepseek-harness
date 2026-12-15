@@ -219,6 +219,7 @@ export class WorkspaceCommands {
     if (archived === undefined) throw workspaceNotFound(request.workspaceId)
     return {
       archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
+      archivedSessionAts: { ...this.ctx.workspaceRegistry.archivedSessionAts },
       newlyArchivedSessionIds: [...archived],
     }
   }
