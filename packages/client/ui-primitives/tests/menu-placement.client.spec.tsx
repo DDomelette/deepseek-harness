@@ -3,7 +3,7 @@
 import { createRef } from 'react'
 import { act, cleanup, render, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Menu } from '../src/Menu.tsx'
+import { Menu } from '../src/client/Menu.tsx'
 import { placeMenu, supportsMenuAnchorPositioning, useMenuFallbackPlacement, type MenuPlacementInput } from '../src/menu-placement.ts'
 
 const BASE: MenuPlacementInput = {

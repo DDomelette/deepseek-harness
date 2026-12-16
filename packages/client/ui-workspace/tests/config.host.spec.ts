@@ -3,6 +3,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { apply, Config } from '../src/index.ts'
 
 describe('ui-workspace host', () => {
+  it('keeps the host Loader entry inert', () => {
+    expect(() => apply()).not.toThrow()
+  })
+
   it('keeps ten recent views by default and rejects a negative or fractional limit', () => {
     expect(Config({}).recentViewLimit?.get()).toBe(10)
     expect(Config({ recentViewLimit: 3 }).recentViewLimit?.get()).toBe(3)

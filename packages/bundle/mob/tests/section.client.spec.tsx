@@ -7,7 +7,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import { RemoteError, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the mob failure vocabulary, so the scripted refusal names its real code.
 import type {} from '../src/types.ts'
@@ -65,6 +65,8 @@ function mount(
   const api = apiWith(bind, overrides)
   const view = render(<MobileSection
     close={() => {}}
+    {...responsiveHooks()}
+    {...themeHooks()}
     usePanelInfo={unused as never}
     useResource={unused as never}
     useSessionStatus={unused as never}
