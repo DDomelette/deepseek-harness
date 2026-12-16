@@ -107,3 +107,79 @@ describe('plugin page touch rules', () => {
     expect(rule?.[2]).toContain('font-size: 16px')
   })
 })
+
+const inventoryCss = readFileSync(fileURLToPath(new URL('../src/client/PluginInventoryTab.module.css', import.meta.url)), 'utf8')
+/** Comment bodies blanked, so prose about `:hover` is not read as a rule. */
+const inventoryRules = inventoryCss.replace(/\/\*[\s\S]*?\*\//g, text => ' '.repeat(text.length))
+
+/** Every state selector with the media query it sits in, read from the inventory sheet. */
+function inventoryStates(source: string, pattern: RegExp): { line: string; hoverMedia: boolean }[] {
+  const stack: (string | null)[] = []
+  const found: { line: string; hoverMedia: boolean }[] = []
+  for (const token of source.matchAll(/@media[^{]*\{|:hover|\{|\}/g)) {
+    const text = token[0]
+    if (text === '}') {
+      stack.pop()
+      continue
+    }
+    if (text === '{') {
+      stack.push(null)
+      continue
+    }
+    if (text.startsWith('@')) {
+      // The matched text includes the block's opening brace, which the frame stands for.
+      stack.push(text.slice(0, -1))
+      continue
+    }
+    if (!pattern.test(text)) continue
+    const index = token.index ?? 0
+    found.push({
+      line: lineAt(source, index),
+      hoverMedia: stack.some(frame => frame !== null && /hover:\s*hover/.test(frame)),
+    })
+  }
+  return found
+}
+
+/** The declarations inside every `@media (hover: hover)` block, joined. */
+function inventoryHoverBlock(): string {
+  return [...inventoryRules.matchAll(/@media \(hover: hover\) \{([\s\S]*?)\n\}/g)].map(match => match[1] ?? '').join('\n')
+}
+
+/** The declarations of one rule, by its literal selector. */
+function inventoryRuleBody(selector: string): string {
+  const start = inventoryRules.indexOf(`${selector} {`)
+  if (start === -1) throw new Error(`PluginInventoryTab.module.css has no \`${selector}\` rule`)
+  const open = inventoryRules.indexOf('{', start)
+  return inventoryRules.slice(open + 1, inventoryRules.indexOf('}', open))
+}
+
+describe('plugin inventory touch rules', () => {
+  it('fences every hover affordance behind a hover-capable pointer', () => {
+    // The card background and the preset switcher are the tab's only hover states;
+    // unguarded, a single tap leaves the card painted as hovered.
+    const unguarded = inventoryStates(inventoryRules, /^:hover$/).filter(state => !state.hoverMedia)
+    expect(unguarded.map(state => state.line)).toEqual([])
+    expect(inventoryRules).toContain('.cardContent:hover')
+    expect(inventoryRules).toContain('.switcher:hover')
+  })
+
+  it('keeps the open card painted without a pointer', () => {
+    // An expanded card shows the same surface as a hovered one, and it must hold on
+    // a touch client: it belongs outside the hover fence, not inside it.
+    expect(inventoryRuleBody(".card[data-open='true'] > .cardContent"))
+      .toContain('background: var(--dsw-alias-interactive-bg-hover)')
+    expect(inventoryHoverBlock()).not.toContain('data-open')
+  })
+
+  it('gives touch clients a press state where the hover state is fenced off', () => {
+    expect(inventoryRuleBody('.cardContent:active')).toContain('background: var(--dsw-alias-interactive-bg-active)')
+    expect(inventoryRuleBody('.switcher:active')).toContain('background: var(--dsw-alias-interactive-bg-active)')
+  })
+
+  it('keeps the focused search field at 16px under a coarse pointer', () => {
+    const coarse = [...inventoryRules.matchAll(/@media \(pointer: coarse\) \{([\s\S]*?)\n\}/g)]
+      .map(match => match[1]).join('\n')
+    expect(coarse).toMatch(/\.search input \{[^}]*font-size: 16px/)
+  })
+})

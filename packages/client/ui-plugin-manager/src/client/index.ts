@@ -26,7 +26,14 @@ import { installPluginReference } from './plugin-reference.ts'
 // Type-only: the forwarded events' own declaration (`$on`'s key face resolves
 // through the owning package's client-safe types subpath).
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
+import { presetDisplayText } from '@deepseek-ai/dsh-agent-preset-registry/display'
 import { PluginManagerPage } from './PluginManagerPage.tsx'
+import { PluginInventoryTab, type PluginInventoryTabInjected } from './PluginInventoryTab.tsx'
+import { createPluginGroupsStore } from './groups-store.ts'
+import {
+  de as inventoryDe, en as inventoryEn, es as inventoryEs, fr as inventoryFr, ja as inventoryJa,
+  pt as inventoryPt, ru as inventoryRu, zh as inventoryZh, type PluginInventoryLocaleKey,
+} from './locales/inventory.ts'
 import { createPluginHeaderRef } from './header-scroll.ts'
 import { PluginRefreshToast, type PluginRefreshToastFace } from './PluginRefreshToast.tsx'
 import { PluginsPanelIcon } from './PluginsPanelIcon.tsx'
@@ -68,6 +75,8 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export type { PluginManagerPageProps } from './PluginManagerPage.tsx'
+export type { PluginInventoryTabInjected, PluginInventoryTabProps } from './PluginInventoryTab.tsx'
+export type { PluginInventoryLocaleKey } from './locales/inventory.ts'
 export type { ConfigLedger, OfficialItem, SettingsSectionItem } from './config-ledger.ts'
 export type { PluginManagerFace } from './manager-store.ts'
 export type { PluginManagerLocaleKey } from './locales.ts'
@@ -80,11 +89,16 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Plugin manager tab copy. */
     'pluginManager': PluginManagerLocaleKey
+    /** Read-only Host plugin inventory copy. */
+    'pluginInventory': PluginInventoryLocaleKey
   }
 }
 
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'pluginManager'
+
+/** Dictionary namespace owned by the read-only inventory tab. */
+const INVENTORY_NS = 'pluginInventory'
 
 /** The id shared by the sidebar entry and the main panel it opens. */
 export const PANEL_ID = 'plugins' as MainPanelId
@@ -100,7 +114,27 @@ export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager', 'rem
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-plugin-manager: dictionaries')
+  ctx.effect(() => ctx.locale.register(INVENTORY_NS, {
+    zh: inventoryZh, en: inventoryEn, ja: inventoryJa, es: inventoryEs,
+    fr: inventoryFr, de: inventoryDe, ru: inventoryRu, pt: inventoryPt,
+  }), 'ui-plugin-manager: inventory dictionaries')
   const t = ctx.locale.bind(NS)
+  const inventoryT = ctx.locale.bind(INVENTORY_NS)
+  // Resolved per call over ui-agent-preset's dictionaries, so a language
+  // switch re-resolves shipped names; user-authored metadata passes through.
+  const agentPresetCopy = ctx.locale.bind('settings.agentPreset')
+  const list: PluginInventoryTabInjected['list'] = async () => {
+    const result = await ctx.remote.pluginInventory.list()
+    if (!result.ok) {
+      throw new Error(`pluginInventory.list failed: ${result.error.code}: ${result.error.message}`)
+    }
+    return result.value
+  }
+  const inventoryFace: PluginInventoryTabInjected = {
+    list,
+    presetName: preset => presetDisplayText(preset, agentPresetCopy).name,
+    resolveText: text => ctx.locale.resolveText(text),
+  }
   installPluginReference(ctx, t)
   const controller = new PluginManagerController(ctx)
   ctx.effect(() => () => { controller.dispose() }, 'ui-plugin-manager: controller')
@@ -182,6 +216,18 @@ export function apply(ctx: ClientContext): void {
         },
       })
       yield () => { void disposeNavigation() }
+    })
+    yield ctx.slots.inject('plugins.tab', () => {
+      const groupsStore = createPluginGroupsStore()
+      return ctx.slots.register({
+        name: 'plugins.tab',
+        id: 'all',
+        order: 10,
+        label: () => inventoryT('tab'),
+        locale: INVENTORY_NS,
+        store: groupsStore,
+        inject: () => inventoryFace,
+      }, PluginInventoryTab)
     })
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',

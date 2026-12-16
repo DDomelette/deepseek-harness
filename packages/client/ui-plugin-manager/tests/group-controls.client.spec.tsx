@@ -4,7 +4,7 @@ import { afterEach, expect, it, onTestFinished } from 'vitest'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { PluginGroupControls } from '../src/client/PluginGroupControls.tsx'
 import { ALL_GROUP, createPluginGroupsStore } from '../src/client/groups-store.ts'
-import { en } from '../src/client/locales.ts'
+import { en } from '../src/client/locales/inventory.ts'
 
 afterEach(cleanup)
 

@@ -14,8 +14,46 @@ export interface PluginGroup {
   readonly entryIds: string[]
 }
 
+/** One present membership candidate: its stable key and, for a global entry, the legacy bare id. */
+export interface GroupMemberRef {
+  readonly key: string
+  readonly legacy?: string
+}
+
 /** The reserved selection value showing the whole inventory. */
 export const ALL_GROUP = 'all'
+
+/**
+ * Stable membership key for one global Loader entry.
+ * @param entryId - the Loader entry id.
+ * @returns the key stored by new global memberships.
+ */
+export function globalMemberKey(entryId: string): string {
+  return `global:${entryId}`
+}
+
+/**
+ * Stable membership key for one row of a preset composition, by its original
+ * index in the preset's full `rows` list.
+ * @param presetId - the preset id.
+ * @param index - the row's index in the preset's full composition.
+ * @returns the key stored by preset memberships.
+ */
+export function presetMemberKey(presetId: string, index: number): string {
+  return `preset:${presetId}:${index}`
+}
+
+/**
+ * Whether a group contains one present member, accepting the legacy bare id a
+ * global membership may still carry.
+ * @param group - the group to inspect.
+ * @param member - the present membership candidate.
+ * @returns whether the group contains the candidate.
+ */
+export function groupIncludes(group: PluginGroup, member: GroupMemberRef): boolean {
+  return group.entryIds.includes(member.key)
+    || (member.legacy !== undefined && group.entryIds.includes(member.legacy))
+}
 
 /** Grouping state persisted across surface remounts and reloads. */
 type PluginGroupsState = {

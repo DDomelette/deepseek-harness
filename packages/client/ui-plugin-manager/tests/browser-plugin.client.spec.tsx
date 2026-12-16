@@ -6,15 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { cleanup, render } from '@testing-library/react'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { PluginInventorySnapshot } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ILayout, PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { allowAllAccess, StaticRemoteAccess, TestRemote, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
 import * as settings from '@deepseek-ai/dsh-client-ui-settings/client'
-import { apply, inject, NS, PANEL_ID } from '../src/client/index.ts'
+import { apply, inject, NS, PANEL_ID, type PluginInventoryTabInjected } from '../src/client/index.ts'
 import { PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
+import { PluginInventoryTab } from '../src/client/PluginInventoryTab.tsx'
 import { PluginRefreshToast, type PluginRefreshToastFace } from '../src/client/PluginRefreshToast.tsx'
 import { PluginsPanelIcon } from '../src/client/PluginsPanelIcon.tsx'
+import type { createPluginGroupsStore } from '../src/client/groups-store.ts'
 import type { PluginManagerFace } from '../src/client/manager-store.ts'
 import type { createNavigationStore } from '../src/client/navigation-store.ts'
 import type { ClientSyncFace } from '../src/client/PluginManagerPage.tsx'
@@ -24,6 +27,10 @@ beforeEach(() => { localStorage.clear() })
 afterEach(cleanup)
 
 type AccessEffect = (() => void) | Iterable<() => void>
+
+type InventoryListResult =
+  | { readonly ok: true; readonly value: PluginInventorySnapshot }
+  | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } }
 
 /** One guarded callback, the Context that owns it, and the disposer of its current installation. */
 interface Guard {
@@ -79,9 +86,11 @@ async function bench(allows: ((action: string) => boolean) | 'switchable' = () =
   }
   new LocaleHolder(ctx)
   const listBundles = vi.fn(() => Promise.resolve({ ok: true as const, value: [] }))
+  const listInventory = vi.fn<() => Promise<InventoryListResult>>()
+    .mockResolvedValue({ ok: true, value: { entries: [], managementAvailable: true } })
   const remote = new TestRemote(ctx, {
     settings: { describe: vi.fn(async () => ({ ok: true as const, value: { writable: true, hasDocument: true, namespaces: [] } })) },
-    pluginInventory: { list: vi.fn(() => Promise.resolve({ ok: true as const, value: { entries: [], managementAvailable: true } })) },
+    pluginInventory: { list: listInventory },
     pluginRegistryProbe: { fastest: vi.fn(async () => ({ ok: true as const, value: null })) },
     pluginManager: {
       listBundles,
@@ -98,7 +107,7 @@ async function bench(allows: ((action: string) => boolean) | 'switchable' = () =
   ctx.provide('layout', { panelInfo, selectPanel, beginNavigation: () => new AbortController().signal,
     toggleSidebar: vi.fn(), openRightbar: vi.fn(), closeRightbar: vi.fn() })
   await ctx.plugin(settings).await()
-  return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, listBundles, remote, selectPanel, panelInfo, access, clientSync, retryClient }
+  return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, listBundles, listInventory, remote, selectPanel, panelInfo, access, clientSync, retryClient }
 }
 
 function declare(slots: SlotRegistry): () => void {
@@ -234,12 +243,14 @@ describe('ui-plugin-manager browser plugin', () => {
 
     b.access!.set(false)
     expect(b.slots.entries('main')).toEqual([])
+    expect(b.slots.entries('plugins.tab')).toEqual([])
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
     await Promise.resolve()
     expect(b.listBundles).toHaveBeenCalledTimes(1)
 
     b.access!.set(true)
     expect(b.slots.entries('main')).toHaveLength(1)
+    expect(b.slots.entries('plugins.tab')).toHaveLength(1)
     await vi.waitFor(() => { expect(b.listBundles).toHaveBeenCalledTimes(2) })
   })
 
@@ -250,7 +261,7 @@ describe('ui-plugin-manager browser plugin', () => {
     const fiber = b.ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     expect(allows).toHaveBeenCalledWith('pluginManager/listBundles')
-    for (const name of ['main', 'shell.overlay', 'sidebar.panellist'] as const) expect(b.slots.entries(name)).toEqual([])
+    for (const name of ['main', 'shell.overlay', 'sidebar.panellist', 'plugins.tab'] as const) expect(b.slots.entries(name)).toEqual([])
     expect(b.ctx.get('pluginNavigation')).toBeUndefined()
     expect(b.ctx.get('pluginChanges')?.bundle('dsh-any').getSnapshot()).toBe(false)
     await fiber.dispose()
@@ -282,6 +293,21 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(icon.options).toMatchObject({ id: PANEL_ID, order: 0 })
     expect(icon.locale).toBe(NS)
     expect(resolveSlotLabel(icon.options.label)).toBe('插件')
+    // The built-in Plugin list tab is registered through plugins.tab with its own dictionary and group store.
+    const inventory = b.slots.entries('plugins.tab')[0]!
+    expect(inventory.component).toBe(PluginInventoryTab)
+    expect(inventory.options).toMatchObject({ id: 'all', order: 10 })
+    expect(inventory.locale).toBe('pluginInventory')
+    expect(resolveSlotLabel(inventory.options.label)).toBe('插件列表')
+    assert(inventory.store && 'create' in inventory.store)
+    expect(inventory.store.create().getSnapshot()).toEqual({ groups: [], selection: 'all' })
+    const inventoryInjected: object = inventory.inject!()
+    const inventoryFace = inventoryInjected as PluginInventoryTabInjected
+    expect(b.listInventory).not.toHaveBeenCalled()
+    await expect(inventoryFace.list()).resolves.toEqual({ entries: [], managementAvailable: true })
+    expect(b.listInventory).toHaveBeenCalledOnce()
+    b.listInventory.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'unavailable' } })
+    await expect(inventoryFace.list()).rejects.toThrow('pluginInventory.list failed: REMOTE_ERROR: unavailable')
     // The page declares the slots a plugin's configuration arrives through, and binds their projection beside its state.
     expect(b.slots.spec('plugins.add.actions')).toMatchObject({ kind: 'list', scope: 'root' })
     expect(b.slots.spec('plugins.item')).toMatchObject({ kind: 'list', scope: 'root' })
@@ -304,9 +330,15 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(Object.keys(overlayFace.hooks)).toEqual(['pluginManager'])
     const text = { en: 'Local tools', zh: '本地工具' }
     expect(face.resolveText(text)).toBe('本地工具')
+    expect(inventoryFace.resolveText(text)).toBe('本地工具')
     b.locale.setLocale('en')
     expect(face.resolveText(text)).toBe('Local tools')
+    expect(inventoryFace.resolveText(text)).toBe('Local tools')
+    expect(resolveSlotLabel(inventory.options.label)).toBe('Plugin list')
     b.locale.setLocale('zh')
+    b.locale.register('settings.agentPreset', 'zh', { presetStandardName: '标准模式' })
+    expect(inventoryFace.presetName({ id: 'standard', isDefault: true, rows: [] })).toBe('标准模式')
+    expect(inventoryFace.presetName({ id: 'mine', name: '我自己的', isDefault: false, rows: [] })).toBe('我自己的')
     expect(face.hooks.configLedger.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [] })
     // A Host change before the first render is not a reason to read.
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
@@ -345,8 +377,43 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(b.slots.entries('main')).toHaveLength(0)
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
     expect(b.slots.entries('sidebar.panellist')).toHaveLength(0)
+    expect(b.slots.entries('plugins.tab')).toHaveLength(0)
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
     await Promise.resolve()
     expect(b.listBundles).toHaveBeenCalledTimes(3)
   })
+
+  it('registers the Plugin list tab with the page, withdraws it with access, and keeps groups across a reload', async () => {
+    const b = await bench('switchable')
+    declare(b.slots)
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    const first = b.slots.entries('plugins.tab')[0]!
+    expect(first.component).toBe(PluginInventoryTab)
+    expect(first.locale).toBe('pluginInventory')
+    expect(resolveSlotLabel(first.options.label)).toBe('插件列表')
+    b.locale.setLocale('en')
+    expect(resolveSlotLabel(first.options.label)).toBe('Plugin list')
+    assert(first.store && 'create' in first.store)
+    const firstHandle = first.store as ReturnType<typeof createPluginGroupsStore>
+    const firstInstance = firstHandle.create()
+    firstInstance.actions.addGroup('g1', '核心')
+    firstInstance.actions.addEntries('g1', ['timer'])
+
+    b.access!.set(false)
+    expect(b.slots.entries('plugins.tab')).toEqual([])
+    b.access!.set(true)
+    await vi.waitFor(() => { expect(b.slots.entries('plugins.tab')).toHaveLength(1) })
+    const second = b.slots.entries('plugins.tab')[0]!
+    assert(second.store && 'create' in second.store)
+    const secondHandle = second.store as ReturnType<typeof createPluginGroupsStore>
+    expect(secondHandle).not.toBe(firstHandle)
+    expect(secondHandle.create().getSnapshot()).toEqual({
+      groups: [{ id: 'g1', name: '核心', entryIds: ['timer'] }],
+      selection: 'g1',
+    })
+    await fiber.dispose()
+    expect(b.slots.entries('plugins.tab')).toEqual([])
+  })
+
 })

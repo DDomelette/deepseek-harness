@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /** Plugin groups store: action behavior plus localStorage persistence. */
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ALL_GROUP, createPluginGroupsStore } from '../src/client/groups-store.ts'
+import {
+  ALL_GROUP, createPluginGroupsStore, globalMemberKey, groupIncludes, presetMemberKey,
+} from '../src/client/groups-store.ts'
 
 beforeEach(() => { localStorage.clear() })
 
@@ -60,4 +62,13 @@ describe('createPluginGroupsStore', () => {
     expect(second.getSnapshot().groups).toEqual([{ id: 'g1', name: '核心', entryIds: ['e1'] }])
     expect(second.getSnapshot().selection).toBe('g1')
   })
+})
+
+it('builds stable membership keys and accepts a legacy bare global id', () => {
+  expect(globalMemberKey('timer')).toBe('global:timer')
+  expect(presetMemberKey('standard', 2)).toBe('preset:standard:2')
+  const group = { id: 'g1', name: 'Core', entryIds: ['timer'] }
+  expect(groupIncludes(group, { key: 'global:timer', legacy: 'timer' })).toBe(true)
+  expect(groupIncludes(group, { key: 'global:other' })).toBe(false)
+  expect(groupIncludes({ ...group, entryIds: ['global:timer'] }, { key: 'global:timer', legacy: 'timer' })).toBe(true)
 })

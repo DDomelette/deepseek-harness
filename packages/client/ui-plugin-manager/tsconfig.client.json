@@ -7,6 +7,9 @@
   },
   "references": [
     {
+      "path": "../../preset/agent-preset-registry"
+    },
+    {
       "path": "../../util/text-search"
     },
     {
