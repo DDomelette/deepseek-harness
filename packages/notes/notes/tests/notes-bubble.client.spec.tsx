@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NotesSelectionAction } from '../src/client/SelectionAction.tsx'
 import { SelectionBubble, placeBubble } from '../src/client/SelectionBubble.tsx'
 import { harness, materialId, sessions, unavailable } from './fixtures.client.ts'
 
@@ -63,27 +64,20 @@ function select(node: Node): void {
 }
 
 describe('selection bubble', () => {
-  it('offers the deployment\'s actions over a selection inside the conversation', async () => {
+  it('offers the deployment\'s actions in the Chat selection pill', async () => {
     const bench = harness()
-    const content = contentWith()
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
+    render(<NotesSelectionAction {...bench.actionProps()} />)
 
-    select(content.firstChild as Node)
-    fireEvent(document, new Event('selectionchange'))
-
-    await waitFor(() => { expect(document.querySelector('[data-notes-bubble]')).not.toBeNull() })
     expect(screen.getByText('collect.add')).toBeDefined()
-    // The action comes from the notes settings section the bubble read.
+    // The action comes from the notes settings section the action read.
     await waitFor(() => { expect(document.querySelector('[data-notes-collect-action="translate"]')).not.toBeNull() })
   })
 
-  it('sends a plain collection with the passage and a localized source', async () => {
+  it('sends a plain Chat collection with the passage and a localized source', async () => {
     const bench = harness()
     const content = contentWith()
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.firstChild as Node)
-    fireEvent(document, new Event('selectionchange'))
-    await waitFor(() => { expect(screen.getByText('collect.add')).toBeDefined() })
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     bench.remote.sessionList.mockResolvedValue(sessions([], [], null))
 
     fireEvent.click(screen.getByText('collect.add'))
@@ -103,13 +97,25 @@ describe('selection bubble', () => {
     })
   })
 
+  it('clears and dismisses the target selection surface after a successful Chat collection', async () => {
+    const bench = harness()
+    const content = contentWith()
+    const clearSelection = vi.fn()
+    const dismiss = vi.fn()
+    select(content.firstChild as Node)
+    render(<NotesSelectionAction {...bench.actionProps({ clearSelection, dismiss })} />)
+
+    fireEvent.click(screen.getByText('collect.add'))
+
+    await waitFor(() => { expect(clearSelection).toHaveBeenCalledTimes(1) })
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
   it('sends the identities of the row the passage started in', async () => {
     const bench = harness()
     const content = contentIn('data-chat-anchor-key="user:1" data-chat-seq="42" data-chat-message-id="message-1"')
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.querySelector('p') as Node)
-    fireEvent(document, new Event('selectionchange'))
-    await waitFor(() => { expect(screen.getByText('collect.add')).toBeDefined() })
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     bench.remote.sessionList.mockResolvedValue(sessions([], [], null))
 
     fireEvent.click(screen.getByText('collect.add'))
@@ -131,10 +137,8 @@ describe('selection bubble', () => {
     wrapper.setAttribute('data-chat-anchor-key', 'call:call-7')
     wrapper.append(content.querySelector('p') as Node)
     content.firstElementChild?.append(wrapper)
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.querySelector('p') as Node)
-    fireEvent(document, new Event('selectionchange'))
-    await waitFor(() => { expect(screen.getByText('collect.add')).toBeDefined() })
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     bench.remote.sessionList.mockResolvedValue(sessions([], [], null))
 
     fireEvent.click(screen.getByText('collect.add'))
@@ -167,12 +171,11 @@ describe('selection bubble', () => {
     })
   })
 
-  it('sends the action the reader picked', async () => {
+  it('sends the action the reader picked in Chat', async () => {
     const bench = harness()
     const content = contentWith()
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.firstChild as Node)
-    fireEvent(document, new Event('selectionchange'))
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     const action = await screen.findByText('翻译')
 
     fireEvent.click(action)
@@ -181,30 +184,27 @@ describe('selection bubble', () => {
     expect(bench.remote.materialAddText.mock.calls[0]?.[0]).toMatchObject({ action: 'translate' })
   })
 
-  it('reports a refusal instead of closing over it', async () => {
+  it('reports a refused Chat collection instead of closing over it', async () => {
     const bench = harness()
     const content = contentWith()
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.firstChild as Node)
-    fireEvent(document, new Event('selectionchange'))
-    await waitFor(() => { expect(screen.getByText('collect.add')).toBeDefined() })
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     bench.remote.materialAddText.mockResolvedValueOnce({ ok: false, error: unavailable('socket closed') })
 
     fireEvent.click(screen.getByText('collect.add'))
 
     await waitFor(() => { expect(document.querySelector('[data-notes-collect-failure]')).not.toBeNull() })
     expect(screen.getByText('error.remoteUnavailable(message=socket closed)')).toBeDefined()
-    // The passage stays selected, so the reader can try again.
-    expect(document.querySelector('[data-notes-bubble]')).not.toBeNull()
+    // The action stays mounted and the passage selected, so the reader can try again.
+    expect(screen.getByText('collect.add')).toBeDefined()
+    expect(window.getSelection()?.toString()).toBe('a passage worth keeping')
   })
 
-  it('reports the Host\'s own refusal', async () => {
+  it('reports the Host\'s own Chat refusal', async () => {
     const bench = harness()
     const content = contentWith()
-    render(<SelectionBubble {...bench.bubbleProps({ content })} />)
     select(content.firstChild as Node)
-    fireEvent(document, new Event('selectionchange'))
-    await waitFor(() => { expect(screen.getByText('collect.add')).toBeDefined() })
+    render(<NotesSelectionAction {...bench.actionProps()} />)
     bench.remote.materialAddText.mockResolvedValueOnce({
       ok: true,
       value: { ok: false, error: { code: 'session-not-found', id: materialId('n1') as never } },

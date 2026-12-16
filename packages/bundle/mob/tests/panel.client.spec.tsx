@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 // The browser entry's canvas renderer has no jsdom implementation; the QR
 // bytes are third-party behavior, so the spec fixes the renderer output.
@@ -209,7 +209,7 @@ describe('PairingPanel', () => {
     const subject = await mount()
 
     fireEvent.click(screen.getByRole('button', { name: '生成配对码' }))
-    await vi.advanceTimersByTimeAsync(0)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
     expect(screen.getByText(CODE)).toBeTruthy()
     expect(screen.getByRole('img').getAttribute('src')).toContain('data:image/png;base64,TESTQR')
@@ -217,10 +217,10 @@ describe('PairingPanel', () => {
       .toBe(`http://192.168.1.5:3080/pair?c=${CODE}`)
     expect(screen.getByText('剩余 120 秒')).toBeTruthy()
 
-    await vi.advanceTimersByTimeAsync(1_000)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
     expect(screen.getByText('剩余 119 秒')).toBeTruthy()
 
-    await vi.advanceTimersByTimeAsync(119_000)
+    await act(async () => { await vi.advanceTimersByTimeAsync(119_000) })
     expect(screen.getByText('配对码已过期，请重新生成。')).toBeTruthy()
     expect(screen.queryByText(CODE)).toBeNull()
     expect(subject.requests).toHaveBeenCalled()
@@ -232,14 +232,14 @@ describe('PairingPanel', () => {
     await mount()
 
     fireEvent.click(screen.getByRole('button', { name: '生成配对码' }))
-    await vi.advanceTimersByTimeAsync(0)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
     // jsdom has no Clipboard API: the fallback selects the URL field.
     fireEvent.click(screen.getByRole('button', { name: '复制' }))
-    await vi.advanceTimersByTimeAsync(0)
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
     expect(screen.getByRole('button', { name: '已复制' })).toBeTruthy()
 
-    await vi.advanceTimersByTimeAsync(2_000)
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
     expect(screen.getByRole('button', { name: '复制' })).toBeTruthy()
   })
 
@@ -252,9 +252,9 @@ describe('PairingPanel', () => {
       await mount()
 
       fireEvent.click(screen.getByRole('button', { name: '生成配对码' }))
-      await vi.advanceTimersByTimeAsync(0)
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
       fireEvent.click(screen.getByRole('button', { name: '复制' }))
-      await vi.advanceTimersByTimeAsync(0)
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
       expect(writeText).toHaveBeenCalledWith(`http://192.168.1.5:3080/pair?c=${CODE}`)
       expect(screen.getByRole('button', { name: '已复制' })).toBeTruthy()

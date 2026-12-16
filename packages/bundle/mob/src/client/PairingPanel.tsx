@@ -6,10 +6,11 @@
  * Every operation goes through the operator-authenticated `/pair*` routes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import QRCode from 'qrcode/lib/browser.js'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconChevronDownOutlineMedium, IconEditOutlineMedium, Menu, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { IconChevronDownOutlineMedium, IconEditOutlineMedium, Menu, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './PairingPanel.module.css'
 import {
   createPairingApi, deviceLabelFrom, pairingUrlOf,
@@ -175,6 +176,51 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
     return () => { clearInterval(timer) }
   }, [canDecide, readRequests])
 
+  /** Re-read the device list after a mutation, keeping the current list when the read fails. */
+  const reloadDevices = useCallback(async (): Promise<void> => {
+    const listed = await api.devices()
+    if (listed.ok) setDeviceRead({ status: 'ready', devices: listed.value })
+  }, [api])
+
+  /** Run one device mutation and refresh the list, or surface the failure. */
+  const mutateDevice = useCallback(async (act: () => Promise<{ readonly ok: boolean }>): Promise<void> => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      const answer = await act()
+      if (!answer.ok) {
+        setNotice('failed')
+        return
+      }
+      setNotice(undefined)
+      await reloadDevices()
+    } finally {
+      busy.current = false
+    }
+  }, [reloadDevices])
+
+  const setLifetime = useCallback(async (deviceId: string, days: number): Promise<void> => {
+    await mutateDevice(() => api.setLifetime(deviceId, days))
+  }, [api, mutateDevice])
+
+  const toggleLifetimeMenu = useCallback((deviceId: string): void => {
+    setLifetimeMenu(current => (current === deviceId ? undefined : deviceId))
+  }, [])
+
+  const selectLifetime = useCallback((deviceId: string, id: string): void => {
+    setLifetimeMenu(undefined)
+    if (id === CUSTOM_LIFETIME_ID) {
+      setCustomOpen(deviceId)
+      return
+    }
+    setCustomOpen(current => (current === deviceId ? undefined : current))
+    void setLifetime(deviceId, Number(id))
+  }, [setLifetime])
+
+  const closeLifetimeMenu = useCallback((): void => {
+    setLifetimeMenu(undefined)
+  }, [])
+
   if (deviceRead.status === 'pending') return <div className={css.queryState} aria-busy="true"><StateDot state="ongoing" /></div>
   if (deviceRead.status === 'forbidden') return <p className={css.status}>{t('panel.operatorOnly')}</p>
   if (deviceRead.status === 'failed') return (
@@ -217,12 +263,6 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
     setCopied(true)
   }
 
-  /** Re-read the device list after a mutation, keeping the current list when the read fails. */
-  const reloadDevices = async (): Promise<void> => {
-    const listed = await api.devices()
-    if (listed.ok) setDeviceRead({ status: 'ready', devices: listed.value })
-  }
-
   const decide = async (request: PendingPairingView, allowed: boolean): Promise<void> => {
     // A second click on the same decision would be refused by the Host and read
     // as a failure, so clicks that land while one is in flight are dropped.
@@ -245,23 +285,6 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
       // describes the list from before this decision.
       await reading.current
       await readRequests()
-      await reloadDevices()
-    } finally {
-      busy.current = false
-    }
-  }
-
-  /** Run one device mutation and refresh the list, or surface the failure. */
-  const mutateDevice = async (act: () => Promise<{ readonly ok: boolean }>): Promise<void> => {
-    if (busy.current) return
-    busy.current = true
-    try {
-      const answer = await act()
-      if (!answer.ok) {
-        setNotice('failed')
-        return
-      }
-      setNotice(undefined)
       await reloadDevices()
     } finally {
       busy.current = false
@@ -296,10 +319,6 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
     if (entered === undefined || entered.trim() === '') return undefined
     const days = Number(entered)
     return Number.isSafeInteger(days) && days >= MIN_LIFETIME_DAYS && days <= MAX_LIFETIME_DAYS ? days : undefined
-  }
-
-  const setLifetime = async (deviceId: string, days: number): Promise<void> => {
-    await mutateDevice(() => api.setLifetime(deviceId, days))
   }
 
   /** Commit the rename draft for one device; an empty or unchanged draft just closes the input. */
@@ -459,35 +478,15 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
                     </div>
                     <div className={css.credentialRow}>
                       <span className={css.fieldLabel}>{t('panel.lifetimeField')}</span>
-                      <Menu
-                        open={lifetimeMenu === device.id}
-                        portal
-                        compact
-                        anchor={(
-                          <button
-                            type="button"
-                            className={css.selector}
-                            onClick={() => { setLifetimeMenu(current => (current === device.id ? undefined : device.id)) }}
-                          >
-                            {device.lifetimeDays === undefined
-                              ? t('panel.lifetimeUnknown')
-                              : t('panel.lifetimePreset', { days: device.lifetimeDays })}
-                            <IconChevronDownOutlineMedium />
-                          </button>
-                        )}
-                        items={LIFETIME_PRESETS.map(days => ({ id: String(days), label: t('panel.lifetimePreset', { days }) }))}
-                        footer={[{ id: CUSTOM_LIFETIME_ID, label: t('panel.lifetimeCustomEntry') }]}
+                      <LifetimeSelect
+                        deviceId={device.id}
+                        lifetimeDays={device.lifetimeDays}
                         selectedId={selectedLifetime}
-                        onSelect={(id) => {
-                          setLifetimeMenu(undefined)
-                          if (id === CUSTOM_LIFETIME_ID) {
-                            setCustomOpen(device.id)
-                            return
-                          }
-                          setCustomOpen(current => (current === device.id ? undefined : current))
-                          void setLifetime(device.id, Number(id))
-                        }}
-                        onClose={() => { setLifetimeMenu(undefined) }}
+                        open={lifetimeMenu === device.id}
+                        t={t}
+                        onToggle={toggleLifetimeMenu}
+                        onSelect={selectLifetime}
+                        onClose={closeLifetimeMenu}
                       />
                     </div>
                     {customOpen === device.id && (
@@ -581,5 +580,52 @@ export function PairingPanel({ t, joinUrl, api: providedApi }: PairingPanelProps
         </section>
       )}
     </div>
+  )
+}
+
+interface LifetimeSelectProps {
+  deviceId: string
+  lifetimeDays: number | undefined
+  selectedId: string | undefined
+  open: boolean
+  t: PairingPanelProps['t']
+  onToggle: (deviceId: string) => void
+  onSelect: (deviceId: string, id: string) => void
+  onClose: () => void
+}
+
+function LifetimeSelect({
+  deviceId, lifetimeDays, selectedId, open, t, onToggle, onSelect, onClose,
+}: LifetimeSelectProps): ReactNode {
+  const select = useCallback((id: string): void => {
+    onSelect(deviceId, id)
+  }, [deviceId, onSelect])
+  const close = useCallback((): void => {
+    onClose()
+  }, [onClose])
+
+  return (
+    <Menu
+      open={open}
+      portal
+      compact
+      anchor={(
+        <button
+          type="button"
+          className={css.selector}
+          onClick={() => { onToggle(deviceId) }}
+        >
+          {lifetimeDays === undefined
+            ? t('panel.lifetimeUnknown')
+            : t('panel.lifetimePreset', { days: lifetimeDays })}
+          <IconChevronDownOutlineMedium />
+        </button>
+      )}
+      items={LIFETIME_PRESETS.map(days => ({ id: String(days), label: t('panel.lifetimePreset', { days }) }))}
+      footer={[{ id: CUSTOM_LIFETIME_ID, label: t('panel.lifetimeCustomEntry') }]}
+      selectedId={selectedId}
+      onSelect={select}
+      onClose={close}
+    />
   )
 }

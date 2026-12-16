@@ -11,11 +11,11 @@ import { useSyncExternalStore } from 'react'
 import { vi } from 'vitest'
 import type { Mock } from 'vitest'
 import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { brandNumber, brandString } from '@deepseek-ai/dsh-brand'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { DirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
 import type { NotesButtonProps } from '../src/client/NotesButton.tsx'
@@ -24,6 +24,7 @@ import type {
   NotesDirectoryFace, NotesInjected, NotesPaneFace, NotesRemoteFace, NotesSessionFace,
 } from '../src/client/face.ts'
 import type { NotesPanelProps } from '../src/client/NotesPanel.tsx'
+import type { NotesSelectionActionProps } from '../src/client/SelectionAction.tsx'
 import type { SelectionBubbleProps } from '../src/client/SelectionBubble.tsx'
 import { createNotesStore } from '../src/client/store.ts'
 import type {
@@ -241,11 +242,17 @@ export interface Harness {
   readonly props: () => NotesPanelProps
   /** Composed props for the header control. */
   readonly buttonProps: () => NotesButtonProps
-  /** Composed props for the selection bubble over one conversation. */
+  /** Composed props for the Trajectory selection bubble over one conversation. */
   readonly bubbleProps: (options?: {
     readonly view?: string
     readonly content?: HTMLElement | null
   }) => SelectionBubbleProps
+  /** Composed props for the Chat selection-pill action. */
+  readonly actionProps: (options?: {
+    readonly readText?: () => string | null
+    readonly clearSelection?: () => void
+    readonly dismiss?: () => void
+  }) => NotesSelectionActionProps
 }
 
 /**
@@ -387,7 +394,7 @@ export function harness(script: {
     }) as unknown as NotesButtonProps,
     bubbleProps: (options = {}) => ({
       sessionId: SESSION,
-      view: options.view ?? 'chat',
+      view: options.view ?? 'trajectory',
       content: options.content ?? null,
       useStore: hookOf(instance),
       actions: instance.actions,
@@ -397,5 +404,15 @@ export function harness(script: {
       collect: face.collect,
       t,
     }) as unknown as SelectionBubbleProps,
+    actionProps: (options = {}) => ({
+      sessionId: SESSION,
+      readText: options.readText ?? (() => window.getSelection()?.toString() ?? null),
+      clearSelection: options.clearSelection ?? vi.fn(),
+      dismiss: options.dismiss ?? vi.fn(),
+      useStore: hookOf(instance),
+      actions: instance.actions,
+      ...face,
+      t,
+    }) as unknown as NotesSelectionActionProps,
   }
 }

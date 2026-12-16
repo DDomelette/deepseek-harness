@@ -217,6 +217,9 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 
   interface SlotMap {
+    /** Session-scoped overlays contributed alongside its transcript. */
+    'conversation.session.overlay': { kind: 'single'; scope: 'session'; owner: ConversationOverlayOwnerProps }
+
     /** One business-owned inline renderer for a pure JSON text node. */
     'conversation.user.text.node': {
       kind: 'keyed'
@@ -773,10 +776,18 @@ export type ConversationViewsProps = FactoryLocalComponentPropsOf<'conversation.
 export type ConversationWidthControlsProps =
   FactoryLocalComponentPropsOf<'conversation.content', 'widthControls'>
 
+/** What the Session body tells a layer covering it: the active View and the element holding its content. */
+export interface ConversationOverlayOwnerProps {
+  /** The View currently shown, by its `conversation.view` entry id. */
+  readonly view: string
+  /** The element holding the rendered View, or null before it mounts. */
+  readonly content: HTMLElement | null
+}
+
 /** Full props of the strict Session body. */
 export type ConversationSessionSlotProps =
   PropsRuntime<'conversation.session'>
-  & PropsRenderSlots<'conversation.view'>
+  & PropsRenderSlots<'conversation.view' | 'conversation.session.overlay'>
   & PropsStore<ConversationStore>
   & InjectFace<ConversationSessionInjected>
 

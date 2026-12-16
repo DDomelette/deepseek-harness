@@ -466,7 +466,6 @@
     { "path": "./packages/e2b/fs-e2b" },
     { "path": "./packages/runtime-diagnostics/invariants" },
     { "path": "packages/bundle/mob/tsconfig.host.json" },
-    { "path": "./packages/experimental/agent-team-web-profile" },
     { "path": "./packages/session/session-deletion" },
     { "path": "./packages/session/session-flags" },
     { "path": "./packages/session/session-pins" },

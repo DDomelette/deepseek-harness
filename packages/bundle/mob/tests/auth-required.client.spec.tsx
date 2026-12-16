@@ -8,7 +8,7 @@ import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-ru
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConnectionFailure } from '@deepseek-ai/dsh-client-connection/client'
 import { AuthRequiredScreen, authRequiredBootFact } from '../src/client/AuthRequiredScreen.tsx'
 import { zh, type PairScreenKey } from '../src/client/pair-locales.ts'

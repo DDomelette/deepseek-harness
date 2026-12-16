@@ -1,5 +1,5 @@
 /** Web runtime dist ownership, advertised addresses, exposure warnings, and shell context. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -67,6 +67,20 @@ function shellContributions(ctx: Context): BashContribution[] {
   } as never)
   return contributions
 }
+
+/** One inserted plugin row from this bundle's patch, up to the next row. */
+function patchEntry(patch: string, id: string): string {
+  const start = patch.indexOf(`    - id: ${id}\n`)
+  if (start < 0) throw new Error(`web-app patch has no ${id} row`)
+  const next = patch.indexOf('\n    - id: ', start + 1)
+  return patch.slice(start, next < 0 ? undefined : next)
+}
+
+it('keeps upstream owner QR and anonymous browser pairing off while the launch token remains', () => {
+  const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+  expect(patchEntry(patch, 'remote-connection')).toContain('disabled: true')
+  expect(patchEntry(patch, 'authentication-token')).not.toContain('disabled: true')
+})
 
 describe('web-app runtime glue', () => {
   it.each([

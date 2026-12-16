@@ -7,10 +7,10 @@
  * drives the panel without a gateway.
  */
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { FloatRect, PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
+import type { FloatRect, PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
 import type {
   MaterialId, MaterialSource, NoteSessionId, NotesApplied, NotesFailure,

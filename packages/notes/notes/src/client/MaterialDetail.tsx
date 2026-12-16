@@ -12,14 +12,14 @@
  * in the store: leaving the detail discards an unsaved edit, which is what a
  * reader expects from a pane they navigated away from.
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Button, IconChevronDownOutlineMedium, IconEllipsisOutlineMedium, MarkdownText, Menu, RiskConfirmation, Tag,
   writeClipboard,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NotesActionView, NotesMaterialSummary, NotesThreadRow } from '../types.ts'
 import { configuredAction } from './actions.ts'
 import { failureLine } from './failure-line.ts'
@@ -108,14 +108,14 @@ export function MaterialDetail({
   const text = material.text ?? ''
   const shown = draft ?? text
   const action = configuredAction(material.action, actions)
-  const copy = (): void => {
+  const copy = useCallback((): void => {
     if (copied) return
     void writeClipboard(shown).then((ok) => {
       if (!ok) return
       setCopied(true)
       window.setTimeout(() => { setCopied(false) }, COPIED_MS)
     })
-  }
+  }, [copied, shown])
   const menuItems = [
     // Nothing to copy would replace the clipboard with an empty string.
     ...shown === '' ? [] : [{ id: 'copy', label: t('detail.copy') }],
@@ -124,7 +124,7 @@ export function MaterialDetail({
       : [{ id: 'restore', label: t('panel.restore') }],
     { id: 'remove', label: t('detail.remove'), danger: true as const },
   ]
-  const menuSelect = (id: string): void => {
+  const menuSelect = useCallback((id: string): void => {
     setMenuOpen(false)
     /* v8 ignore next 3 -- Menu can emit only the ids menuItems supplies. */
     if (id !== 'copy' && id !== 'archive' && id !== 'restore' && id !== 'remove') return
@@ -132,7 +132,24 @@ export function MaterialDetail({
     else if (id === 'archive') commands.archive(material.id)
     else if (id === 'restore') commands.restore(material.id)
     else setRemoving(true)
-  }
+  }, [commands.archive, commands.restore, copy, material.id])
+  const toggleSource = useCallback((): void => { setSourceOpen(open => !open) }, [])
+  const toggleMenu = useCallback((): void => { setMenuOpen(open => !open) }, [])
+  const closeMenu = useCallback((): void => { setMenuOpen(false) }, [])
+  const locate = useCallback((): void => { setLocating(true) }, [])
+  const saveDraft = useCallback((): void => {
+    commands.saveText(material.id, shown)
+  }, [commands.saveText, material.id, shown])
+  const analyze = useCallback((): void => {
+    commands.analyze(material.id)
+  }, [commands.analyze, material.id])
+  const cancelRemove = useCallback((): void => {
+    setRemoving(false)
+    setRemoveAcknowledged(false)
+  }, [])
+  const confirmRemove = useCallback((): void => {
+    commands.remove(material.id)
+  }, [commands.remove, material.id])
   return (
     <section className={css.detail} data-notes-detail={material.id}>
       <div className={css.head}>
@@ -148,7 +165,7 @@ export function MaterialDetail({
             variant="outline"
             aria-expanded={sourceOpen}
             data-notes-source-toggle
-            onClick={() => { setSourceOpen(open => !open) }}
+            onClick={toggleSource}
           >
             {t('detail.sourceToggle')}
             <IconChevronDownOutlineMedium />
@@ -161,14 +178,14 @@ export function MaterialDetail({
                 variant="outline"
                 aria-label={t('list.rowMenu')}
                 data-notes-detail-menu
-                onClick={() => { setMenuOpen(open => !open) }}
+                onClick={toggleMenu}
               >
                 <IconEllipsisOutlineMedium />
               </Button>
             )}
             items={menuItems}
             onSelect={menuSelect}
-            onClose={() => { setMenuOpen(false) }}
+            onClose={closeMenu}
             align="end"
             portal
             dense
@@ -189,7 +206,7 @@ export function MaterialDetail({
                 size="sm"
                 variant="outline"
                 data-notes-locate
-                onClick={() => { setLocating(true) }}
+                onClick={locate}
               >
                 {t('detail.locate')}
               </Button>
@@ -250,7 +267,7 @@ export function MaterialDetail({
                 size="sm"
                 variant="outline"
                 data-notes-save
-                onClick={() => { commands.saveText(material.id, draft) }}
+                onClick={saveDraft}
               >
                 {t('detail.save')}
               </Button>
@@ -259,7 +276,7 @@ export function MaterialDetail({
               size="sm"
               variant="primary"
               data-notes-analyze
-              onClick={() => { commands.analyze(material.id) }}
+              onClick={analyze}
             >
               {t('detail.analyze')}
             </Button>
@@ -290,11 +307,8 @@ export function MaterialDetail({
         confirmLabel={t('detail.remove')}
         acknowledged={removeAcknowledged}
         onAcknowledgedChange={setRemoveAcknowledged}
-        onCancel={() => {
-          setRemoving(false)
-          setRemoveAcknowledged(false)
-        }}
-        onConfirm={() => { commands.remove(material.id) }}
+        onCancel={cancelRemove}
+        onConfirm={confirmRemove}
       />
     </section>
   )

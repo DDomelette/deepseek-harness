@@ -7,7 +7,7 @@ import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-ru
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { PairScreen, pairingBootFact, readPairingState, type PairingStateView } from '../src/client/PairScreen.tsx'
 import { zh, type PairScreenKey } from '../src/client/pair-locales.ts'
 

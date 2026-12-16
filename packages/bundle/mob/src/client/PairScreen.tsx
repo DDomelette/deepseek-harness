@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 // Type-only: pulls the frame's slot declarations (shell.overlay).
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './PairScreen.module.css'
 import type { PairScreenKey } from './pair-locales.ts'
 

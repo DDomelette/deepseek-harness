@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ConversationSessionSlotProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { resolveActiveView } from '../view-selection.ts'
@@ -23,6 +23,9 @@ export function DefaultConversationViews({
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
   const viewRequest = useStore(s => restoredViewRequest(s.viewRequest))
+  // The covering layer anchors to what the reader selected inside this element,
+  // so it needs the element itself rather than a handle it would have to guess at.
+  const [content, setContent] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     const unbindDraftPersistence = bindDraftPersistence(actions.setDraft)
@@ -34,7 +37,7 @@ export function DefaultConversationViews({
   if (session.blank && conversationPhase(session, conversation) === 'blank') return null
   const viewId = view ?? active?.id
   return (
-    <div className={css.viewArea}>
+    <div className={css.viewArea} ref={setContent}>
       {viewId !== undefined && renderSlot('conversation.view', {
         inspectCall,
         inspectRequest,
@@ -42,6 +45,7 @@ export function DefaultConversationViews({
         openView,
         completeViewRequest: actions.completeViewRequest,
       }, { only: viewId })}
+      {renderSlot('conversation.session.overlay', { view: viewId ?? '', content })}
     </div>
   )
 }

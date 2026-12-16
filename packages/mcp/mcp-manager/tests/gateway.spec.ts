@@ -2,8 +2,11 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context, FiberState } from '@deepseek-ai/cordis'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import Tools from '@deepseek-ai/dsh-tools'
 import { remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
 import McpManager from '../src/index.ts'
 import type { McpPanelRemote } from '../src/panel.ts'
@@ -20,8 +23,11 @@ const declarative = [
 async function boot(servers: NonNullable<Parameters<typeof McpManager.Config>[0]>['servers'] = {}) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(PersistedSessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(Tools)
+  await ctx.plugin(NativeToolRegistry)
   // Only entries() is read; no Loader lifecycle is exercised by this fixture.
   ctx.provide('loader', {
     entries: () => declarative.map((entry, index) => ({

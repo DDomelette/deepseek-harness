@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { MaterialSource, NotesActionView } from '../types.ts'
 import { anchorAt } from './anchor.ts'
@@ -24,8 +24,8 @@ import type { NotesInjected } from './face.ts'
 import type { NotesStore } from './store.ts'
 import css from './SelectionBubble.module.css'
 
-/** The Views whose selections the notes vocabulary can name. */
-const COLLECTABLE_VIEWS = new Set(['chat', 'trajectory'])
+/** Trajectory keeps the session-slotted bubble; Chat uses the target selection pill. */
+const COLLECTABLE_VIEWS = new Set(['trajectory'])
 
 /** The bubble's props: the conversation it covers, the shared store and commands, and copy. */
 export type SelectionBubbleProps =

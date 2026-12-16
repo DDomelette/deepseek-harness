@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteResult, SkillCatalogEntry } from '@deepseek-ai/dsh-api-remotes/client'
 import { allowAllAccess, contextMenuHook, bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SkillsSection, type SkillsSectionInjected } from '../src/client/SkillsSection.tsx'
 import { SkillsSettingsStore } from '../src/client/store.ts'
 import { en, zh, type SkillsKey } from '../src/client/locales.ts'

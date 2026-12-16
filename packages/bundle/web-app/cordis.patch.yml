@@ -409,8 +409,13 @@
     - id: ui-device-info
       name: '@deepseek-ai/dsh-client-ui-device-info'
 
+    # Upstream remote-connection would grant its paired browsers owner access and
+    # expose owner QR and anonymous pairing. The web profile keeps the launch-token
+    # provider above and pairs phones through dsh-mob's operator-approved non-owner
+    # device authentication, so this row stays off by default.
     - id: remote-connection
       name: '@deepseek-ai/dsh-client-remote-connection'
+      disabled: true
 
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'

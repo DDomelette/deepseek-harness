@@ -5,11 +5,11 @@
  * the catalog rows.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { IconFolderCloseMedium } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconFolderCloseMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { groupSkills } from './grouping.ts'
 import { sourceLabel, type SkillsKey } from './locales.ts'
 import type { SkillsSettingsState } from './store.ts'
@@ -50,6 +50,14 @@ export function SkillsSection({ useSkills, load, setEnabled, t }: SkillsSectionP
     if (state.status === 'idle') void load()
   }, [load, state.status])
 
+  const closeGroup = useCallback((): void => {
+    setOpenKey(undefined)
+  }, [])
+
+  const toggleSkill = useCallback((name: string, enabled: boolean): void => {
+    void setEnabled(name, enabled)
+  }, [setEnabled])
+
   if (state.status === 'error') {
     /* v8 ignore next -- an error status always carries text; the fallback satisfies the nullable type */
     const errorText = state.error ?? ''
@@ -78,8 +86,8 @@ export function SkillsSection({ useSkills, load, setEnabled, t }: SkillsSectionP
             group={open}
             state={state}
             t={t}
-            onBack={() => { setOpenKey(undefined) }}
-            onToggle={(name, enabled) => { void setEnabled(name, enabled) }}
+            onBack={closeGroup}
+            onToggle={toggleSkill}
           />
         )
         : groups.length === 0

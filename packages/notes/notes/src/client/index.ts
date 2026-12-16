@@ -17,12 +17,15 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type {} from '@deepseek-ai/dsh-message-quotes/client'
 import { NOTES_ID, NOTES_KIND, notesDefinition } from './definition.ts'
 import { notesFace } from './face.ts'
+import type { NotesSessionFace } from './face.ts'
 import type { NotesButtonInjected } from './NotesButton.tsx'
 import { NotesButton } from './NotesButton.tsx'
 import { NotesPanel } from './NotesPanel.tsx'
 import { SelectionBubble } from './SelectionBubble.tsx'
+import { NotesSelectionAction } from './SelectionAction.tsx'
 import { createNotesStore } from './store.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from './locales.ts'
 
@@ -30,6 +33,7 @@ export type { NotesPanelProps } from './NotesPanel.tsx'
 export type { NotesButtonProps, NotesButtonInjected } from './NotesButton.tsx'
 export type { NotesSettingsCardProps } from './NotesSettingsCard.tsx'
 export type { SelectionBubbleProps } from './SelectionBubble.tsx'
+export type { NotesSelectionActionProps } from './SelectionAction.tsx'
 export type { NotesInjected, NotesPanelInjected, NotesRemoteFace } from './face.ts'
 export type { NotesState, NotesStore } from './store.ts'
 export type { NotesPanelFailure } from './failure-line.ts'
@@ -45,7 +49,7 @@ const NS = 'notes'
  */
 export const inject = [
   'slots', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote',
-  'remote.notes', 'remote.directoryPicker', 'remote.session',
+  'remote.notes', 'remote.directoryPicker', 'remote.models',
 ]
 
 /**
@@ -68,6 +72,9 @@ export function apply(ctx: ClientContext): void {
   // the panel's own reactive fact, published to the tab registration below and
   // read again by whichever panel is rendering.
   const settled = createSnapshotStore(0)
+  const models: NotesSessionFace = {
+    modelCatalog: () => ctx.remote.models.catalog(),
+  }
   ctx.effect(
     () => ctx.remote.$on('notes/material-settled', () => { settled.set(settled.getSnapshot() + 1) }),
     'notes: settled follow',
@@ -81,7 +88,7 @@ export function apply(ctx: ClientContext): void {
       ...notesFace(
         ctx.remote.notes,
         ctx.remote.directoryPicker,
-        ctx.remote.session,
+        models,
         ctx.sidebarRight,
         actions,
       ),
@@ -108,9 +115,23 @@ export function apply(ctx: ClientContext): void {
     inject: (_sessionId, actions) => notesFace(
       ctx.remote.notes,
       ctx.remote.directoryPicker,
-      ctx.remote.session,
+      models,
       ctx.sidebarRight,
       actions,
     ),
   }, SelectionBubble)), 'notes: selection bubble')
+  ctx.effect(() => ctx.slots.inject('conversation.chat.selection-actions', () => ctx.slots.register({
+    name: 'conversation.chat.selection-actions',
+    id: 'notes.selection',
+    order: 100,
+    locale: NS,
+    store,
+    inject: (_sessionId, actions) => notesFace(
+      ctx.remote.notes,
+      ctx.remote.directoryPicker,
+      models,
+      ctx.sidebarRight,
+      actions,
+    ),
+  }, NotesSelectionAction)), 'notes: chat selection action')
 }

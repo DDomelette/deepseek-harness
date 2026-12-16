@@ -6,9 +6,9 @@ import clsx from 'clsx'
  * controller writes only the fields the user changed as per-field path ops.
  */
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpServerSettingsEntry } from './mcp-tab-controller.ts'
 import { parseKeyValues, splitArgs, validateDraft, type NewServerDraft } from './AddServerForm.tsx'
 import type { McpLocaleKey } from './locales.ts'
@@ -144,7 +144,7 @@ export function EditServerForm({ serverName, entry, updateServer, removeServer, 
   const ready = useMemo(() => editPatch(entry, serverName, state), [entry, serverName, state])
   const blocked = 'error' in ready ? ready.error : null
 
-  const save = (): void => {
+  const save = useCallback((): void => {
     // The save button is disabled while busy or blocked; this guards a racing
     // click that lands before the next render paints the disabled state.
     /* v8 ignore next -- defensive race guard behind the disabled button */
@@ -165,9 +165,9 @@ export function EditServerForm({ serverName, entry, updateServer, removeServer, 
         setSaveError('saveFailed')
       },
     )
-  }
+  }, [busy, onDone, ready, updateServer])
 
-  const remove = (): void => {
+  const remove = useCallback((): void => {
     // The confirm button is disabled while the removal is in flight; this
     // guards a racing click that lands before the next render.
     /* v8 ignore next -- defensive race guard behind the disabled button */
@@ -187,7 +187,15 @@ export function EditServerForm({ serverName, entry, updateServer, removeServer, 
         setSaveError('saveFailed')
       },
     )
-  }
+  }, [onDone, removeBusy, removeServer])
+
+  const beginRemove = useCallback((): void => {
+    setConfirming(true)
+  }, [])
+
+  const cancelRemove = useCallback((): void => {
+    setConfirming(false)
+  }, [])
 
   return (
     <div className={clsx(css.form)}>
@@ -210,10 +218,10 @@ export function EditServerForm({ serverName, entry, updateServer, removeServer, 
         {confirming ? (
           <>
             <Button variant="primary" size="sm" onClick={remove} disabled={removeBusy}>{t('deleteConfirm')}</Button>
-            <Button variant="outline" size="sm" onClick={() => { setConfirming(false) }}>{t('cancel')}</Button>
+            <Button variant="outline" size="sm" onClick={cancelRemove}>{t('cancel')}</Button>
           </>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => { setConfirming(true) }}>{t('delete')}</Button>
+          <Button variant="outline" size="sm" onClick={beginRemove}>{t('delete')}</Button>
         )}
       </div>
     </div>

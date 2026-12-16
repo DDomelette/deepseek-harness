@@ -14,7 +14,7 @@ import { de, en, es, fr, ja, pt, ru, zh, type McpLocaleKey } from './locales.ts'
 export type { McpSettingsTabInjected, McpSettingsTabProps } from './McpSettingsTab.tsx'
 export type { McpLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** MCP server roster copy. */
     'settings.mcp': McpLocaleKey

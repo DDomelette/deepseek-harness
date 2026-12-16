@@ -38,6 +38,7 @@ export type ReaderEndpointClass = Extract<ViewerEndpointClass, `reader-${string}
  */
 export const VIEWER_ENDPOINT_CLASSES = {
   'sessionPins/list': 'owner-only',
+  'mcpServers/list': 'owner-only',
   'sessionPins/reorderFlat': 'owner-only',
   'sessionPins/reorderGroup': 'owner-only',
   'sessionPins/setPinned': 'owner-only',

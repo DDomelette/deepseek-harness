@@ -5,7 +5,7 @@
  * failure code per reason a notes operation declines, and each one tells the
  * reader something different about what to do next.
  */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** Simplified Chinese dictionary and key-set source of truth. */
 export const zh = {
@@ -254,7 +254,7 @@ export const en = {
   'error.remoteUnavailable': 'The Host is unreachable: {message}',
 } satisfies Record<NotesKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Notes panel chrome, collection states, and one line per Host refusal. */
     notes: NotesKey

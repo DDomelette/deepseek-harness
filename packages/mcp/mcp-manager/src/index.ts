@@ -32,7 +32,9 @@ import type { Config as McpClientConfig, McpOAuthAttemptId, McpOAuthAttemptView 
 import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
 import { ServerEntrySchema } from './entry.ts'
 import type { McpManagedServerEntry, McpServerRegistration } from './entry.ts'
-import type { McpManagedServerStatus, McpManagedServerView } from './types.ts'
+import type { McpManagedServerStatus, McpManagedServerView, McpServerListEntry, McpServerSnapshot } from './types.ts'
+import { McpPanelRemote } from './panel.ts'
+import { declarativeMcpServers } from './declarative.ts'
 // Side-effect type imports: declare the tool service and Loader's volatile events.
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
@@ -129,12 +131,15 @@ export default class McpServerManager extends TypertRemoteService {
       await this.tail
       for (const [name, record] of [...this.instances]) await this.unmount(name, record)
     }
+    this.validateDeclarativeNames(this.config.servers.get())
+    new McpPanelRemote(this.ctx, { snapshot: () => this.panelSnapshot() })
     const owner = this.ctx.fiber
     const registrations = this.registrations
     this.ctx.on('internal/config', (fiber, next) => {
       const raw: unknown = next()
       if (fiber !== owner) return raw
       const servers = McpServerManager.Config(raw as ConfigInput).servers.get()
+      this.validateDeclarativeNames(servers)
       const taken = Object.keys(servers).find(name => registrations.has(name))
       if (taken !== undefined) throw new Error(`servers.${taken}: a plugin already registers this server name — rename the entry key`)
       this.validateEntries({ ...servers, ...Object.fromEntries(registrations) })
@@ -403,6 +408,60 @@ export default class McpServerManager extends TypertRemoteService {
     return { ...this.config.servers.get(), ...Object.fromEntries(this.registrations) }
   }
 
+  /**
+   * Reject managed entries whose name a cordis.yml entry already declares.
+   * @param entries - resolved managed entries keyed by server name.
+   */
+  private validateDeclarativeNames(entries: Readonly<Record<string, ResolvedEntry>>): void {
+    const declared = new Set(declarativeMcpServers(this.ownerContext).map(server => server.serverName))
+    for (const name of Object.keys(entries)) {
+      if (declared.has(name)) {
+        throw new Error(`servers.${name}: a cordis.yml entry already declares this server name; rename the managed entry`)
+      }
+    }
+  }
+
+  /** Build the read-only roster consumed by the MCP settings section. */
+  private panelSnapshot(): McpServerSnapshot {
+    const entries: McpServerListEntry[] = []
+    const configured = this.config.servers.get()
+    for (const [serverName, entry] of Object.entries(configured)) {
+      const status = this.statuses.get(serverName)
+      entries.push({
+        serverName,
+        transport: entry.transport,
+        source: 'settings',
+        enabled: entry.enabled,
+        status: !entry.enabled ? null : status?.state === 'connected' ? 'ready' : status?.state === 'failed' ? 'failed' : 'connecting',
+        ...(status !== undefined && 'lastError' in status ? { error: status.lastError } : {}),
+      })
+    }
+    const seen = new Set(Object.keys(configured))
+    for (const server of declarativeMcpServers(this.ctx)) {
+      if (seen.has(server.serverName)) continue
+      seen.add(server.serverName)
+      entries.push({
+        serverName: server.serverName,
+        transport: server.transport,
+        source: 'declarative',
+        enabled: server.enabled,
+        status: null,
+      })
+    }
+    for (const [serverName, entry] of this.registrations) {
+      if (seen.has(serverName)) continue
+      seen.add(serverName)
+      entries.push({
+        serverName,
+        transport: entry.transport,
+        source: 'declarative',
+        enabled: true,
+        status: null,
+      })
+    }
+    return { entries }
+  }
+
   /** Retire records whose entry changed or disappeared, then queue reconciliation. */
   private entriesChanged(what: string): Promise<void> {
     const entries = this.entries()
@@ -416,6 +475,11 @@ export default class McpServerManager extends TypertRemoteService {
   /** Wake every `watch` stream. */
   private changed(): void {
     for (const notify of this.watchers) notify()
+    if (this.stopped) return
+    const report = (error: unknown): void => { this.ctx.logger.warn(`mcp-servers/change listener failed: ${String(error)}`) }
+    for (const callback of this.ctx.events.dispatch('emit', [this.ownerContext, 'mcp-servers/change'])) {
+      try { void Promise.resolve(callback()).catch(report) } catch (error: unknown) { report(error) }
+    }
   }
 
   /** Queue one lifecycle operation on the serialized tail and contain its failure. */
