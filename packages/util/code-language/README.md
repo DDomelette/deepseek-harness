@@ -28,8 +28,6 @@ The set is curated for common source, config, script, data, and markup extension
 
 -----
 
-No runtime invariant companion is published; the package maps a filename suffix to a syntax-highlighting language id and owns no mutable relation.
-
 ## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>

@@ -49,8 +49,6 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
-不发布不变量伴随模块，因为仓库与变更请求状态由所选提供者拥有，本包只投影这些响应。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

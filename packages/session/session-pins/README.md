@@ -62,5 +62,3 @@ Independent of live requests; this package never touches request prefixes.
 ### Dev Note
 
 None.
-
-No runtime invariant companion is published. The package validates inputs at registration or writes and exposes no second authoritative state to compare against an independent event stream.

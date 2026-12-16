@@ -71,8 +71,6 @@ None.
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because the interface derives its domain state from Host replies and projections; local presentation state provides no independent Host observation.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

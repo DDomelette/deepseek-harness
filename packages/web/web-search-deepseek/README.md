@@ -197,5 +197,3 @@ This Dev Note is working context for maintainers: open questions and undecided d
 DeepSeek's Search and Fetch APIs, which avoid the full model turn, live in [dsh-web-deepseek-api](../web-deepseek-api/README.md) and are selected with the Search and Fetch menus on the Web search and fetch settings page. Shipped profiles fix no search provider, so this provider runs for model requests on the DeepSeek model routes and the Search API runs on other routes; `searchProvider: deepseek-official` selects this provider for every route (for example, on gateways without Search API routes).
 
 </details>
-
-**Runtime invariant:** No companion is published. This provider registers one `deepseek-official` search backend into the `ctx.web` registry; `ctx.credentials` owns each resolved key, and the DeepSeek Messages endpoint owns the search results and prose this package deliberately discards.

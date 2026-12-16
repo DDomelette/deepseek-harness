@@ -32,8 +32,6 @@ Web bundle 挂载此插件。Client 入口向 `ctx.uiConversation.interactions` 
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为界面的领域状态来自宿主响应与投影，本地呈现状态不会提供独立的宿主观察。
-
 <details>
 <summary>实现细节 — 点击展开</summary>
 

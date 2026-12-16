@@ -31,8 +31,6 @@ kind: "package-bundle"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为本包只包含组装声明，加载器拥有由此产生的插件注册及生命周期。
-
 <details>
 <summary>维护者信息 — 点击展开</summary>
 

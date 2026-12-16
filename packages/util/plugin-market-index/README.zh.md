@@ -74,8 +74,6 @@ import { gitMarketIndexSource, isGitMarketIndexSourceAddress, parseGitMarketInde
 <a id="dev-note"></a>
 ### 开发备注
 
-不发布不变量伴随模块，因为索引是解析后的提供方数据，已安装包的状态由插件管理器负责。
-
 <details>
 <summary>维护者的工作上下文——点击展开</summary>
 

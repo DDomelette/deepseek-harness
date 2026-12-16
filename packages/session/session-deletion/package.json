@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-session-deletion",
   "description": "Recursive session deletion orchestration for the DeepSeek Harness",
-  "version": "0.2.2-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

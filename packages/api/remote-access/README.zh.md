@@ -92,8 +92,6 @@ Client 入口同步读取 index 注入在 `REMOTE_ACCESS_SNAPSHOT_KEY` 下的 ba
 <a id="dev-note"></a>
 ### 开发备注
 
-不发布不变量伴随模块，因为策略注册表是权限判定的唯一依据，重复执行同一判定不会产生独立的权限观察。
-
 <details>
 <summary>维护者工作上下文——点击展开</summary>
 

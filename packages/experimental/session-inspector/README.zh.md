@@ -103,5 +103,3 @@ Assistant 日志将原始带时间分片放到对应的 `block-start` 下，包�
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。各视图通过已发布的 Node 与 projection 流读取 Session 已加载记录，展示的关系都由 Session 表面持有；行身份、筛选与选中项保存在本包自己的 store 中，其销毁由 HMR 安全测试证明。

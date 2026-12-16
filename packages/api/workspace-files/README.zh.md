@@ -178,5 +178,3 @@ Typert 生成 `./typert` 与 `./remote` 暴露的 Host 与 Client Remote 产物�
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。每个 Host 应答都在调用时由 `ctx.fs` 与读包含策略派生，Client 资源提供方只转发它收到的文件元数据。

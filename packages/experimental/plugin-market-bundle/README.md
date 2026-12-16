@@ -31,8 +31,6 @@ Open **Plugins** in the Web sidebar and switch on **Custom plugin indexes** unde
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this package contains composition declarations; the Loader owns the resulting plugin registrations and lifetimes.
-
 <details>
 <summary>Maintainer details — click to expand</summary>
 

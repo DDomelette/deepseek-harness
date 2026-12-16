@@ -355,5 +355,3 @@ Notices append at the next step boundary and preserve the existing request prefi
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. This Host service contributes the reminder storage domain, recurrence arithmetic, and the `schedule` Remote namespace, while storage backend routing stays with storage-domain and Session restoration and persistence stay with the Host Session controller.

@@ -51,7 +51,7 @@ async function compileRuntime(dependencies: Readonly<Record<string, string>>): P
     const cwd = dirname(join(root, path))
     const config = join(cwd, 'tsdown.config.ts')
     if (existsSync(config)) await build({ cwd, config })
-    else await build({ cwd, config: false, entry: ['lib/types/{index,invariant,startup}.js'], outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024', fixedExtension: false, dts: false, clean: false })
+    else await build({ cwd, config: false, entry: ['lib/types/{index,startup}.js'], outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024', fixedExtension: false, dts: false, clean: false })
   }
 }
 

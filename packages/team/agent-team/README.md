@@ -91,8 +91,6 @@ Success returns the committed task revision. Unknown owners, unready tasks, stal
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because team state is derived from its committed event projection; replaying that fold supplies no independent team observation.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

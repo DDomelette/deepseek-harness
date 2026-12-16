@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-notes",
   "description": "Web notes panel: collect text and screenshots from a dsh session, keep them as materials, and have a configured model answer each one in its own conversation.",
-  "version": "0.2.2-rc.1",
+  "version": "0.3.0-rc.2",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"

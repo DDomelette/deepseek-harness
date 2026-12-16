@@ -59,8 +59,6 @@ An explicitly inserted active row makes `dsh-badge` appear in the catalog and lo
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this package contributes skill assets and instructions; the skill registry owns the resulting registrations.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

@@ -75,8 +75,6 @@ Every status read also reads the overview of each pull request: up to 25 review 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because repository and change-request state belong to the selected provider; this package only projects those responses.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

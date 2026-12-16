@@ -65,8 +65,6 @@ kind: "package-reference"
 | [`src/message-feedback-projection.ts`](src/message-feedback-projection.ts) | 包内私有 `messageFeedback` Session 投影：生效条目与可评分 assistant 消息 id 的纯 `init`/`apply` 折叠 |
 | [`src/types.ts`](src/types.ts) | 请求、结果和 Session 事件声明；仅类型 |
 
-不发布运行时不变式伴生入口：服务直接从校验后的权威事件推导反馈，不持有可独立修改的投影。
-
 各自的 API 见[反馈子系统](../../../docs/subsystems/feedback.zh.md)、[Session 持久化](../../../docs/subsystems/persistence.zh.md)和[浏览器消费方](../../client/ui-message-feedback/README.zh.md)。
 
 <a id="model-experience"></a>

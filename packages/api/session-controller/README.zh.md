@@ -152,6 +152,4 @@ Blockquote 作为普通 prompt 文本传递，不携带 quote 元数据。本地
 
 无。
 
-
-**运行时不变式：** 不发布伴生入口。每个分页与帧都会对照其指向的持久 Session 校验。
 </details>

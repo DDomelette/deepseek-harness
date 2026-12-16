@@ -88,5 +88,3 @@ kind: "package-reference"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。偏好来自 Loader 配置，持久翻译记录属于 translator，因此此消费者不维护可供比较的独立 Host 状态。

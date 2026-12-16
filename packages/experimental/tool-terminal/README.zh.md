@@ -72,8 +72,6 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为本消费者将操作委托给对应能力的所有者，不维护独立的持久能力状态。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

@@ -45,8 +45,6 @@ const tool = defineContentToolFixture({
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为调用者拥有测试上下文及其生命周期，本库只调用产品工具流水线。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

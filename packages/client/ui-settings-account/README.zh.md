@@ -78,7 +78,6 @@ Desktop preload 标记在账号凭证已存储后启用引导。进度属于本�
 
 <a id="further-exploration"></a>
 
-**运行时不变式：** 不发布伴生入口；该设置面板只注册一个设置槽位贡献并从 settings 服务读取取值，没有独立观察会与它分歧。
 ## 深入探索
 
 [凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。

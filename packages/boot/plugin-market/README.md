@@ -144,8 +144,6 @@ Append-only: results enter the conversation as ordinary tool results and do not 
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because market listings are provider-owned data; installed package reconciliation belongs to the plugin manager.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

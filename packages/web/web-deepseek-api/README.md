@@ -82,8 +82,6 @@ An own base URL that does not parse or that embeds credentials makes that capabi
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because responses come from the selected API; this provider keeps no independent durable search or fetch registry.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

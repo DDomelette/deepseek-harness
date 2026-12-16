@@ -76,7 +76,6 @@ JSON 校验器为每个正在遍历的容器保留一个位置，每次读取一
 | [`src/index.ts`](src/index.ts) | JSON 值类型、普通原型识别、校验与快照遍历、结构相等、深度冻结、弱键/强值关联和穷尽联合类型失败 |
 | [`src/browser-user-agent.ts`](src/browser-user-agent.ts) | 解析 User-Agent 标记和过滤浏览器报告的设备型号 |
 | [`src/partial-json.ts`](src/partial-json.ts) | 懒扫描顶层参数，并检测已读取答案的变化 |
-| — | 不发布运行时不变式伴生入口；每个导出操作都是对其参数的纯函数，没有独立观察能与受管关系产生分歧。 |
 
 </details>
 

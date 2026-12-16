@@ -86,6 +86,4 @@ New folder 和 Cancel 操作使用共享 [Button](../ui-primitives/README.zh.md)
 
 无。
 
-
-**运行时不变式：** 不发布伴生入口。插件只注册一个工作区目录流程持有方，其资源释放由 HMR（热模块替换）安全规范验证；它显示的每个目录列表都会按需从 Host 重新读取，而不会保存在本包中。
 </details>

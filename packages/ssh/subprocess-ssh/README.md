@@ -85,5 +85,3 @@ This provider contributes no request-prefix content. Its consumers own model-vis
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The remote process provider returns subprocess outcomes to the bash, terminal, LSP, and ptc-runtime consumers, which own their own model-visible rendering and Session records.

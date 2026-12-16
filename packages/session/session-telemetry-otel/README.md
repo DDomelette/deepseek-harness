@@ -188,5 +188,3 @@ These limits define where SDK behavior governs and where export guarantees end. 
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. Mode selection changes which shared OTel channel exists and whether capture hands it records; no independently observable Session or service relation can diverge, and byte-bounded delivery stays inside the shared channel past this backend.

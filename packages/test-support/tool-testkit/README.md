@@ -45,8 +45,6 @@ Register the returned definition through the caller's tool registry and mount a 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because callers own the test contexts and lifetimes; this library only invokes the production tool pipeline.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

@@ -86,5 +86,3 @@ Web bundle 挂载这一行，[Session Controller](../../api/session-controller/R
 ### 开发备注
 
 无。
-
-不发布运行时不变量伴随插件。本包在注册或写入处验证输入，不暴露可与独立事件流比对的第二份权威状态。

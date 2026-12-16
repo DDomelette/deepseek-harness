@@ -76,5 +76,3 @@ This provider contributes no request-prefix content. Its consumers own model-vis
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The remote confinement provider returns enforcement facts to its existing tool consumers; no durable state of its own outlives the connection.

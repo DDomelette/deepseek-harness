@@ -56,8 +56,6 @@ The optional keyed `contextMenu.content` Slot hosts component contributions. Exi
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because menu rows are derived from registered contributions and the current target; recomputing those rows would compare the same inputs.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

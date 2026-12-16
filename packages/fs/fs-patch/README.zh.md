@@ -81,8 +81,6 @@ if (operation?.kind === 'update') {
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为补丁块应用于调用者提供的文本，本库不拥有可与写入结果比较的文件系统状态。
-
 <details>
 <summary>实现内部机制——点击展开</summary>
 

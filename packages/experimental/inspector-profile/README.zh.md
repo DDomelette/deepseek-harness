@@ -71,5 +71,3 @@ kind: "package-bundle"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。本组合层只插入 Inspector 与 Session Inspector 两行，检视状态由其挂载的各包各自持有，profile 补丁顺序由 `@deepseek-ai/dsh-app-boot` 负责。

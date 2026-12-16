@@ -22,9 +22,6 @@
       "path": "../../util/error"
     },
     {
-      "path": "../../runtime-diagnostics/invariants"
-    },
-    {
       "path": "../../sandbox/sandbox"
     }
   ]

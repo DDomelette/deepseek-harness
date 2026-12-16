@@ -81,8 +81,6 @@ Session 目录中的文件可由该 Session 写入，因此仅凭其中的 `.git
 | [`src/index.ts`](src/index.ts) | 监听器与每个 Session 的注册 |
 | [`src/linked-worktree.ts`](src/linked-worktree.ts) | 通过执行环境的文件系统校验布局 |
 
-本包不发布运行时不变量伴随模块：注册归沙箱策略所有，Session 的目录归工作目录服务所有，本包两者都不保存。
-
 </details>
 
 -----

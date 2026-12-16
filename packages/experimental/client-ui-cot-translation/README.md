@@ -88,5 +88,3 @@ Translation records do not replace model input. Normal activation may append con
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. Preferences come from Loader configuration and persisted translation records belong to the translator, so this consumer maintains no independent Host state to compare.

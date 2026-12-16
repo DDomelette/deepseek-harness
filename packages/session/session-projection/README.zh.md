@@ -114,8 +114,6 @@ Session 摘要包含每个已注册客户端视图，但排除 `SessionProjectio
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为每份状态都由已提交的会话日志派生，重复折叠仍然只是在比较同一依据。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

@@ -55,8 +55,6 @@ Duration.fromMilliseconds(1_500).decompose() // { days: 0, hours: 0, minutes: 0,
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No runtime invariant companion is published because this pure utility owns no event stream or mutable runtime data; unit tests verify zone canonicalization.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

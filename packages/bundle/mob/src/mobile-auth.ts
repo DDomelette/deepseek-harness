@@ -217,6 +217,7 @@ function readAuthorityCookie(
 
 /** A device-cookie issuer and verifier bound to one browser-session signing secret. */
 export class MobileAuth {
+  /** Default credential window in days for a legacy or not-yet-windowed device entry. */
   readonly deviceLifetimeDays: number
   private pairedDevices: ReadonlyMap<PairedDeviceId, PairedDevice>
 

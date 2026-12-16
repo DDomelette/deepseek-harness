@@ -108,5 +108,3 @@ This provider contributes no request-prefix content. Its consumers own model-vis
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. This owner keeps one authenticated OpenSSH connection, the installed helper identity, and independent program streams; the paired filesystem, subprocess, and sandbox providers own every operation result that reaches the Session log, so no relationship here diverges under an independent observation.

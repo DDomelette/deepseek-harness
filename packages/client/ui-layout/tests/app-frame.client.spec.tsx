@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Frame interactions with a real store and explicitly driven browser measurements. */
-import type { GlobalStandardProps, RenderOpts } from '@deepseek-ai/dsh-client-ui-slots'
-import { allowAllAccess, contextMenuHook, bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps, RenderOpts } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { allowAllAccess, contextMenuHook, bindSnapshotSelector, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
@@ -14,6 +14,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined })) as GlobalStandardProps['useResource']
 let foldedLandscape: SnapshotStore<boolean>
+let sidebarOccupied: SnapshotStore<boolean>
 let selectedSession: SessionId | undefined
 let selectedSessionTitle: string | undefined
 let workspacesReady = true
@@ -98,8 +99,10 @@ function mountFrame(windowWidth = frameWidth) {
   const element = () => (
     <AppFrame
       {...allowAllAccess}
+      {...responsiveHooks()} {...themeHooks()}
       useContextMenu={contextMenuHook()}
       useFoldedLandscape={bindSnapshotSelector(foldedLandscape)}
+      useSidebarOccupied={bindSnapshotSelector(sidebarOccupied)}
       useStore={useStore}
       actions={instance.actions}
       renderSlot={renderSlot}
@@ -156,6 +159,7 @@ function swipe(frame: Element, type: string, clientX: number, clientY = 0, point
 
 beforeEach(() => {
   foldedLandscape = createSnapshotStore(false)
+  sidebarOccupied = createSnapshotStore(true)
   originalTitle = document.title
   frameWidth = 1920
   selectedSession = 's-test' as SessionId

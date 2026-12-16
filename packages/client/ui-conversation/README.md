@@ -267,6 +267,4 @@ Serialization of the empty retry message depends on the adapter. Prefix reuse de
 
 None.
 
-
-**Runtime invariant:** No companion is published. Conversation Definitions, target builders, and Views are already validated by their owning registries and the Slot ledger.
 </details>

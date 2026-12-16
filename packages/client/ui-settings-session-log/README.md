@@ -43,7 +43,6 @@ The companion contributes a `settings.general.group.data.item` row while `sessio
 
 <a id="further-exploration"></a>
 
-**Runtime invariant:** No companion is published; the pane registers one settings slot contribution and reads its values from the settings service, so no independent observation can diverge.
 ## Further Exploration
 
 - [Settings forms](../ui-settings/README.md) — accepted Host values and ordered writes.

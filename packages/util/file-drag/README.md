@@ -35,8 +35,6 @@ Callers can export files with the same safe filename in Web and Desktop. MIME da
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because this utility transforms caller-owned drag data and maintains no durable registry.
-
 <details>
 <summary>Working context for maintainers</summary>
 

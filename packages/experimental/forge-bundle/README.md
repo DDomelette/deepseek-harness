@@ -34,8 +34,6 @@ The same switch enables the model's [worktree tools](../tool-worktree/README.md)
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this package contains composition declarations; the Loader owns the resulting plugin registrations and lifetimes.
-
 <details>
 <summary>Maintainer details — click to expand</summary>
 

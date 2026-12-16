@@ -147,5 +147,3 @@ None; this package neither assembles nor sends a provider request.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The mock answers the endpoints a test registers and logs what it observed; every assertion belongs to the test that configured it, so no relationship here diverges under an independent observation.

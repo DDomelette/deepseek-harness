@@ -78,7 +78,6 @@ The desktop controller writes progress to `ui-settings-account` through Host set
 
 <a id="further-exploration"></a>
 
-**Runtime invariant:** No companion is published; the pane registers one settings slot contribution and reads its values from the settings service, so no independent observation can diverge.
 ## Further Exploration
 
 The [credentials subsystem](../../../docs/subsystems/credentials.md) owns storage APIs; the [architecture](../../../docs/architecture.md) explains application composition.

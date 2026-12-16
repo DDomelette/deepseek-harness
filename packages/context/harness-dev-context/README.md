@@ -40,8 +40,6 @@ Earlier releases embedded both values in the system prompt. When a Session's lat
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this package contributes instructions to the system-prompt owner and keeps no separate model-visible state.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

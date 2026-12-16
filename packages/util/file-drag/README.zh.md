@@ -35,8 +35,6 @@ kind: "package-library"
 <a id="dev-note"></a>
 ### 开发备注
 
-不发布不变量伴随模块，因为本工具库转换调用者拥有的拖动数据，不维护持久注册表。
-
 <details>
 <summary>维护者工作背景</summary>
 

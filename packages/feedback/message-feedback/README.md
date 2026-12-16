@@ -65,8 +65,6 @@ A per-Session queue serializes operations within one service instance. Disposal 
 | [`src/message-feedback-projection.ts`](src/message-feedback-projection.ts) | Package-internal `messageFeedback` Session projection: the pure `init`/`apply` fold of effective items and ratable assistant-message ids |
 | [`src/types.ts`](src/types.ts) | Requests, results, and Session event declarations; types only |
 
-No runtime invariant companion is published: the service derives feedback directly from validated canonical events and owns no independently mutable projection.
-
 See the [feedback subsystem](../../../docs/subsystems/feedback.md), [Session persistence](../../../docs/subsystems/persistence.md), and [browser consumer](../../client/ui-message-feedback/README.md) for their respective APIs.
 
 <a id="model-experience"></a>

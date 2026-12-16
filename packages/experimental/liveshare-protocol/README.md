@@ -60,7 +60,6 @@ Relay compatibility uses declared versions, capabilities, and explicit refusals,
 | [`src/identity/types.ts`](src/identity/types.ts) | Provider-neutral identity triple and `IdentityProvider` contract |
 | [`src/identity/keys.ts`](src/identity/keys.ts) | Canonical ACL key codec and the tenant normalization adapters apply before storing an identity |
 | [`src/identity/mock.ts`](src/identity/mock.ts) | Loopback identity provider for local runs and tests |
-| — | No runtime invariant companion is published because this package holds no mutable state and no registrations; this package's own specs exercise these codecs. |
 
 </details>
 

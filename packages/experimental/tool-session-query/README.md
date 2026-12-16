@@ -61,8 +61,6 @@ Every trusted query-service call crosses one error sanitizer: caller cancellatio
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this consumer delegates operations to the owning capability; it keeps no independent durable capability state.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

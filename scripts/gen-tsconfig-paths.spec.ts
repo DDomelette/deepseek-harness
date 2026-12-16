@@ -28,12 +28,6 @@ describe('generated tsconfig package aliases', () => {
     expect(aliases.some(alias => alias.specifier === '@deepseek-ai/dsh-typert-protocol')).toBe(false)
   })
 
-  it('resolves invariant companions from source on a clean checkout', () => {
-    expect(collectPackageAliases()).toContainEqual({
-      specifier: '@deepseek-ai/dsh-fs/invariant', source: './packages/fs/fs/src/invariant.ts',
-    })
-  })
-
   it('yields to a hand-written alias and closes without a trailing comma', () => {
     const aliases = [
       { specifier: '@deepseek-ai/dsh-a', source: './packages/g/a/src' },

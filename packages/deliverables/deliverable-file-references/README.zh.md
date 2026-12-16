@@ -39,8 +39,6 @@ Web 和 `sdk` bundle 独立于 `present` 工具挂载本插件。自定义组合
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为本包只贡献固定的提示词章节，文件访问与呈现由组装它的宿主负责。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

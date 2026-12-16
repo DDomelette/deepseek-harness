@@ -91,8 +91,6 @@ pending 和 in-progress 任务会提示与其他 in-progress 任务的写入范�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为团队状态由已提交的事件投影派生，重复折叠不会提供独立的团队观察。
-
 <details>
 <summary>实现细节——点击展开</summary>
 
@@ -216,5 +214,3 @@ Team 在激活前要求 `sessionPersistence` 可用。`Service.init` 等待 `age
 尚未决定的方向包括自动释放归属和通过 worktree 隔离文件系统；两者均未承诺。
 
 </details>
-
-运行时不变式: Team 状态由已提交事件的投影派生；重复运行同一 fold 不会比较独立观测。

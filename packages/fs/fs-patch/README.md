@@ -81,8 +81,6 @@ The intentional differences from Codex are ownership and result reporting: the D
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because hunks are applied to caller-supplied text; this library owns no filesystem state to compare with a write.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

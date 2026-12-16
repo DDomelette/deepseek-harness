@@ -178,5 +178,3 @@ None; this package neither assembles nor sends a provider request.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. Every Host answer is derived from `ctx.fs` and the read-containment policy at call time, and the Client resource provider republishes the file metadata it receives.

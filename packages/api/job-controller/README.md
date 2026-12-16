@@ -65,5 +65,4 @@ No direct effect; observation reads never touch model requests.
 
 None.
 
-**Runtime invariant:** No companion is published; job state is owned by `ctx.jobs`, which this controller projects per call and never mirrors.
 </details>

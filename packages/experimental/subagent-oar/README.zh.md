@@ -97,8 +97,6 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为子智能体能力拥有子项标识与生命周期，本提供者不维护独立的持久子项台账。
-
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 

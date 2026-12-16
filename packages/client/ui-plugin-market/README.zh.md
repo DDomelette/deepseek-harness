@@ -71,8 +71,6 @@ Host 的 [`pluginMarket.search`](../../boot/plugin-market/README.zh.md#use-this-
 <a id="dev-note"></a>
 ### 开发备注
 
-不发布不变量伴随模块，因为界面的领域状态来自宿主响应与投影，本地呈现状态不会提供独立的宿主观察。
-
 <details>
 <summary>维护者的工作上下文——点击展开</summary>
 

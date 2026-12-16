@@ -211,5 +211,3 @@ const fetchOffered = await ctx.web.fetchReady('deepseek-official')
 注册情况可通过 `listProviders()` 与 `web/providers-changed` 观测，但没有能力状态查询；消费方只能通过执行调用并按抛出的 code 路由来观测可用性。如果消费方需要逐提供方原因，恢复一个小的观测接口是可行的。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。这个无状态 Service Definition 持有搜索与抓取的词汇、选择规则与 `WebError` 分类体系；网络访问与各自的可用性检查由其他包注册的提供方持有。

@@ -46,8 +46,6 @@ Call `enter_worktree({ name?: string, from?: string })`. The tool forwards only 
 
 [`cordis.patch.yml`](cordis.patch.yml) inserts the `worktree` runtime row and the `tool-worktree` consumer row. [`src/index.ts`](src/index.ts) registers two typed tools. `enter_worktree` asks the runtime to enter the named worktree and, only when the runtime reports `WORKTREE_NOT_FOUND`, to create it. The runtime owns Git behavior, cancellation, and the working-directory change. Each tool returns the runtime record as its canonical value and renders that record as JSON; its Host presentation uses the generic card. Disposal unregisters the tools.
 
-No runtime invariant companion is published because the tool retains no state independently of the worktree runtime.
-
 </details>
 
 -----

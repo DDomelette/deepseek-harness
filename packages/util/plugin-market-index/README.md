@@ -74,8 +74,6 @@ None of its own. The tool result that carries plugins owns its request's cache b
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because the index is decoded provider data; installed package state belongs to the plugin manager.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

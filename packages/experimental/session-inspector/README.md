@@ -103,5 +103,3 @@ None; the package does not modify model requests.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The views read the Session's loaded records through the published node and projection streams, so the Session surface owns every relation they display; row identity, filtering, and selection live in this package's own stores, whose disposal the HMR-safety spec proves.

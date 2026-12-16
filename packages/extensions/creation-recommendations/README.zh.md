@@ -58,8 +58,6 @@ Web 和桌面端组合（[`dsh-web-app`](../../bundle/web-app/README.zh.md)）�
 <a id="understand-the-implementation"></a>
 ## 实现原理
 
-不发布不变量伴随模块，因为卡片状态由已记录事件重建，第二次折叠只会重复同一状态依据。
-
 <details>
 <summary>实现细节 — 点击展开</summary>
 

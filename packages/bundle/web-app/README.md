@@ -139,7 +139,6 @@ The URL line and browser handoff are readiness signals: supervisors RPC as soon 
 | [`tests/startup.spec.ts`](tests/startup.spec.ts) | Command-line parsing over a real Loader tree |
 | [`tests/public-url.spec.ts`](tests/public-url.spec.ts) | Advertised-root parsing and normalization |
 
-No runtime invariant companion is published because every contribution — the frontend-static child plugin, prompt sections, and bash env registrations — is disposed with its fiber by the owning registry, and each of those registries carries its own invariant; the bundle holds no mutable state of its own to audit.
 </details>
 
 -----

@@ -49,8 +49,6 @@ Binding actions are `plugin:forge-session/binding` records listed in the [experi
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because repository and change-request state belong to the selected provider; this package only projects those responses.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

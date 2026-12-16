@@ -52,8 +52,6 @@ kind: "package-library"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为Bundle 与配置档声明是静态数据，已挂载插件的生命周期由加载器负责。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

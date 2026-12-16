@@ -1,6 +1,6 @@
 /** Browser-local group selection and membership editing over the Host inventory. */
 
-import { useCallback, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsStore, Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -59,8 +59,7 @@ export function PluginGroupControls({ groups, selected, entries, actions, t }: {
   const openCreate = useCallback((): void => { setName(''); setCreating(true) }, [])
   const closeCreate = useCallback((): void => { setCreating(false) }, [])
   const editName = useCallback((event: ChangeEvent<HTMLInputElement>): void => { setName(event.currentTarget.value) }, [])
-  const saveGroup = useCallback((event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
+  const saveGroup = useCallback((): void => {
     const trimmed = name.trim()
     if (trimmed === '') return
     actions.addGroup(randomUUID(), trimmed)
@@ -91,7 +90,7 @@ export function PluginGroupControls({ groups, selected, entries, actions, t }: {
         ? null
         : <SelectedGroupActions group={group} actions={actions} t={t} onAdd={openEdit} />}
       <Modal title={t('groupDialogTitle')} open={creating} onClose={closeCreate} closeLabel={t('cancel')}>
-        <form className={css.dialog} onSubmit={saveGroup}>
+        <form className={css.dialog} onSubmit={(event) => { event.preventDefault(); saveGroup() }}>
           <input autoFocus value={name} aria-label={t('groupNamePlaceholder')}
             placeholder={t('groupNamePlaceholder')} onChange={editName} />
           <Button type="submit" disabled={name.trim() === ''}>{t('save')}</Button>

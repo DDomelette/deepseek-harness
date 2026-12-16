@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-16-retire-runtime-invariants.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-16-retire-runtime-invariants.md
+/agent-note-retire-the-runtime-invariant-system:
+  en: 49bcd2955836485f
+  zh: 8b8fc639ca645b73
+/agent-note-retire-the-runtime-invariant-system/problem:
+  en: 2fdbda5d4a001cff
+  zh: b42e767fd5e0cbda
+/agent-note-retire-the-runtime-invariant-system/decision:
+  en: f77d01b9ac1a99eb
+  zh: 3748076ede69e61e
+/agent-note-retire-the-runtime-invariant-system/coverage:
+  en: 062c472606f2544e
+  zh: ab6165b0e85ccc44
+/agent-note-retire-the-runtime-invariant-system/alternatives-considered:
+  en: 3a0df35f20b0a642
+  zh: 459bdd2b3ed6bcc8
+/agent-note-retire-the-runtime-invariant-system/consequences:
+  en: cf2667a1c1589189
+  zh: b9bf8c85c020897f

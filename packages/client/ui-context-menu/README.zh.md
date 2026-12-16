@@ -56,8 +56,6 @@ Web 应用 bundle 挂载此客户端插件。外部客户端插件在 `dsh.clien
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为菜单项由已注册贡献与当前目标派生，重新计算这些菜单项仍然只是在比较相同输入。
-
 <details>
 <summary>实现细节 — 点击展开</summary>
 

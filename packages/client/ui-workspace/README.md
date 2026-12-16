@@ -307,6 +307,4 @@ These limits cover search, navigation, archival, fork placement, and folder sele
 
 None.
 
-
-**Runtime invariant:** No companion is published. This is a pure-consumer plugin that registers presentational components into two host-declared slots and registers its locale dictionaries; its inject face consists of stateless RPC wrappers plus a create-and-open call. It emits no Cordis events and owns no cross-plugin mutable state.
 </details>

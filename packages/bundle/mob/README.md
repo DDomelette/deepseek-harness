@@ -87,7 +87,6 @@ The page's address block writes the `dsh-web-app` startup entry's `bindMode`/`bi
 | [`src/client/PairingPanel.tsx`](src/client/PairingPanel.tsx) | The computer's pairing panel: code and countdown, decisions, device list, and the recycle bin |
 | [`src/client/pairing-api.ts`](src/client/pairing-api.ts) | The `/pair*` routes as the panel calls them, with the device-name and pairing-URL helpers |
 | [`locale/*.json`](locale/en.json), [`icon.svg`](icon.svg) | The Plugin Manager row's title, description, and icon, read from the package's exported resources without activating the plugin |
-| — | No runtime invariant companion is published; every observable effect is derived per call from the deployment's declared origin (see Invariant ownership below). |
 | [`tests/mob.spec.ts`](tests/mob.spec.ts) | Host half: namespace registration, join answer, disposal |
 | [`tests/web-profile-composition.spec.ts`](tests/web-profile-composition.spec.ts) | The real Loader-composed `web` profile: the declared origin and `mob/no-advertised-origin` |
 | [`tests/join-url.spec.ts`](tests/join-url.spec.ts) | The URL composer and the `joinUrl` Remote method: the advertised URL, the trusted host, and the no-declaration path |
@@ -98,10 +97,6 @@ The page's address block writes the `dsh-web-app` startup entry's `bindMode`/`bi
 | [`tests/pairing-api.client.spec.ts`](tests/pairing-api.client.spec.ts) | The pairing routes' client half: request shapes, answer parsing, and helpers |
 | [`tests/apply.client.spec.ts`](tests/apply.client.spec.ts) | Section registration, deferred slot declaration, injected `joinUrl` and bind writes, disposal |
 | [`tests/section.client.spec.tsx`](tests/section.client.spec.tsx) | The settings page: address state, bind-mode writes, the pairing panel, and the read-only deployment |
-
-### Invariant ownership
-
-No invariant companion is published because the plugin's observable effect — the `mob.joinUrl` answer, derived from the deployment's declared origin on each call — leaves no cached state a second observer could diverge from, and the Remote artifact wiring is validated at build time by the Typert generator.
 
 </details>
 

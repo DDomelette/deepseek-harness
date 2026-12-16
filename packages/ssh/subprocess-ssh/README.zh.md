@@ -85,5 +85,3 @@ kind: "package-reference"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。远端进程提供方把子进程结果交给 bash、terminal、LSP 与 ptc-runtime 消费者，由它们各自持有模型可见呈现与 Session 记录。

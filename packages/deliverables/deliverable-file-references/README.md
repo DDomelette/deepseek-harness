@@ -39,8 +39,6 @@ There are no configuration fields. Mount [`dsh-tool-present`](../tool-present/RE
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because this package contributes a fixed prompt section; file access and presentation belong to the composing host.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

@@ -71,5 +71,3 @@ None; the bundle adds no request content.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. This profile layer only inserts the Inspector and Session Inspector rows, while each mounted package owns the observation state it publishes and `@deepseek-ai/dsh-app-boot` owns patch ordering.

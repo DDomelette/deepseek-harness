@@ -44,8 +44,6 @@ Chat 隐藏历史 `/team on` 和 `/team off` 记录中尚未完成或执行成�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为界面的领域状态来自宿主响应与投影，本地呈现状态不会提供独立的宿主观察。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

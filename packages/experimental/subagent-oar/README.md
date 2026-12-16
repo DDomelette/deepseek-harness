@@ -97,8 +97,6 @@ OAR's pinned default registry includes `antigravity`, `claude`, `codex`, `grok`,
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because the subagent capability owns child identities and lifetimes; this provider retains no independent durable child ledger.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

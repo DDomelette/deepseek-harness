@@ -58,8 +58,6 @@ The next naturally occurring model request receives the latest unreported status
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because card state is reconstructed from its recorded events; a second fold would repeat the same state authority.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

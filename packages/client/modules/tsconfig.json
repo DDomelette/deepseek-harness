@@ -17,7 +17,6 @@
     {"path": "../../../vendor/schemastery"},
     {"path": "../../util/values"},
     {"path": "../config"},
-    {"path": "../../typert/protocol"},
-    {"path": "../../runtime-diagnostics/invariants"}
+    {"path": "../../typert/protocol"}
   ]
 }

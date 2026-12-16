@@ -84,5 +84,3 @@ No direct effect; ordinary submission owns the message content.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The Host entry registers no state; capture and draft lifetimes are owned by the Client controls.

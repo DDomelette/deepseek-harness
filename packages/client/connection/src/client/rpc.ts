@@ -50,6 +50,7 @@ export type RpcStreamOpen = (
  * Create the browser-backed generic RPC caller.
  * @param doFetch - transport override; defaults to the page's global fetch.
  * @param openStream - optional worker-local Gateway stream carrier.
+ * @param hooks - optional unary-call outcome observers.
  * @returns caller that owns request correlation and response-envelope validation.
  */
 export function createWebConnectionRpc(

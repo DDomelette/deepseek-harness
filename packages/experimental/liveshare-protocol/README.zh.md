@@ -60,7 +60,6 @@ Relay 兼容性依靠声明版本、能力和明确拒绝，不提供逐发布�
 | [`src/identity/types.ts`](src/identity/types.ts) | 与 provider 无关的身份三元组与 `IdentityProvider` 契约 |
 | [`src/identity/keys.ts`](src/identity/keys.ts) | 规范 ACL 身份键编解码，以及 adapter 存入身份前的 tenant 规范化 |
 | [`src/identity/mock.ts`](src/identity/mock.ts) | 供本地运行与测试使用的 loopback 身份 provider |
-| — | 本包不持有可变状态、不做注册，因此不发布 runtime invariant companion；这些编解码由本包自己的测试覆盖。 |
 
 </details>
 

@@ -146,6 +146,4 @@ export function apply(ctx) {
 
 无。
 
-
-**运行时不变式：** 不发布伴生入口。locale catalog 与字典没有可供交叉核对的独立运行时来源；注册释放、偏好解析和 fallback 查找由行为测试覆盖。
 </details>

@@ -82,8 +82,6 @@ Search API 接收 `query`、`count`（配置的结果数，或请求中更小的
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为响应来自所选 API，本提供者不维护独立的持久搜索或抓取注册表。
-
 <details>
 <summary>实现细节 — 点击展开</summary>
 

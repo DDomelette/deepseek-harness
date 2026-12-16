@@ -62,8 +62,6 @@ All files opens a searchable directory tree with the selected file scrolled to i
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because the interface derives its domain state from Host replies and projections; local presentation state provides no independent Host observation.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

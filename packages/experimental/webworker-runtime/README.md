@@ -85,5 +85,3 @@ None; this package neither assembles nor sends a provider request.
 The [delegation decision](../../../.agents/notes/implemented/architecture/2026-10-24-worker-delegation-return-values.md) owns supported generator positions and return-value preservation.
 
 </details>
-
-**Runtime invariant:** No companion is published. This package is pre-Cordis platform glue — the tree it boots runs the product packages' own invariants, and the assembly's contracts (image contract gate, tunnel refusals) fail loud at boot rather than drifting at run time.

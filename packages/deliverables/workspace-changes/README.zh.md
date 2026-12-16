@@ -106,5 +106,3 @@ git 通过 `subprocess` 能力运行，使用净化后的环境、`GIT_CONFIG_CO
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。记录器为每个已记录的轮次追加一个仅入日志的 `workspace/changes` 事件，并把摘要保留在内存中直到该 Session 被释放；所有持久或渲染事实由 Session 日志与读取该事件的客户端持有。

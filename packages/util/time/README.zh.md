@@ -55,8 +55,6 @@ Duration.fromMilliseconds(1_500).decompose() // { days: 0, hours: 0, minutes: 0,
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布运行时不变量伴生入口；这个纯工具不拥有事件流或可变运行时数据，时区规范化由单元测试验证。
-
 <details>
 <summary>实现内部细节 —— 点击展开</summary>
 

@@ -28,8 +28,6 @@ kind: "package-library"
 
 -----
 
-不发布运行时不变式伴生入口；本包只把文件后缀映射为语法高亮的语言 id，自身不持有可变关系。
-
 ## 已知限制与暂缓事项
 
 <a id="known-limitations-and-deferred-work"></a>

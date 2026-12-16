@@ -79,5 +79,3 @@ This provider contributes no request-prefix content. Its consumers own model-vis
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The remote filesystem delegates model rendering to the existing filesystem consumers, and `ctx.fs` owns observed-file state and read/write outcomes.

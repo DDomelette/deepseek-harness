@@ -44,8 +44,6 @@ The panel draws the section title and grey total count badge from this package's
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because the interface derives its domain state from Host replies and projections; local presentation state provides no independent Host observation.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

@@ -80,5 +80,3 @@ Provider 失败时返回 `speech/transcription-failed`；Provider 抛出 `Speech
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。这个服务定义把 `ctx.speechToText` 投射到已鉴权的网关上；语音能力持有提供方就绪状态与准备任务，网关持有鉴权与取消传输，录音绝不进入会话日志。

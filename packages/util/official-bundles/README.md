@@ -52,8 +52,6 @@ Edit this package when the installation's bundle selection or the plugin manager
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because bundle and profile declarations are static data; mounted plugin lifetimes belong to the Loader.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

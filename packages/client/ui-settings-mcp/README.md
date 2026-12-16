@@ -54,5 +54,3 @@ None; this package neither assembles nor sends a provider request.
 ### Dev Note
 
 None.
-
-No runtime invariant companion is published. The package validates inputs at registration or writes and exposes no second authoritative state to compare against an independent event stream.

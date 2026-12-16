@@ -114,8 +114,6 @@ Summaries serve the Session list rows, which list Sessions without opening them.
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because each state is derived from the committed Session log; replaying its fold compares the same authority.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

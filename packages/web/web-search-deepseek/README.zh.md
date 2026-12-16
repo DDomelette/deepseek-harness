@@ -197,5 +197,3 @@ kind: "package-reference"
 无需完整模型轮次的 DeepSeek Search 与 Fetch API 位于 [dsh-web-deepseek-api](../web-deepseek-api/README.zh.md)，由「网页搜索与获取」设置页的搜索和获取下拉框分别选择。内置配置不固定搜索提供方，因此本提供方为 DeepSeek 模型路由上的模型请求运行，其他路由运行 Search API；`searchProvider: deepseek-official` 会在所有路由上选用本提供方（例如网关未提供 Search API 路由时）。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。本提供方向 `ctx.web` 注册表注册唯一的 `deepseek-official` 搜索后端；每个解析出的密钥由 `ctx.credentials` 持有，搜索结果以及被本包刻意丢弃的正文由 DeepSeek Messages 端点持有。

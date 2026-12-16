@@ -81,8 +81,6 @@ The plugin listens to `agent/created`, to `agent/disposed`, and to the `working-
 | [`src/index.ts`](src/index.ts) | Listeners and the registration of each Session |
 | [`src/linked-worktree.ts`](src/linked-worktree.ts) | Layout validation through the execution-world filesystem |
 
-No runtime invariant companion is published: the sandbox policy owns the registrations and the working-directory service owns the Session's directory; this package stores neither.
-
 </details>
 
 -----

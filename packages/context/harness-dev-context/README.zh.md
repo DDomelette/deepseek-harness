@@ -40,8 +40,6 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为本包向系统提示所有者提供指令，不维护独立的模型可见状态。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

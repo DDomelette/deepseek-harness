@@ -92,8 +92,6 @@ No direct effect.
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because the policy registry is the permission authority; repeating its decisions provides no independent access observation.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

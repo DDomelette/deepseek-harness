@@ -9,8 +9,8 @@
   en: d465b45366293417
   zh: 5192cc869cfa5c6a
 /agent-note-agent-scope-runtime-design-and-correctness/decision:
-  en: 8c1337669b1c179f
-  zh: b5af4909b03b57e9
+  en: abf7f1d56a9b1d3b
+  zh: e9880da5ad72a1a8
 /agent-note-agent-scope-runtime-design-and-correctness/cordis-model-context-fiber-effect-receiver-and-waterfall:
   en: 4d4bdb629a57139d
   zh: 7b4d21d9eb42d94b
@@ -33,8 +33,8 @@
   en: 28636ae6d55935d7
   zh: 33a989f049de2f3e
 /agent-note-agent-scope-runtime-design-and-correctness/scope-routing-one-opaque-key-selects-one-layer/fused-dispatch-helpers-prevent-subject-drift:
-  en: 638e3711206e3c41
-  zh: 61d370123d30c1ed
+  en: 9c1970a0feb1a239
+  zh: 286fb118b85f675e
 /agent-note-agent-scope-runtime-design-and-correctness/agent-creation-one-transaction-owns-the-complete-operation:
   en: ef58215c8554180b
   zh: 44571074148d2467
@@ -42,8 +42,8 @@
   en: 092b49671e83df98
   zh: 330ea6e45c4deb99
 /agent-note-agent-scope-runtime-design-and-correctness/agent-creation-one-transaction-owns-the-complete-operation/the-transaction-owns-preparation-before-awaiting-it:
-  en: 3940920908ec6066
-  zh: 888e36ca43611d30
+  en: 48eba0acc42193f4
+  zh: b826b43507bf739e
 /agent-note-agent-scope-runtime-design-and-correctness/agent-creation-one-transaction-owns-the-complete-operation/setup-is-trusted-composition-inside-a-private-world:
   en: 40a73b8eede856ee
   zh: 7dab8f2548cb92ea
@@ -69,8 +69,8 @@
   en: 456ac0359d3c02f6
   zh: 9099e15d22139751
 /agent-note-agent-scope-runtime-design-and-correctness/tools-and-prompts-one-view-authoritative-assembly-committed-outcomes/one-resolver-defines-the-tool-view:
-  en: 120e1c79f0b99b1a
-  zh: 1c21a5b1d6b08235
+  en: 8a49818cb58ff4ff
+  zh: 40c58fa99cb1e631
 /agent-note-agent-scope-runtime-design-and-correctness/tools-and-prompts-one-view-authoritative-assembly-committed-outcomes/tool-execution-owns-identity-and-boundary-materialization:
   en: 41f1f2ad73d83d73
   zh: e6bff63958ede05e
@@ -108,17 +108,17 @@
   en: f7bf25a2ce979927
   zh: b13f44570020a12f
 /agent-note-agent-scope-runtime-design-and-correctness/workflows-and-acp-processes-retain-only-independent-async-facts/acp-prompt-settlement-does-not-depend-on-update-delivery:
-  en: d39f73f50f0370bd
-  zh: 3889c1db46de560e
+  en: 43533c54db287005
+  zh: b696e7654774cd2c
 /agent-note-agent-scope-runtime-design-and-correctness/correctness-enforcement:
   en: 840564e766d2f05c
   zh: 059243afea7eb9c0
 /agent-note-agent-scope-runtime-design-and-correctness/correctness-enforcement/types-make-the-ordinary-path-hard-to-misuse:
   en: 9183eb29dddfd97f
   zh: e6ce13295e6c3e65
-/agent-note-agent-scope-runtime-design-and-correctness/correctness-enforcement/runtime-invariants-cover-cross-service-facts:
-  en: fabafbebc0ab4f95
-  zh: 06d94a98ed5aa40c
+/agent-note-agent-scope-runtime-design-and-correctness/correctness-enforcement/runtime-invariant-companions-are-retired:
+  en: c77c6389805f6b38
+  zh: d6f4d9563a1a005e
 /agent-note-agent-scope-runtime-design-and-correctness/correctness-enforcement/generated-artifacts-keep-public-contracts-aligned:
   en: 6d12f7929a9dfe74
   zh: 0a88238b31916c01

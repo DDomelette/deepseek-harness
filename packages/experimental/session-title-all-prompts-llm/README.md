@@ -46,8 +46,6 @@ If the final framed aggregate prompt exceeds `maxInputBytes`, the request fails 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because the title provider returns candidates to the Session title owner and stores no independent title history.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 

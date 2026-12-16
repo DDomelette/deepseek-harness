@@ -84,5 +84,3 @@ kind: "package-reference"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。Host 入口不注册状态；录音和草稿的生命周期由 Client 控件拥有。

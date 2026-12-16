@@ -106,5 +106,3 @@ Nothing here enters a model request, so provider cache reuse is unaffected.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The recorder appends one log-only `workspace/changes` event per recorded turn and keeps its summaries in memory until the Session is disposed; the Session log and the client that reads the event own every durable or rendered fact.

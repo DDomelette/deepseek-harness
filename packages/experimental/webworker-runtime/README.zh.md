@@ -85,5 +85,3 @@ Remote 逻辑流通过页面／Worker 隧道传递两个方向的数据。Host �
 [委派决策](../../../.agents/notes/implemented/architecture/2026-10-24-worker-delegation-return-values.zh.md)规定支持的生成器位置与返回值保留。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。这是 Cordis 启动前的平台 glue；其启动的产品树运行各包自己的不变式，image 与 tunnel 约定在 boot 时失败。

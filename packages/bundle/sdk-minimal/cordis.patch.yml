@@ -139,13 +139,6 @@
     - id: jobs
       name: '@deepseek-ai/dsh-jobs-local'
 
-    - id: invariants
-      name: '@deepseek-ai/dsh-invariants'
-
-
-
-
-
     - id: agent-loop
       name: '@deepseek-ai/dsh-agent-loop'
 

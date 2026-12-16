@@ -62,8 +62,6 @@ diff 按文件树的深度优先顺序排列：同层目录在前、文件在后
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
-不发布不变量伴随模块，因为界面的领域状态来自宿主响应与投影，本地呈现状态不会提供独立的宿主观察。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

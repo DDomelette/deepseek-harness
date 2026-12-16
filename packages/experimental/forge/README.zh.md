@@ -69,8 +69,6 @@ provider 可以实现 `submitReview`，在指定的 head 提交上发布行内�
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
-不发布不变量伴随模块，因为仓库与变更请求状态由所选提供者拥有，本包只投影这些响应。
-
 <details>
 <summary>实现细节——点击展开</summary>
 
