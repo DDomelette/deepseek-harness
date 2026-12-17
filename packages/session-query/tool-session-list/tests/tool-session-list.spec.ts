@@ -11,6 +11,8 @@ import type { Session, SessionHeader } from '@deepseek-ai/dsh-session'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SessionFlags from '../../../session/session-flags/src/index.ts'
+import SessionPins from '../../../session/session-pins/src/index.ts'
 import SessionProjectionCache, { projectionCacheDomainSpec } from '@deepseek-ai/dsh-session-projection-cache'
 import type { CheckpointRecord } from '@deepseek-ai/dsh-session-projection-cache'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
@@ -104,12 +106,15 @@ async function mount(options: {
   await ctx.plugin(Storage)
   await ctx.plugin(StorageJson, { root: await directory() })
   await ctx.plugin(StorageDomain, { backend: 'json' })
+  await ctx.plugin(SessionFlags)
+  await ctx.plugin(SessionPins)
   const workspaceDomain = await ctx.storageDomain.open(workspaceDomainSpec)
   for (const [id, record] of workspaces) await workspaceDomain.table('workspaces').put(WorkspaceId(id), record)
   await workspaceDomain.global.set({
     initialized: true,
     workspaceIds: workspaces.map(([id]) => WorkspaceId(id)),
     archivedSessionIds: (options.archived ?? []).map(SessionId),
+    archivedSessionAts: {},
     pinnedSessionIds: [],
   })
   await workspaceDomain.close()

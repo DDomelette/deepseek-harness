@@ -1,6 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
 import { Peer } from '@deepseek-ai/dsh-client-connection'
-import type { Principal } from '@deepseek-ai/dsh-typert-protocol'
+import type { Principal, PrincipalMap } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
 import { fileUploadAccess } from '../src/access.ts'
 

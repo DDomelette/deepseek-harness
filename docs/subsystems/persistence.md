@@ -373,6 +373,7 @@ Freshness: once an `append` or `flush` resolves, reads started afterwards on thi
  * @returns completion after removal; missing Sessions reject.
  * @throws {SessionAlreadyOwnedError} while a writer owns the Session.
  * @throws {SessionPersistenceNotFoundError} when no stored Session exists.
+ * @throws {SessionPersistenceDeletionUnsupportedError} when this backend cannot permanently delete Sessions.
  */
 abstract delete(id: SessionId): Promise<void>
 

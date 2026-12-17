@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
-import RemoteAccessService, { type RemoteAccessResource } from '@deepseek-ai/dsh-api-remote-access'
+import RemoteAccessService, { type RemoteAccessAction, type RemoteAccessResource } from '@deepseek-ai/dsh-api-remote-access'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PairedDeviceId } from '../src/device-brand.ts'
@@ -37,7 +37,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(ctx => ctx.fiber.dispose()))
 })
 
-async function setup(): Promise<{ decide: (action: string, resources: RemoteAccessResource[]) => boolean }> {
+async function setup(): Promise<{ decide: (action: RemoteAccessAction, resources: RemoteAccessResource[]) => boolean }> {
   const ctx = new Context()
   roots.push(ctx)
   await ctx.plugin(TypertRegistry)

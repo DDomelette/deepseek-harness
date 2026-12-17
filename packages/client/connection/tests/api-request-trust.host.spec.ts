@@ -20,6 +20,26 @@ describe('isTrustedApiRequest', () => {
     expect(isTrustedApiRequest(request({ host: '192.168.1.5:8443' }), [], '192.168.1.5:443', 'https:')).toBe(false)
   })
 
+  it('accepts the listener\'s own bind address port-lessly, and nothing that merely resembles it', () => {
+    // A browser dialing the bind address sends that IP literal as Host; the
+    // port is not part of the grant.
+    for (const host of ['10.1.2.3', '10.1.2.3:3080', '10.1.2.3:9999']) {
+      expect(isTrustedApiRequest(request({ host }), [], '10.1.2.3')).toBe(true)
+    }
+    expect(isTrustedApiRequest(request({ host: '10.1.2.4:3080' }), [], '10.1.2.3')).toBe(false)
+    expect(isTrustedApiRequest(request({ host: 'dsh-direct.lan:3080' }), [], '10.1.2.3')).toBe(false)
+    expect(isTrustedApiRequest(request({ host: '10.1.2.3:3080' }), [])).toBe(false)
+    // IPv6 spellings compare through the same normalization as Host, mapped
+    // forms included; a zone id selects the local interface, not the address.
+    for (const host of ['[fd00::1]', '[fd00::1]:3080', '[::ffff:a01:203]:3080', '[::ffff:10.1.2.3]:3080']) {
+      const bindHost = host.startsWith('[::ffff') ? '::ffff:10.1.2.3' : 'fd00::1'
+      expect(isTrustedApiRequest(request({ host }), [], bindHost)).toBe(true)
+    }
+    expect(isTrustedApiRequest(request({ host: '[fd00::2]:3080' }), [], 'fd00::1')).toBe(false)
+    expect(isTrustedApiRequest(request({ host: '[fd00::1]:3080' }), [], 'fe80::1%lo')).toBe(false)
+    expect(isTrustedApiRequest(request({ host: '[fe80::1]:3080' }), [], 'fe80::1%lo')).toBe(true)
+  })
+
   it('matches a bare IPv6 bind address independently of port and interface zone', () => {
     const host = '[fe80::a]:3080'
     for (const bindHost of ['fe80::a', 'fe80::a%eth0', '[fe80::a]']) {

@@ -46,7 +46,9 @@ Token 插件拥有既有 `client-connection/browser-session` 凭据记录、Cook
 
 HTTPS cookie 名称与签名 audience 包含 `https:` scheme，因此即使 hostname 和 port 相同，HTTP cookie 也无法通过 TLS 监听器的认证。默认端口按监听器的 scheme 归一化。既有 HTTP cookie audience 保持不变。
 
-对匹配到的 `anonymous` 与 `required` WebServer 路由，Connection 在凭据验证前执行 `src/api-request-trust.ts`。`Host` 必须为回环、等于监听器绑定 IP 字面量（端口不限），或匹配 `trustedHosts`：`host:port` 精确匹配，无端口条目接受任意端口。Host 与配置条目按监听器 scheme 做 WHATWG 默认端口归一化，不采信转发头或 `Origin`。附带 HTTP(S) `Origin` 必须指向同一 authority；按该 Origin 的 scheme 解析 Host，以支持 HTTPS 代理转发到 HTTP 上游；拒绝 `sec-fetch-site: cross-site`。畸形配置 authority 使插件加载失败。`allowsRemoteAuthorities` 表示 `trustedHosts` 是否允许非回环 authority；接受绑定 IP 不改变该列表。这些检查防御 DNS rebinding 与跨站请求，不建立身份。来源拒绝即使在匿名资源或登录路由也返回403；来源可信但未认证访问受保护路由返回401。不支持 `dsh web --host 0.0.0.0`。决策记录：[浏览器请求信任](../../../.agents/notes/implemented/architecture/2026-07-28-api-browser-trust-boundary.zh.md)。
+对匹配到的 `anonymous` 与 `required` WebServer 路由，Connection 在凭据验证前执行 `src/api-request-trust.ts`。`Host` 必须为回环、等于监听器绑定地址（裸地址端口不限，或精确的 `host:port`），或匹配 `trustedHosts`：`host:port` 精确匹配，无端口条目接受任意端口。Host 与配置条目按监听器 scheme 做 WHATWG 默认端口归一化，不采信转发头或 `Origin`。附带 HTTP(S) `Origin` 必须指向同一 authority；按该 Origin 的 scheme 解析 Host，以支持 HTTPS 代理转发到 HTTP 上游；拒绝 `sec-fetch-site: cross-site`。畸形配置 authority 使插件加载失败。`allowsRemoteAuthorities` 表示 `trustedHosts` 是否允许非回环 authority；接受绑定 IP 不改变该列表。这些检查防御 DNS rebinding 与跨站请求，不建立身份。来源拒绝即使在匿名资源或登录路由也返回403；来源可信但未认证访问受保护路由返回401。不支持 `dsh web --host 0.0.0.0`。决策记录：[浏览器请求信任](../../../.agents/notes/implemented/architecture/2026-07-28-api-browser-trust-boundary.zh.md)。
+
+Connection 还通过 `HostConnectionHandle.allowsLaunchTokenExchange(request)` 拥有进程启动令牌的传输判定。它要求上面的 Host/Origin 栅栏通过，并且只允许来自回环 authority（且已观察到回环 TCP 对端）或本次部署声明过的 authority 的交换：`trustedHosts` 条目或监听器的绑定地址。凭据验证与设备授权仍归各自的 Provider；Token 插件把该谓词传给浏览器交换与 `/connect` 交换，因此更换传输不会改变 Cookie 验证或设备权限。
 
 每个认证请求代表一个 `PeerScope`：`principal` 指明调用方，`interactions` 决定转发事件参与，`signal` 在作用域结束时中止。`ctx.connection.browserPeer` 保留给可信进程内调用方；网络 handler 使用 WebServer 选定的 Peer，不重复准入。直接 `ctx.connection.admit(request)` 为其他适配器保留来源与凭据检查。`createPeer({ principal, interactions? })` 在调用 Context 中创建 Peer；interactions 默认 `answer`。Connection 不维护 Peer 查询表或 Socket 认领；各 Provider 保存自己的 Peer。创建者作用域或 `dispose()` 可释放 Peer。`fetch(request, peer)` 与 HTTP bridge 显式接收 Peer；精确路由接受 owner Peer，非 owner Peer 只有在路由的 `access(request, peer)` 谓词允许时才可访问，方法级判断归 [`dsh-api-remote-access`](../../api/remote-access/README.zh.md)。
 
@@ -79,7 +81,7 @@ Token 插件拥有供 API 调用方使用的 `GET /connect?token=...&interaction
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **缓冲型 `/api` 路由会把每个请求体保留在内存里**：`maxRequestBodyBytes`（默认 300 MiB，按默认 200 MiB 图片总量上限经 base64 膨胀加信封余量得出）限制普通图片与 RPC 信封。显式启用的流式路由接收带背压的分块并绕过总量上限；路由实现负责持久化、取消与存储配额。
+- **缓冲型 RPC 请求会把每个请求体保留在内存里**：`maxRequestBodyBytes`（默认 300 MiB，按默认 200 MiB 图片总量上限经 base64 膨胀加信封余量得出）限制共享 `/api` 路由与专用 RPC 通道上的普通图片与 RPC 信封。显式启用的流式路由接收带背压的分块并绕过总量上限；路由实现负责持久化、取消与存储配额。
 - **明文 HTTP 监听器会在传输中暴露 bearer cookie**：此类部署无法给浏览器 cookie 加 `Secure`；若把同一 authority 暴露到网络上，会话 cookie 可能泄露；在 Web 载体（[`dsh-host-webserver`](../../host/webserver/README.zh.md)）上配置 TLS 即可让 cookie 带上 `Secure` 并只经 TLS 发送。
 - **未使用的 API Peer 可以保留到 Host 退出**：调用方从未建立 WebSocket 时，其轻量记录不受建联期限或空闲回收约束。Cookie 过期仍拒绝新请求。其生命周期 socket 关闭或 Host 重启后，API 调用方必须通过 `/connect` 重新接入。
 - **凭据撤销归其 Provider**：默认 Token 插件的 Cookie 与注销限制记录在其 [README](../../host/authentication-token/README.zh.md)。

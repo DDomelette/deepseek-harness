@@ -2,8 +2,8 @@
   - navigation "Session hierarchy": Begin your reply with the
   - text: Standard mode
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

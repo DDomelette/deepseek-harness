@@ -37,7 +37,7 @@ kind: "package-reference"
 
 在 WebApp runtime 上配置 `printUrl` 与 `openBrowser`，而非本插件。不发布启动入口时，认证仍然可用。
 
-携带启动 Token query 的根路径请求由原 Token 交换处理：成功的 `GET /` 返回303、写入 Cookie，并重定向到 `./`；无效凭据返回401。其他路径的请求交给其路由 owner。WebApp 就绪后收集入口时，本插件向传入的基地址追加进程 Token，同时保留 authority、路径与其他 query 字段。贡献的入口允许自动打开。Token 不读取 WebApp 服务，也不拥有打印、就绪判断或原生浏览器打开器。
+携带启动 Token query 的根路径请求由原 Token 交换处理：成功的 `GET /` 在准入的传输上返回303、写入 Cookie，并重定向到 `./`；无效凭据返回401。Connection 通过 `ctx.connection.allowsLaunchTokenExchange(request)` 提供传输判定：交换要求 Host/Origin 栅栏通过，并且只允许来自回环 authority（且已观察到回环 TCP 对端）或已声明 authority（`trustedHosts` 条目或监听器绑定地址）的交换。携带有效浏览器 Cookie 但 Token 在该传输上被拒绝的请求会丢弃 Token，并重定向到 `./` 以保留已有 Cookie。其他路径的请求交给其路由 owner。WebApp 就绪后收集入口时，本插件向传入的基地址追加进程 Token，同时保留 authority、路径与其他 query 字段。贡献的入口允许自动打开。Token 不读取 WebApp 服务，也不拥有打印、就绪判断或原生浏览器打开器。
 
 浏览器会把同一 hostname 的 Cookie 发给每个 port，因此该 hostname 下所有已登录 authority 的 Cookie 会出现在同一个 `Cookie` 请求头中。成功的根路径交换因此还会让请求携带的其他 authority 的 Cookie 过期，只保留声明的签发时间最新的 16 个。它只选取符合生成格式的名称，并在不验证签名的情况下读取签发时间，因为其他 Harness home 使用不同的密钥签名。`/connect` 交换不让任何 Cookie 过期。
 
@@ -45,7 +45,7 @@ kind: "package-reference"
 
 Token 从签名 Cookie 读取原始登录时间并登记到 Device Hub。续期保留该时间。签发时缺少登录时间的 Cookie 对应的时间仍为未知。Token 交换成功后，支持上报的浏览器可在后续请求中提供设备型号、操作系统版本和完整的浏览器版本。Device Hub 读取通过认证的请求中的 Client Hints 和 User-Agent。Token 用这些信息更新同一份登录对应的设备信息。
 
-`/connect` 声明匿名路由准入：Connection 检查来源，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
+`/connect` 声明匿名路由准入：Connection 检查来源并提供同样的启动 Token 传输判定，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
 
 签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
 
@@ -66,11 +66,11 @@ Token 使用原签名密钥验证已有的浏览器 v1 Cookie 并为其续期，
 <details>
 <summary>实现内部说明 — 点击展开</summary>
 
-插件通过 `ctx.connection.authentication` 注册验证器。Token 用同一个登录指纹查找浏览器 Peer 及其连接、存储设备归属并检查凭据是否已撤销。Token 用该指纹派生这次登录的临时设备 ID。对于缺少 nonce 的有效 v1 Cookie，Token 从已验证的签名派生 nonce，并在续期时将其写入新 Cookie。经过验证的 v2 API 凭据通过插件的 API Peer 表解析。WebServer 请求监听器负责根路径 Token 交换，匿名精确路由负责 `/connect`。
+插件通过 `ctx.connection.authentication` 注册验证器。Token 用同一个登录指纹查找浏览器 Peer 及其连接、存储设备归属并检查凭据是否已撤销。Token 用该指纹派生这次登录的临时设备 ID。对于缺少 nonce 的有效 v1 Cookie，Token 从已验证的签名派生 nonce，并在续期时将其写入新 Cookie。经过验证的 v2 API 凭据通过插件的 API Peer 表解析。WebServer 请求监听器负责根路径 Token 交换，匿名精确路由负责 `/connect`；两者都把 Connection 的 `allowsLaunchTokenExchange` 谓词传给 BrowserAuth。BrowserAuth 在调用方未提供允许传输谓词时拒绝任何启动 Token 交换，而 Cookie 验证、续期与 API Peer 查找不需要该谓词即可继续。
 
 WebSocket 升级时，Token 再次验证浏览器 Cookie 是否仍对应已接纳的 Peer。撤销该登录时，Token 会取消尚未完成的握手，并等待这个 Peer 的已升级套接字全部关闭。对于 API Peer，Token 通过 `apiPeers.get(peer.id) === peer` 识别自己在 `/api/remote.mux` 上的连接。套接字关闭、出错或连接升级失败时，Token 在异步释放前撤销 API 凭据。释放 API Peer 也会关闭它的套接字。Web 接入卸载时会撤销自己的 API 凭据，并等待套接字和 Peer 清理完毕。同步 `webserver/entry-url` 监听器提供带签名的 URL。
 
-原启动 Token 寿命与 Cookie 算法保留在内部 [BrowserAuth 实现](src/browser-auth.ts)。[插件入口](src/index.ts)负责 Connection、ConnectionAuthentication 与 WebServer 接线，[内部类型](src/types.ts)描述签发器使用的 HTTP 操作。
+原启动 Token 寿命、Cookie 算法与必需的传输谓词保留在内部 [BrowserAuth 实现](src/browser-auth.ts)。[插件入口](src/index.ts)负责 Connection、ConnectionAuthentication 与 WebServer 接线，[内部类型](src/types.ts)描述签发器使用的 HTTP 操作。
 
 </details>
 

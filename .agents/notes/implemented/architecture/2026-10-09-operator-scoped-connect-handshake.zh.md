@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决策
 
-浏览器保留现有签名 Cookie、根路径 launch token 交换、Token Provider 为该凭据持有的 owner Peer（`interactions: 'answer'`）和恢复行为。只有 API 调用方通过 `GET /connect?token=<launch-token>&interactions=answer|none` 创建独立 Peer。该端点仅供 API 使用，默认 `none`，非法或重复声明返回 400，并保留 Host/Origin 检查和 token 认证。它返回 302、Remote Mux 目标地址和 API Cookie。
+浏览器保留现有签名 Cookie、根路径 launch token 交换、Token Provider 为该凭据持有的 owner Peer（`interactions: 'answer'`）和恢复行为。API 调用方通过 `GET /connect?token=<launch-token>&interactions=answer|none` 创建独立 Peer；已配对手机通过 `dsh-mob` 为每台设备创建一个独立的 `mobile-device` Peer（[移动设备决策](2026-12-16-mobile-device-principal-and-owner-administration.zh.md)），不经过该端点。该端点仅供 API 使用，默认 `none`，非法或重复声明返回 400，并保留 Host/Origin 检查、Connection 的启动令牌交换传输准入和 token 认证。Token 插件把 `allowsLaunchTokenExchange` 传给 `authorizeConnect`；没有该谓词时，每次交换都被拒绝。它返回 302、Remote Mux 目标地址和 API Cookie。
 
 ### 接纳与所有权
 
@@ -44,7 +44,7 @@ Client 仅在 `answer` 模式创建转发事件机制。Host 首先检查 `peer.
 
 ## 验证
 
-Connection 测试覆盖 API 发布、Cookie 校验、闲置保留、连接所有权和不变的浏览器接纳。[Loader 测试](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts)覆盖 HTTP 先于 WebSocket、重复关联、慢清理期间及时移除、unary 取消独立性和事件拒绝／所有权。[Node Client 测试](../../../../packages/api/gateway/tests/authenticated-node.client.spec.ts)覆盖认证传输、延迟建联和不使用被动恢复的原始流。
+Connection 测试覆盖 API 发布、Cookie 校验、闲置保留、连接所有权和不变的浏览器接纳。[启动令牌传输测试](../../../../packages/client/connection/tests/launch-token-exchange.host.spec.ts)覆盖共享的交换准入谓词，Token 测试覆盖带该谓词与不带该谓词的 `/connect` 交换。[Loader 测试](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts)覆盖 HTTP 先于 WebSocket、重复关联、慢清理期间及时移除、unary 取消独立性和事件拒绝／所有权。[Node Client 测试](../../../../packages/api/gateway/tests/authenticated-node.client.spec.ts)覆盖认证传输、延迟建联和不使用被动恢复的原始流。
 
 [录制审批场景](../../../../apps/web/tests/approval-composer.e2e.ts)在回答页面旁增加一个被动调用方。完整回放需要可用命令 sandbox 执行写文件；缺少该后端的本地环境无法验证最后一步。本次不改变 Session 格式或模型可见输入。
 

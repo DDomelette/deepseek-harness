@@ -100,8 +100,12 @@ export interface ConnectionTrustRequest {
   readonly headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>
   /** Cancellation of a Fetch request. */
   readonly signal?: AbortSignal | undefined
-  /** Current disconnection state of a Node carrier. */
-  readonly socket?: { readonly destroyed: boolean } | undefined
+  /** Current disconnection state and peer address of a Node carrier. */
+  readonly socket?: {
+    readonly destroyed: boolean
+    /** Server-observed TCP peer address; forwarding headers never supply it. */
+    readonly remoteAddress?: string | undefined
+  } | undefined
   /** Method and target supplied by the HTTP carrier. */
   readonly method?: string | undefined
   readonly url?: string | undefined
@@ -228,6 +232,19 @@ export interface HostConnectionHandle {
    * when a validated `trustedHosts` entry names a non-loopback hostname.
    */
   readonly allowsRemoteAuthorities: boolean
+
+  /**
+   * Whether this request's transport may exchange the process launch token.
+   * The launch token is the operator's own credential, so its exchange requires
+   * the Host/Origin fence to pass and either a loopback authority with an
+   * observed loopback TCP peer or an authority this deployment declared: a
+   * `trustedHosts` entry or the listener's bind authority. Cookie verification
+   * and device authorization remain with their credential providers; this
+   * decision admits the transport exchange only.
+   * @param request - request headers and server-observed TCP peer.
+   * @returns true only when the launch-token exchange is admitted on this transport.
+   */
+  allowsLaunchTokenExchange(request: ConnectionTrustRequest): boolean
 
   /**
    * Compose exact Fetch routes and the shared-channel RPC interceptor.

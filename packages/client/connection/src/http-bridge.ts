@@ -20,7 +20,8 @@ interface BridgeServerResponse {
   on(event: 'close', listener: () => void): this
   off(event: 'close' | 'drain', listener: () => void): this
   once(event: 'close' | 'drain', listener: () => void): this
-  writeHead(statusCode: number, headers?: Record<string, string>): unknown
+  getHeader(name: string): number | string | string[] | undefined
+  writeHead(statusCode: number, headers?: Record<string, string | string[]>): unknown
   write(chunk: Uint8Array): boolean
   end(): unknown
 }
@@ -113,9 +114,18 @@ export async function bridge(
       signal: abort.signal,
     })
   }
+  const stagedCookies = cookieValues(res.getHeader('set-cookie'))
   const response = await apiHandler.fetch(request, peer)
   const requestUnread = streamingBody && !req.readableEnded
-  const responseHeaders = Object.fromEntries(response.headers.entries())
+  // `set-cookie` is the one response header that may repeat, and a renewal the
+  // request path staged before dispatch is a cookie the response must not
+  // replace: every value is forwarded, staged ones first and in order.
+  const responseHeaders: Record<string, string | string[]> = {}
+  for (const [name, value] of response.headers) {
+    if (name !== 'set-cookie') responseHeaders[name] = value
+  }
+  const cookies = [...stagedCookies, ...response.headers.getSetCookie()]
+  if (cookies.length > 0) responseHeaders['set-cookie'] = cookies
   res.writeHead(response.status, requestUnread ? { ...responseHeaders, connection: 'close' } : responseHeaders)
   if (response.body === null) {
     res.end()
@@ -143,6 +153,16 @@ export async function bridge(
   }
   res.end()
   if (requestUnread) req.destroy()
+}
+
+/**
+ * Normalize one staged Node response header value into emitted strings.
+ * @param value - header value returned by `getHeader`.
+ * @returns the header values in their stored order.
+ */
+function cookieValues(value: number | string | string[] | undefined): string[] {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value.map(String) : [String(value)]
 }
 
 /**

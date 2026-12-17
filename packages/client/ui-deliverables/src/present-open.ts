@@ -18,12 +18,12 @@ import { isPresentedData, isPresentedFile, PRESENT_OPEN_PATH, PRESENT_HOST_PATH,
  */
 export function registerPresentOpen(ctx: Context): void {
   ctx.connection.fetch.register({
-    path: PRESENT_HOST_PATH, methods: ['GET'], requestBody: 'buffered',
+    path: PRESENT_HOST_PATH, methods: ['GET'], requestBody: 'none',
     fetch: () => Promise.resolve(Response.json(ctx.desktopFiles.hostDesktop() satisfies PresentedHost,
       { headers: { 'cache-control': 'no-store' } })),
   })
   ctx.connection.fetch.register({
-    path: CHANGED_FILES_PATH, methods: ['GET'], requestBody: 'buffered',
+    path: CHANGED_FILES_PATH, methods: ['GET'], requestBody: 'none',
     fetch: request => Promise.resolve(handleChangesSummary(ctx, request)),
   })
   const lifetime = new AbortController()
@@ -33,13 +33,15 @@ export function registerPresentOpen(ctx: Context): void {
     await Promise.allSettled(pending)
   })
   const routes = [
-    [PRESENT_OPEN_PATH, ['GET', 'POST'], handlePresentOpen], [CHANGES_OPEN_PATH, ['GET', 'POST'], handleChangesOpen], [CHANGES_DIFF_PATH, ['GET'], handleChangesDiff],
+    [PRESENT_OPEN_PATH, ['GET', 'POST'], 'buffered', handlePresentOpen],
+    [CHANGES_OPEN_PATH, ['GET', 'POST'], 'buffered', handleChangesOpen],
+    [CHANGES_DIFF_PATH, ['GET'], 'none', handleChangesDiff],
   ] as const
-  for (const [path, methods, handler] of routes) {
+  for (const [path, methods, requestBody, handler] of routes) {
     ctx.connection.fetch.register({
       path,
       methods: [...methods],
-      requestBody: 'buffered',
+      requestBody,
       fetch: (request) => {
         const task = handler(ctx, new Request(request, {
           signal: AbortSignal.any([request.signal, lifetime.signal]),

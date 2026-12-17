@@ -89,6 +89,33 @@
   transform: rotate(180deg);
 }
 
+/* Handset docked composer (frame data-sidebar-fab + ui-conversation InputBar's
+   data-composer-variant='composer'): the trigger collapses to a bare Models
+   glyph standing in for name, effort, and chevron. The model name stays on the
+   trigger's aria-label and title, and on the menu rows. */
+[data-sidebar-fab] [data-composer-variant='composer'] .trigger {
+  gap: 0;
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* Bare icons draw one step larger than the circled glyph to keep their
+   visual weight without the fill. */
+[data-sidebar-fab] [data-composer-variant='composer'] .triggerIcon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+[data-sidebar-fab] [data-composer-variant='composer'] .triggerLabel,
+[data-sidebar-fab] [data-composer-variant='composer'] .triggerEffort,
+[data-sidebar-fab] [data-composer-variant='composer'] .chevron {
+  display: none;
+}
+
 /* The body portal escapes overflow ancestors. CSS anchors keep the card above
    its trigger; layout viewport bounds do not shrink during pinch zoom. */
 .menu {

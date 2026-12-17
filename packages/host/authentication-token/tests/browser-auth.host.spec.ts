@@ -6,8 +6,11 @@ import type { CredentialProvider } from '@deepseek-ai/dsh-credentials'
 import type { PeerId } from '@deepseek-ai/dsh-typert-protocol'
 import { BrowserAuth, browserDeviceIdentity } from '../src/browser-auth.ts'
 import type { BrowserLoginLedger, BrowserLoginAdmission } from '../src/browser-auth.ts'
-import type { ConnectionIndexRequest, ConnectionIndexResponse } from '../src/types.ts'
+import type { ConnectionIndexRequest, ConnectionIndexResponse, ConnectionTrustRequest } from '../src/types.ts'
 import { RecordCredentials } from './browser-credentials.ts'
+
+/** Transport policy for Cookie-semantics cases; the launch-token boundary has dedicated cases below. */
+const allowTransport: (request: ConnectionTrustRequest) => boolean = () => true
 
 function signedCookie(store: RecordCredentials, name: string, payload: unknown): string {
   const body = typeof payload === 'string'
@@ -89,7 +92,7 @@ function exchange(
   const target = new URL(launchUrl)
   const res = response()
   const init = cookie === undefined ? {} : { cookie }
-  expect(auth.authorizeIndex(request(`${target.pathname}${target.search}`, authority, init), res.value, secure)).toBe(false)
+  expect(auth.authorizeIndex(request(`${target.pathname}${target.search}`, authority, init), res.value, secure, allowTransport)).toBe(false)
   const setCookie = setCookies(res.state)[0]
   if (setCookie === undefined) throw new Error('token exchange did not set a cookie')
   return { cookie: setCookie.split(';', 1)[0]!, launchUrl, state: res.state }
@@ -121,7 +124,7 @@ describe('API credentials', () => {
     const publish = vi.fn(() => 'api-operator' as PeerId)
     const res = response()
 
-    auth.authorizeConnect({ method: 'GET', headers: { host: 'localhost' } }, res.value, false, publish)
+    auth.authorizeConnect({ method: 'GET', headers: { host: 'localhost' } }, res.value, false, publish, allowTransport)
 
     expect(res.state).toEqual({
       status: 401,
@@ -146,7 +149,7 @@ describe('API credentials', () => {
         expect(publish).toHaveBeenCalledExactlyOnceWith('none')
         return res.value.writeHead(status, headers)
       },
-    }, false, publish)
+    }, false, publish, allowTransport)
     const cookie = setCookies(res.state)[0]?.split(';', 1)[0]
     if (cookie === undefined) throw new Error('API connect did not set a cookie')
     const [name, value] = cookie.split('=') as [string, string]
@@ -192,7 +195,7 @@ describe('browser login admission', () => {
   })
   async function exchangeCookie(auth: BrowserAuth, cookie?: string) {
     const res = response()
-    await auth.authorizeIndex(makeRequest(auth, cookie), res.value)
+    await auth.authorizeIndex(makeRequest(auth, cookie), res.value, false, allowTransport)
     expect(res.state.status).toBe(303)
     return setCookies(res.state)[0]!.split(';', 1)[0]!
   }
@@ -242,7 +245,7 @@ describe('browser login admission', () => {
     const gate = Promise.withResolvers<BrowserLoginAdmission>()
     logins.issue.mockReturnValueOnce(gate.promise)
     const res = response()
-    const pending = auth.authorizeIndex(makeRequest(auth), res.value, false)
+    const pending = auth.authorizeIndex(makeRequest(auth), res.value, false, allowTransport)
     expect(res.state).toEqual({})
     gate.resolve({ state: 'allowed' })
     await pending
@@ -252,14 +255,14 @@ describe('browser login admission', () => {
     for (const [result, status] of [['unavailable', 503], ['revoked', 401]] as const) {
       const refused = response()
       logins.issue.mockResolvedValueOnce({ state: result })
-      await auth.authorizeIndex(makeRequest(auth), refused.value, false)
+      await auth.authorizeIndex(makeRequest(auth), refused.value, false, allowTransport)
       expect(refused.state.status).toBe(status)
       expect(setCookies(refused.state)).toEqual([])
     }
 
     const controller = new AbortController()
     const abandoned = response()
-    const exchange = auth.authorizeIndex({ ...makeRequest(auth), signal: controller.signal }, abandoned.value, false)
+    const exchange = auth.authorizeIndex({ ...makeRequest(auth), signal: controller.signal }, abandoned.value, false, allowTransport)
     controller.abort()
     await exchange
     expect(abandoned.state).toEqual({})
@@ -276,7 +279,7 @@ describe('browser login admission', () => {
     expect(() => auth.authenticateBrowser(withCookie, false)).toThrow(expect.objectContaining({ code: 'TOKEN_LOGIN_UNAVAILABLE' }))
     for (const incoming of [withCookie, { ...withCookie, method: 'HEAD' }, { ...withCookie, url: '/?token=expired' }, makeRequest(auth, cookie)]) {
       const denied = response()
-      await auth.authorizeIndex(incoming, denied.value)
+      await auth.authorizeIndex(incoming, denied.value, false, allowTransport)
       expect(denied.state.status).toBe(503)
       expect(setCookies(denied.state)).toEqual([])
     }
@@ -314,9 +317,9 @@ describe('browser login admission', () => {
     const api = response()
     const id = 'api-operator' as PeerId
     const invalid = response()
-    auth.authorizeConnect(request('/connect?interactions=bad'), invalid.value, false, () => id)
+    auth.authorizeConnect(request('/connect?interactions=bad'), invalid.value, false, () => id, allowTransport)
     expect(invalid.state.status).toBe(400)
-    auth.authorizeConnect(request(auth.authenticatedUrl(`http://${authority}/connect`)), api.value, false, () => id)
+    auth.authorizeConnect(request(auth.authenticatedUrl(`http://${authority}/connect`)), api.value, false, () => id, allowTransport)
     const apiRequest = request('/', authority, { cookie: setCookies(api.state)[0]!.split(';', 1)[0]! })
     expect(auth.authenticateApi(apiRequest)).toBe(id)
     expect((await createAuth(store)).authenticateApi(apiRequest)).toBe(id)
@@ -438,7 +441,7 @@ describe('BrowserAuth', () => {
     const url = new URL(auth.authenticatedUrl(origin))
     const headers = { host: url.host, 'user-agent': userAgent, 'sec-ch-ua-platform': hint }
     const res = response()
-    await auth.authorizeIndex({ method: 'GET', url: url.pathname + url.search, headers }, res.value)
+    await auth.authorizeIndex({ method: 'GET', url: url.pathname + url.search, headers }, res.value, false, allowTransport)
     const cookie = setCookies(res.state)[0]!.split(';', 1)[0]!
     const request = { headers: { ...headers, cookie } }
     const login = auth.authenticateBrowser(request, false)!
@@ -587,7 +590,7 @@ describe('BrowserAuth', () => {
     // The proxy preserves the browser-facing Host and strips the mount.
     const token = mounted.searchParams.get('token')
     const exchanged = response()
-    expect(auth.authorizeIndex(request(`/?token=${String(token)}`, 'gateway.example'), exchanged.value)).toBe(false)
+    expect(auth.authorizeIndex(request(`/?token=${String(token)}`, 'gateway.example'), exchanged.value, false, allowTransport)).toBe(false)
     const setCookie = setCookies(exchanged.state)[0]
     if (setCookie === undefined) throw new Error('mount exchange did not set a cookie')
     expect(auth.authenticateBrowser(request(
@@ -752,5 +755,73 @@ describe('BrowserAuth', () => {
 
     await expect(createAuth(new RecordCredentials(), Number.MAX_SAFE_INTEGER))
       .rejects.toThrow('host-authentication-token: cookieMaxAgeDays exceeds the safe timestamp range')
+  })
+
+  it('refuses launch-token exchange without an allowed-transport predicate while keeping a valid Cookie usable', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    const authority = '127.0.0.1:3080'
+    const { cookie, launchUrl } = exchange(auth, authority)
+    const target = new URL(launchUrl)
+    const refused = response()
+    expect(auth.authorizeIndex(request(`${target.pathname}${target.search}`), refused.value)).toBe(false)
+    expect(refused.state.status).toBe(401)
+    expect(setCookies(refused.state)).toEqual([])
+
+    const existing = response()
+    expect(auth.authorizeIndex(
+      request(`${target.pathname}${target.search}`, authority, { cookie }),
+      existing.value,
+    )).toBe(false)
+    expect(existing.state).toEqual({
+      status: 303,
+      headers: { 'cache-control': 'no-store', 'location': './', 'referrer-policy': 'no-referrer' },
+    })
+    expect(auth.authenticateBrowser(request('/', authority, { cookie }), false)).toBeDefined()
+
+    const served = response()
+    expect(auth.authorizeIndex(
+      request('/index.html', authority, { cookie }),
+      served.value,
+      false,
+      () => false,
+    )).toBe(true)
+    expect(served.state).toEqual({})
+
+    const denied = response()
+    expect(auth.authorizeIndex(
+      request(`${target.pathname}${target.search}`, authority, { cookie }),
+      denied.value,
+      false,
+      () => false,
+    )).toBe(false)
+    expect(denied.state.status).toBe(303)
+    expect(setCookies(denied.state)).toEqual([])
+  })
+
+  it('requires an allowed transport to publish an API operator on /connect', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    const authority = '127.0.0.1:3080'
+    const target = new URL(auth.authenticatedUrl(`http://${authority}/connect`))
+    const publish = vi.fn(() => 'api-operator' as PeerId)
+
+    const omitted = response()
+    auth.authorizeConnect(request(`${target.pathname}${target.search}`), omitted.value, false, publish)
+    expect(omitted.state.status).toBe(401)
+    expect(setCookies(omitted.state)).toEqual([])
+    expect(publish).not.toHaveBeenCalled()
+
+    const denied = response()
+    auth.authorizeConnect(request(`${target.pathname}${target.search}`), denied.value, false, publish, () => false)
+    expect(denied.state.status).toBe(401)
+    expect(setCookies(denied.state)).toEqual([])
+    expect(publish).not.toHaveBeenCalled()
+
+    const allowed = response()
+    auth.authorizeConnect(request(`${target.pathname}${target.search}`), allowed.value, false, publish, allowTransport)
+    expect(allowed.state.status).toBe(302)
+    expect(publish).toHaveBeenCalledExactlyOnceWith('none')
+    const cookie = setCookies(allowed.state)[0]?.split(';', 1)[0]
+    if (cookie === undefined) throw new Error('allowed /connect did not set a Cookie')
+    expect(auth.authenticateApi(request('/', authority, { cookie }))).toBe('api-operator')
   })
 })

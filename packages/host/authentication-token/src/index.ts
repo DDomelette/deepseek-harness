@@ -88,6 +88,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.inject(['webServer'], (webCtx) => {
     let active = true
     const sockets = new Map<PeerScope, () => Promise<void>>()
+    const allowsLaunchTokenExchange = (request: ConnectionTrustRequest): boolean =>
+      webCtx.connection.allowsLaunchTokenExchange(request)
     webCtx.effect(() => async () => {
       active = false
       apiPeers.clear()
@@ -102,7 +104,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         return
       }
       const secure = webCtx.webServer.protocol === 'https:'
-      await auth.authorizeIndex(request, response, secure)
+      await auth.authorizeIndex(request, response, secure, allowsLaunchTokenExchange)
     })
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact', path: CONNECT_PATH, auth: 'anonymous',
@@ -119,7 +121,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           apiPeers.set(apiPeer.id, apiPeer)
           apiPeer.ctx.effect(() => () => { apiPeers.delete(apiPeer.id) }, 'authentication-token: API credential')
           return apiPeer.id
-        })
+        }, allowsLaunchTokenExchange)
       },
     }), 'host-authentication-token: API connect')
     webCtx.on('webserver/upgrade', (request, socket, _head, peer, next) =>

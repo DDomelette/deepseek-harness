@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { encodeMessage, MessageDecoder } from '@deepseek-ai/dsh-lsp-stdio'
+import { encodeMessage, MessageDecoder } from '../src/framing.ts'
 
 /** Frame a message the way a server would, for decoder round-trips. */
 function frame(body: string): Buffer {
@@ -60,6 +60,17 @@ describe('MessageDecoder', () => {
     expect(decoder.push(chunk)).toEqual([{ ok: true }])
   })
 
+  it('decodes one large frame delivered in many chunks', () => {
+    const decoder = new MessageDecoder(4_000_000)
+    const body = JSON.stringify({ text: 'x'.repeat(1_000_000) })
+    const full = frame(body)
+    let messages: unknown[] = []
+    for (let offset = 0; offset < full.length; offset += 4_096) {
+      messages = decoder.push(full.subarray(offset, offset + 4_096))
+    }
+    expect(messages).toEqual([{ text: 'x'.repeat(1_000_000) }])
+  })
+
   it('joins one frame instead of re-copying everything received', () => {
     const decoder = new MessageDecoder(4_000_000)
     const body = JSON.stringify({ text: 'x'.repeat(1_000_000) })
@@ -86,33 +97,33 @@ describe('MessageDecoder', () => {
 
   it('rejects a body over the size limit', () => {
     const decoder = new MessageDecoder(4)
-    expect(() => decoder.push(frame('{"big":true}'))).toThrow(/exceeds the 4-byte limit/)
+    expect(() => decoder.push(frame('{"big":true}'))).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_MESSAGE_TOO_LARGE', message: expect.stringMatching(/exceeds the 4-byte limit/) as string }))
   })
 
   it('rejects a missing Content-Length header', () => {
     const decoder = new MessageDecoder(1_000)
-    expect(() => decoder.push(Buffer.from('X: 1\r\n\r\n{}', 'utf8'))).toThrow(/missing Content-Length/)
+    expect(() => decoder.push(Buffer.from('X: 1\r\n\r\n{}', 'utf8'))).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_PROTOCOL_ERROR', message: expect.stringMatching(/missing Content-Length/) as string }))
   })
 
   it('rejects a non-numeric Content-Length', () => {
     const decoder = new MessageDecoder(1_000)
-    expect(() => decoder.push(Buffer.from('Content-Length: abc\r\n\r\n{}', 'utf8'))).toThrow(/invalid Content-Length/)
+    expect(() => decoder.push(Buffer.from('Content-Length: abc\r\n\r\n{}', 'utf8'))).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_PROTOCOL_ERROR', message: expect.stringMatching(/invalid Content-Length/) as string }))
   })
 
   it('rejects a header block that never terminates', () => {
     const decoder = new MessageDecoder(1_000)
     const huge = Buffer.alloc((1 << 16) + 1, 0x41)
-    expect(() => decoder.push(huge)).toThrow(/exceeded .* bytes without a terminator/)
+    expect(() => decoder.push(huge)).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_PROTOCOL_ERROR', message: expect.stringMatching(/exceeded .* bytes without a terminator/) as string }))
   })
 
   it('rejects an oversized header block that includes its terminator', () => {
     const decoder = new MessageDecoder(1_000)
     const huge = Buffer.from(`Content-Length: 2\r\nX-Fill: ${'a'.repeat(70_000)}\r\n\r\n{}`, 'ascii')
-    expect(() => decoder.push(huge)).toThrow(/header exceeded .* bytes/)
+    expect(() => decoder.push(huge)).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_PROTOCOL_ERROR', message: expect.stringMatching(/header exceeded .* bytes/) as string }))
   })
 
   it('rejects a non-JSON body', () => {
     const decoder = new MessageDecoder(1_000)
-    expect(() => decoder.push(frame('not json'))).toThrow(/not valid JSON/)
+    expect(() => decoder.push(frame('not json'))).toThrow(expect.objectContaining({ name: 'LspError', code: 'LSP_PROTOCOL_ERROR', message: expect.stringMatching(/not valid JSON/) as string }))
   })
 })

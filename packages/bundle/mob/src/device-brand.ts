@@ -3,7 +3,7 @@
  * faces: the Host registry mints and matches ids, the RPC protocol names them,
  * and the pairing routes carry them in JSON. A leaf module because the Client
  * face reaches the type without the Host registry.
- * @module @deepseek-ai/dsh-client-connection/src/device-brand
+ * @module @deepseek-ai/dsh-mob/src/device-brand
  */
 
 import type { Branded } from '@deepseek-ai/dsh-brand'

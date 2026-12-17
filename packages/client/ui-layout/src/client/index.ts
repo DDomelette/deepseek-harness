@@ -138,6 +138,11 @@ export interface SidebarOwnerProps {
   /** Present the retained sidebar content as an overlay drawer. */
   drawer: boolean
   /**
+   * True in the handset overlay band, where the collapsed rail is replaced by
+   * the sidebar's floating brand button.
+   */
+  fab: boolean
+  /**
    * True while the frame eases its column tracks after a collapse, expand, or fold change, and false during a
    * resize drag or a viewport change; a sidebar that sets its own width eases it on the same curve meanwhile.
    */

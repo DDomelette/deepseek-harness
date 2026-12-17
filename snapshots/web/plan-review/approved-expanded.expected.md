@@ -2,8 +2,8 @@
   - navigation "Session hierarchy": "Plan a small change: add"
   - text: Standard mode
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"

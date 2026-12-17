@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-当前 API 与包位置见 [上游 0.2.2 集成](2026-11-08-upstream-022-fork-integration.zh.md)。本记录保留 fork 集成的所有权与安全取舍。
+当前 API 与包位置见[上游 0.3.0-rc.2 同步决策](2026-12-16-upstream-030-rc2-sync.zh.md)；0.2.2 的实现见[上游 0.2.2 集成](2026-11-08-upstream-022-fork-integration.zh.md)。本记录保留 0.2.1 集成的所有权与安全取舍。
 
 把 fork 的行为移植到合并后的 API 上，在 fork 的代码就是存续实现的包内保留 fork 独有实现，并搁置本树无人挂载的上游表面。以下各节记录塑造了已交付行为的四处移植、settings 与会话格式的迁移，以及刻意未采纳的内容。
 
@@ -64,7 +64,7 @@ fork 交付的是 `packages/workflow/workflow-worker-thread`，一个 `node:work
 
 上游把 Remote 流协议在 `packages/api/gateway` 与 `packages/api/remotes` 中一起重做，同时把 `dsh-client-connection` 的调用方模型替换为「每个被接纳的请求都代表同一个 operator Peer」。合并当时取了这一对的测试，却把它的源码留在合并基线上，于是两个平面在 RPC 上一致、在会话与流状态上不一致：客户端能启动，Host 创建并持久化了实时会话，而输入框始终不解锁。现在这一对取自上游，并把其中十处 fork 独有改动重新落回——四个额外的 Remote 挂载（`sessionPins`、`mcpServers`、`mob`、`notes`）及其所需的三个转发事件（`skills/change`、`mcp-servers/change`、`notes/material-settled`）、它们的 manifest 依赖与工程引用、凭据假实现新增的 `readRecord`、权限桩所需的 `socket` 与 `setHeader` 成员，以及 `authorizeIndex(...) === 'serve'`。
 
-调用方模型仍属 fork。Connection 保留配对设备权限：设备 cookie 的权限低于回环启动令牌——`isLocalOperatorRequest` 正是移动端路由使用的判据——因此 `HostConnectionHandle.admit(request)` 返回调用方自身类别的 Peer：启动令牌凭据得到 operator Peer，设备 cookie 得到该设备自己的 Peer。上游的 `admit` 会把 operator Peer 交给每一个被接纳的请求；照搬就会把配对设备提升为 operator，因此 `ConnectionPeer`（`packages/client/connection/src/peer.ts`）是唯一实现——一个由 Connection 拥有的 scope，operator 铸造一次，每台设备各铸造一次。RPC 拦截器的第四个参数就是发起该请求的调用方 Peer，它在 TCP 对端仍可观测之处解析，因此按 scope 的分发与流复用器的 Peer 生命周期绑定都不会覆盖凭据未授予的类别。吊销设备会释放它的 Peer，这正是终止该设备已持有流的机制。
+调用方模型仍属 fork。Connection 通过认证提供方保留配对设备权限：`HostConnectionHandle.admit(request)` 用 `ConnectionAuthentication` 认证启动令牌或设备 cookie，并返回匹配的 Peer——启动令牌凭据得到 owner Peer，设备 cookie 得到该设备的 `mobile-device` Peer（[移动设备架构](2026-12-16-mobile-device-principal-and-owner-administration.zh.md)）。上游的 `admit` 会把 operator Peer 交给每一个被接纳的请求；照搬就会把配对设备提升为 operator。`Peer`（`packages/client/connection/src/peer.ts`）是唯一实现——一个由 Connection 拥有的 scope，为 operator 铸造一次，并为每台被接纳设备各铸造一次。RPC 拦截器的第四个参数就是发起该请求的调用方 Peer，它在 TCP 对端仍可观测之处解析，因此按 scope 的分发与流复用器的 Peer 生命周期绑定都不会覆盖凭据未授予的类别。吊销设备会释放它的 Peer，这正是终止该设备已持有流的机制。
 
 **客户端半边采用上游的 handle，并保留无页面时的载体。** 上游的 `ClientStreamHandle` 在构造时预读下行，这正是让它的 `open` 帧先于任何 `send` 的机制；同一次预读还会在调用流方法时解析 Connection，因此缺少传输会在调用处抛出，而已退役命名空间的首次读取会在等待载体之前报出 `Remote method <endpoint> is no longer mounted`，未被读取的流因而永远不会等待一个已经不存在的 Host。上游只按 `document.baseURI` 解析复用 socket，而该值只存在于页面内；本 fork 的载体也会在没有页面的环境中运行，因此 `remoteStreamUrl` 依次尝试传输的 `streamBaseUrl`、文档基址、`location.origin`，最后回退到 `http://dsh.internal`。
 
@@ -74,17 +74,19 @@ fork 交付的是 `packages/workflow/workflow-worker-thread`，一个 `node:work
 
 ## 刻意的搁置
 
-**Office 线。** 未引入上游的 Office 客户端包，也没有任何 bundle 挂载它们；本 fork 交付自己的插件清单页。
+这些是 0.2.1 合并的决策；0.3.0-rc.2 同步撤销了 Office 线、未挂载客户端、检查界面与 remote-mock 的搁置，并退役 fork 插件清单页，见[上游 0.3.0-rc.2 同步决策](2026-12-16-upstream-030-rc2-sync.zh.md)。
 
-**三个未挂载的上游客户端包。** `client-ui-cot-translation`、`client-ui-voice-input` 与 `ui-plugin-manager` 与 Office 线一样被搁置：没有 bundle 挂载它们，且它们的 slot 席位只存在于上游的客户端包中，本地声明这些 slot 只会留下死注册。
+**Office 线。** 在 0.2.1 合并时，未引入上游的 Office 客户端包，也没有任何 bundle 挂载它们；fork 交付自己的插件清单页。0.3.0-rc.2 目标导入 Office 线并退役 fork 页面。
 
-**上游的 `session-inspector` 与 `inspector-profile`。** 开发者检查界面出于同样的原因被搁置：它的对话分组展示是针对上游的 conversation group engine 编写的——`ConversationGroupedView`、`GroupKey`、`GroupSnapshot`、`NodeReference`、`RenderEntry`、`snapshot.views.grouped('chat')`、`conversation/group-store.ts`、`ConversationBinding.openTurn` 与 `ChatSnapshotBuilder.publish`——而这些在本 fork 的 `ui-conversation` 与 `ui-chat` 中都不存在。移植它意味着把上游的 conversation 架构引入两个完全由本 fork 拥有的 UI，因此该包、它的 `inspector-profile` 组合包、该组合包在 `OPTIONAL_BUNDLES` 中的行、客户端 slot 目录中的占用项、两个 tsconfig 聚合、路径别名、清单依赖与组合参考表中的行一并移除。若将来采纳上游的 group engine，检查界面随之回归。
+**三个未挂载的上游客户端包。** 在该次合并中，`client-ui-cot-translation`、`client-ui-voice-input` 与 `ui-plugin-manager` 与 Office 线一样被搁置：没有 bundle 挂载它们，且它们的 slot 席位只存在于上游的客户端包中，本地声明这些 slot 只会留下死注册。0.3.0-rc.2 目标把翻译与语音输入功能作为可选组合包提供，并在 Web 花名册中挂载 `ui-plugin-manager`。
+
+**上游的 `session-inspector` 与 `inspector-profile`。** 在 0.2.1 合并时，开发者检查界面出于同样的原因被搁置：它的对话分组展示是针对上游的 conversation group engine 编写的——`ConversationGroupedView`、`GroupKey`、`GroupSnapshot`、`NodeReference`、`RenderEntry`、`snapshot.views.grouped('chat')`、`conversation/group-store.ts`、`ConversationBinding.openTurn` 与 `ChatSnapshotBuilder.publish`——而这些在 fork 的 `ui-conversation` 与 `ui-chat` 中都不存在。移植它意味着把上游的 conversation 架构引入两个完全由 fork 拥有的 UI，因此该包、它的 `inspector-profile` 组合包、该组合包在 `OPTIONAL_BUNDLES` 中的行、客户端 slot 目录中的占用项、两个 tsconfig 聚合、路径别名、清单依赖与组合参考表中的行一并移除。0.3.0-rc.2 目标恢复这两个包，并把 `inspector-profile` 作为可选组合包提供。
 
 **上游的 `tool-schedule`。** 合并最初保留了 fork 自己的 schedule 插件，并把上游的两个期望 spec 移植到 fork 的 `after`/`at`/`every` 模型上。该搁置决定已被撤销：fork 的模型整体退役，改为采纳上游的 `ScheduleService` 线路——宿主包、`tool-schedule`、带 `schedule/changed` 转发事件的 `scheduleRemote` Remote 贡献、客户端与 spec。该撤销由被采纳的 [Host Schedule 存储](2026-09-16-host-schedule-storage.zh.md)决策与 [preset 级提醒工具](../../archived/architecture/2026-09-24-preset-scoped-schedule-tools.md)决策记录；fork 的会话日志权威说明已归档至[持久定时提醒](../../archived/feature/2026-08-05-durable-web-schedule.md)。
 
 **preset 目录打开表面。** 合并后的 `AgentPreset` 不携带 trust 与 path，因为上游用「在 `cordis.yml` 中声明 preset」的注册表取代了 fork 那个会自行发现目录的 agent-presets 包；打开用户自撰的 preset 目录因此没有数据来源。该表面被端到端移除——两个 preset 打开的 Remote 方法、SettingsController 的 `nativeOpen` 字段、`canOpenPath`、`AgentPresetDirectoryOpenValue`、`agent-preset/read-only` 错误码、connection fixture 的分发条目、`ui-agent-preset` 的位置入口及其 locale 与 CSS，以及仅覆盖它的那些用例。若 Host 侧的 `deletePreset` 回归，请恢复 `agent-preset/read-only`。
 
-**上游的 `remote-mock`。** gateway 的上游客户端 spec 需要 `@deepseek-ai/dsh-remote-mock`，一个本次合并从未引入的测试支持包；把它声明为 `workspace:*` 依赖会让 `pnpm install` 直接失败。因此保留 fork 的 `gateway.client.spec.ts` 并去掉该依赖；它跑在 spec 自带的 fixture 上，断言的是客户端半边自身的职责——挂载、参数个数、适配器、存活、描述符严格性、载体生命周期、上行成帧——而不是某个替身装配。
+**上游的 `remote-mock`。** 在 0.2.1 合并时，gateway 的上游客户端 spec 需要 `@deepseek-ai/dsh-remote-mock`，一个该次合并从未引入的测试支持包；把它声明为 `workspace:*` 依赖会让 `pnpm install` 直接失败。因此保留 fork 的 `gateway.client.spec.ts` 并去掉该依赖；它跑在 spec 自带的 fixture 上，断言的是客户端半边自身的职责——挂载、参数个数、适配器、存活、描述符严格性、载体生命周期、上行成帧——而不是某个替身装配。0.3.0-rc.2 目标恢复该测试支持包。
 
 **运行时不变式伴生组件。** 上游退役了整个运行时不变式插件体系，因此本次合并从上游采纳的包上原有的 29 个伴生组件已随合并消失。合并保留的八个 fork 自有伴生组件由[退役运行时不变式系统](../simplification/2026-12-16-retire-runtime-invariants.zh.md)退役，该笔记记录它们的覆盖与替代方案；注册表包、伴生入口发布、根门禁、`sdk-minimal` 注册表行与包 README 的省略说明一并移除。没有任何包再发布 `./invariant` 子路径。
 

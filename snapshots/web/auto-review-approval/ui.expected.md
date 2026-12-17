@@ -3,8 +3,8 @@
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
@@ -32,8 +32,8 @@
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

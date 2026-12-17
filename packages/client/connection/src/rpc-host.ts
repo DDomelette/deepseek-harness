@@ -7,8 +7,10 @@ import type { ConnectionInteractions } from './connect-protocol.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ClientRequest, RpcId as RpcIdType } from './rpc.ts'
 import { clientRequestSchema } from './rpc-schema.ts'
-import { bridge } from './http-bridge.ts'
+import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from './http-bridge.ts'
 import { isRemoteAuthority, isTrustedApiRequest } from './api-request-trust.ts'
+import { isLoopbackHostname } from './loopback-hostname.ts'
+import { isLoopbackPeer, requestHostname } from './request-authority.ts'
 import { API_PATH } from './api-path.ts'
 import { Peer } from './peer.ts'
 import type { ConnectionAuthentication } from './authentication.ts'
@@ -71,10 +73,12 @@ export class HostConnectionService extends Service implements HostConnectionHand
    * Provide the Host half over the active HTTP server.
    * @param ctx - owning Connection plugin context.
    * @param trustedHosts - deployment authorities accepted by the Host/Origin fence.
+   * @param maxRequestBodyBytes - maximum bytes buffered for a dedicated RPC channel request; defaults to the package carrier cap.
    */
   constructor(
     ctx: Context,
     private readonly trustedHosts: readonly string[],
+    private readonly maxRequestBodyBytes: number = DEFAULT_MAX_REQUEST_BODY_BYTES,
   ) {
     super(ctx, 'connection')
     this.owner = ctx
@@ -119,6 +123,20 @@ export class HostConnectionService extends Service implements HostConnectionHand
     if (!this.isTrustedRequest(request)) return { rejection: 403 }
     if (this.disposed) return { rejection: 401 }
     return this.authentication.authenticate(request)
+  }
+
+  /**
+   * Admit a launch-token exchange only from a loopback authority with a
+   * loopback TCP peer or from a declared authority that passes the Host/Origin
+   * fence.
+   * @param request - request headers and server-observed TCP peer.
+   * @returns true when this transport may exchange the process launch token.
+   */
+  allowsLaunchTokenExchange(request: ConnectionTrustRequest): boolean {
+    if (!this.isTrustedRequest(request)) return false
+    const hostname = requestHostname(request.headers)
+    if (hostname === undefined) return false
+    return isLoopbackHostname(hostname) ? isLoopbackPeer(request) : true
   }
 
   /** Create one in-process Peer owned by the Context that read this service. */
@@ -205,7 +223,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
       auth: 'required',
       handler: async (req, res, peer) => {
         if (peer === undefined || res.destroyed) return
-        await bridge(req, res, fetchHandler, peer)
+        await bridge(req, res, fetchHandler, peer, this.maxRequestBodyBytes)
       },
     }
     return owner.effect(() => {

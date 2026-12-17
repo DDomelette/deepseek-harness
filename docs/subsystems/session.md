@@ -1262,6 +1262,16 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote('cancel') cancel(request: SessionCancelRequest): SessionCancelValue
 
 /**
+ * Permanently delete one Session and, when `recursive`, its subagent
+ * descendants leaves-first. The optional `ctx.sessionDeletion` service owns
+ * the durable plan, persistence cleanup, and workspace accounting removal;
+ * this method only maps its failures onto the Remote error vocabulary.
+ * @param request - Session to delete and whether descendants go with it.
+ * @returns every Session the completed deletion removed.
+ */
+@Remote('delete') async delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>
+
+/**
  * Read one cold-safe, message-aligned Session history page.
  * @param request - durable address, optional fixed cut, backward cursor, and page budget.
  * @param signal - cancellation for persistence reads.
@@ -1438,6 +1448,27 @@ abstract open(id: SessionId, options: SessionDataReadOptions): Promise<ReadonlyS
 Types: [SessionHeader](persistence.md) · [SessionHeaderMeta](persistence.md) · [SessionId](core.md)
 
 Source: [`packages/core/session-data/src/data.ts`](../../packages/core/session-data/src/data.ts)
+
+<a id="ctxsessiondeletion--sessiondeletionservice"></a>
+
+### `ctx.sessionDeletion` — `SessionDeletionService`
+
+Recursive session-deletion service registered as `ctx.sessionDeletion`.
+
+```ts cordis-catalog
+/**
+ * Permanently delete one session and, when `recursive` is true, its
+ * descendant subagent sessions leaves-first.
+ * @param input - target and recursion switch.
+ * @param detach - optional lifecycle owner that closes idle Agents before destructive writes.
+ * @returns every plan member, in plan order.
+ */
+delete( input: { readonly sessionId: SessionId; readonly recursive: boolean }, detach?: (ids: readonly SessionId[]) => Promise<void>, ): Promise<{ readonly deletedSessionIds: SessionId[] }>
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/session/session-deletion/src/index.ts`](../../packages/session/session-deletion/src/index.ts)
 
 <a id="ctxsessionlogdeepseek--sessionlogdeepseekservice"></a>
 

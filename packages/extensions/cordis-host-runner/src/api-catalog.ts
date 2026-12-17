@@ -825,6 +825,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
+        signature: 'allowsLaunchTokenExchange(request: ConnectionTrustRequest): boolean',
+        description: 'Whether this request\'s transport may exchange the process launch token. The launch token is the operator\'s own credential, so its exchange requires the Host/Origin fence to pass and either a loopback authority with an observed loopback TCP peer or an authority this deployment declared: a `trustedHosts` entry or the listener\'s bind authority. Cookie verification and device authorization remain with their credential providers; this decision admits the transport exchange only.',
+        parameters: [{ name: 'request', description: 'request headers and server-observed TCP peer.' }],
+        returns: 'true only when the launch-token exchange is admitted on this transport.',
+      },
+      {
         signature: 'createSharedFetchHandler(channel: \'/api\'): ConnectionFetchHandler',
         description: 'Compose exact Fetch routes and the shared-channel RPC interceptor.',
         parameters: [{ name: 'channel', description: 'shared channel mounted by Connection.' }],
@@ -1570,6 +1576,30 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Create one child directory for a Remote caller\'s in-app browser.',
         parameters: [{ name: 'path', description: 'absolute existing parent directory.' }, { name: 'name', description: 'single non-blank path segment.' }],
         returns: 'the created directory\'s absolute path.',
+      },
+    ],
+  },
+  {
+    key: 'e2b',
+    summary: 'Creates one lazily consumable E2B SDK handle and deletes the sandbox at timeout or disposal.',
+    description: 'Creates one lazily consumable E2B SDK handle and deletes the sandbox at timeout or disposal. Creation begins at plugin construction; adapters await getSandbox before their first operation.',
+    methods: [
+      {
+        signature: 'readonly cwd: string',
+        description: 'Validated remote working directory shared by provider adapters.',
+        parameters: [],
+      },
+      {
+        signature: 'readonly runtimeRoot: string',
+        description: 'Remote directory reserved for adapter-owned process and terminal state.',
+        parameters: [],
+      },
+      {
+        signature: 'async getSandbox(): Promise<Sandbox>',
+        description: 'Return the shared live SDK handle.',
+        parameters: [],
+        returns: 'the created sandbox after the configured cwd exists.',
+        throws: ['when E2B rejects creation or the service is disposing.'],
       },
     ],
   },
@@ -4347,6 +4377,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'acknowledgement that cancellation was requested.',
       },
       {
+        signature: '@Remote(\'delete\') async delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>',
+        description: 'Permanently delete one Session and, when `recursive`, its subagent descendants leaves-first. The optional `ctx.sessionDeletion` service owns the durable plan, persistence cleanup, and workspace accounting removal; this method only maps its failures onto the Remote error vocabulary.',
+        parameters: [{ name: 'request', description: 'Session to delete and whether descendants go with it.' }],
+        returns: 'every Session the completed deletion removed.',
+      },
+      {
         signature: '@Remote events(request: SessionPageRequest, signal: AbortSignal): Promise<SessionEventsPage>',
         description: 'Read one cold-safe, message-aligned Session history page.',
         parameters: [{ name: 'request', description: 'durable address, optional fixed cut, backward cursor, and page budget.' }, { name: 'signal', description: 'cancellation for persistence reads.' }],
@@ -4463,6 +4499,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'sessionDeletion',
+    summary: 'Recursive session-deletion service registered as `ctx.sessionDeletion`.',
+    description: 'Recursive session-deletion service registered as `ctx.sessionDeletion`.',
+    methods: [
+      {
+        signature: 'delete( input: { readonly sessionId: SessionId; readonly recursive: boolean }, detach?: (ids: readonly SessionId[]) => Promise<void>, ): Promise<{ readonly deletedSessionIds: SessionId[] }>',
+        description: 'Permanently delete one session and, when `recursive` is true, its descendant subagent sessions leaves-first.',
+        parameters: [{ name: 'input', description: 'target and recursion switch.' }, { name: 'detach', description: 'optional lifecycle owner that closes idle Agents before destructive writes.' }],
+        returns: 'every plan member, in plan order.',
+      },
+    ],
+  },
+  {
     key: 'sessionFeedback',
     summary: 'Host Remote through which a product surface records a Session-level remark.',
     description: 'Host Remote through which a product surface records a Session-level remark.',
@@ -4472,6 +4521,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Record one remark on a live Session.',
         parameters: [{ name: 'request', description: 'target Session plus the optional text and category.' }],
         returns: 'the recorded postcondition, or `session-not-found` when no live Session carries the id.',
+      },
+    ],
+  },
+  {
+    key: 'sessionFlags',
+    summary: 'Merges presentation-flag providers in registration order; later providers win per key.',
+    description: 'Merges presentation-flag providers in registration order; later providers win per key.',
+    methods: [
+      {
+        signature: 'registerProvider(provider: SessionFlagProvider): () => void',
+        description: 'Register one flag provider. Provider ids are unique within the registry.',
+        parameters: [{ name: 'provider', description: 'Synchronous source of flags keyed by session id.' }],
+        returns: 'Disposer that removes the provider.',
+      },
+      {
+        signature: 'snapshot(): SessionFlagsSnapshot',
+        description: 'Merge providers in registration order. Failed providers are logged and skipped; if every provider fails, the registry returns the last complete snapshot when one is available.',
+        parameters: [],
+        returns: 'Merged flags and whether every provider completed.',
       },
     ],
   },
@@ -4497,6 +4565,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: 'readonly identity: symbol = Symbol(\'sessionPersistence\')',
         description: 'Process-local instance identity, stable through Context proxies and distinct after service replacement.',
         parameters: [],
+      },
+      {
+        signature: 'abstract delete(id: SessionId): Promise<void>',
+        description: 'Permanently remove a stored Session and its artifacts after all writers close. Explicit deletion removes every committed generation; migration alone never does.',
+        parameters: [{ name: 'id', description: 'Session whose durable data is removed.' }],
+        returns: 'completion after removal; missing Sessions reject.',
+        throws: ['{SessionAlreadyOwnedError} while a writer owns the Session.', '{SessionPersistenceNotFoundError} when no stored Session exists.', '{SessionPersistenceDeletionUnsupportedError} when this backend cannot permanently delete Sessions.'],
       },
       {
         signature: 'abstract create(header: SessionHeader, options?: SessionPersistenceCreateOptions): Promise<SessionHandle>',
@@ -4530,6 +4605,37 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'List every stored session visible to this process, in no promised order.',
         parameters: [{ name: 'options', description: 'optional cancellation.' }],
         returns: 'one snapshot per stored session.',
+      },
+    ],
+  },
+  {
+    key: 'sessionPins',
+    summary: 'Durable pin set plus its Typert Remote.',
+    description: 'Durable pin set plus its Typert Remote.',
+    methods: [
+      {
+        signature: '@Remote(\'list\') list(): SessionPinsSnapshot',
+        description: 'Read the current durable pin state without exposing its mutable storage arrays.',
+        parameters: [],
+        returns: 'A detached snapshot of the pin set and its order overrides.',
+      },
+      {
+        signature: '@Remote(\'setPinned\') setPinned(input: { sessionId: string; pinned: boolean }): Promise<SessionPinsSnapshot>',
+        description: 'Add or remove one session id and persist the complete pin state.',
+        parameters: [{ name: 'input', description: 'Session id and desired pin membership.' }],
+        returns: 'The committed pin snapshot.',
+      },
+      {
+        signature: '@Remote(\'reorderGroup\') reorderGroup(input: { groupKey: string; orderedIds: string[] }): Promise<SessionPinsSnapshot>',
+        description: 'Persist an order override for the supplied pinned sessions in one group.',
+        parameters: [{ name: 'input', description: 'Group key and pinned session ids in display order.' }],
+        returns: 'The committed pin snapshot.',
+      },
+      {
+        signature: '@Remote(\'reorderFlat\') reorderFlat(input: { orderedIds: string[] }): Promise<SessionPinsSnapshot>',
+        description: 'Persist the flat-view order for the complete pin set.',
+        parameters: [{ name: 'input', description: 'Every pinned session id in display order.' }],
+        returns: 'The committed pin snapshot.',
       },
     ],
   },
@@ -4809,6 +4915,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'user-invocable skill metadata without loading skill bodies.',
         throws: ['RemoteError when the Session cannot be inspected or no registry can serve it.'],
       },
+      {
+        signature: '@Remote async catalog(request: SkillListRequest, signal: AbortSignal): Promise<SkillCatalogValue>',
+        description: 'List every skill, including switch-off entries, for the settings panel.',
+        parameters: [{ name: 'request', description: 'Session identity whose cwd and preset select the catalog view.' }, { name: 'signal', description: 'caller lifetime carried by the Remote transport.' }],
+        returns: 'every visible skill with its effective invocation flags and user-override state.',
+        throws: ['RemoteError when the Session cannot be inspected or no registry can serve it.'],
+      },
     ],
   },
   {
@@ -5067,6 +5180,17 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Register a borrowed readonly runtime skill into the calling context\'s layer. Project entries outrank runtime entries, which outrank user entries, within one layer. Same-name runtime entries in one layer are first-wins; a duplicate logs a warning and receives a no-op disposer so it cannot remove the winner.',
         parameters: [{ name: 'skill', description: 'the skill definition input; omitted invocation and provider fields receive defaults.' }],
         returns: 'the exact Cordis effect disposer, preserving composite teardown order and invalidating caches.',
+      },
+      {
+        signature: 'registerInvocationOverride(override: SkillInvocationOverride): () => void',
+        description: 'Register the one invocation-policy override resolver. The registry applies it to every produced summary and loaded definition, so changes in the resolver\'s answers take effect on the next read without cache invalidation. After committing changed answers, the owner calls notifyInvocationOverrideChange so catalog observers refetch. A second registration while one is active fails loud.',
+        parameters: [{ name: 'override', description: 'resolver consulted with each skill name.' }],
+        returns: 'the disposer removing the exact registration and notifying catalog observers when it was still active.',
+      },
+      {
+        signature: 'notifyInvocationOverrideChange(): void',
+        description: 'Notify catalog observers after the active invocation override\'s answers change. Listener failures are contained so every observer receives the notification and none becomes load-bearing for the policy commit.',
+        parameters: [],
       },
       {
         signature: 'async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>',
@@ -6217,7 +6341,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'workflowEngine',
     summary: 'Workflow Service Definition contract.',
-    description: 'Workflow Service Definition contract. Invalid requests throw before publication; a live run is holder-owned, its result never rejects, and disposal waits for script and child cleanup. Lifecycle listener failures are contained, and `workflow/end` fires exactly once as the result settles.',
+    description: 'Workflow Service Definition contract. Invalid requests throw before publication; a live run is holder-owned, its result never rejects, cancellation and disposal are bounded, and disposal waits for child cleanup within that bound. Lifecycle listener failures are contained, and `workflow/end` fires exactly once as the result settles.',
     methods: [
       {
         signature: 'abstract start(request: WorkflowStartRequest): WorkflowRun',
@@ -6458,33 +6582,39 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void>',
-        description: 'Archive one session durably. The session must exist (live or in session persistence); its workspace accounting — or lack of one — is irrelevant. Without `stopActivity` the session must also be inactive: the `workspace/session-activity` waterfall is asked once, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the archive is written without an activity check, and the `workspace/session-stop` providers are then asked to stop the session\'s work: the durable archive set is what a provider\'s `agent/pre-step` gate reads, so every wake the stops induce is already blocked. Archiving drops the session\'s pin in the same durable write (pinning and archival are mutually exclusive). An already archived id resolves without writing, asking, or stopping.',
+        description: 'Archive one session durably. The session must exist (live or in session persistence); its workspace accounting — or lack of one — is irrelevant. Without `stopActivity` the session must also be inactive: the `workspace/session-activity` waterfall is asked once, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the archive is written without an activity check, and the `workspace/session-stop` providers are then asked to stop the session\'s work: the durable archive set is what a provider\'s `agent/pre-step` gate reads, so every wake the stops induce is already blocked. Archiving stamps the session\'s archive instant and then drops its pin through the pins owner (pinning and archival are mutually exclusive). An already archived id resolves without writing, asking, or stopping, so a repeat never restamps the instant.',
         parameters: [{ name: 'sessionId', description: 'The session to archive.' }, { name: 'options', description: 'Whether running work is stopped instead of refusing.' }],
         returns: 'resolution after durability, any stop requests, and follow-up admission.',
       },
       {
         signature: 'archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[] | undefined>',
-        description: 'Archive every unarchived Session the Workspace accounts, in one durable write that also drops those Sessions\' pins. Archived members, the Workspace itself, and every accounting slot stay as they are, so each Session can be unarchived individually back to its position. The `workspace/session-activity` waterfall is asked once per candidate; when any candidate is active the call rejects with WorkspaceActiveSessionsError and writes nothing. A later Workspace deletion leaves the archive set unchanged.',
+        description: 'Archive every unarchived Session the Workspace accounts in one durable archive write, then drop those Sessions\' pins through the pins owner. Archived members, the Workspace itself, and every accounting slot stay as they are, so each Session can be unarchived individually back to its position. The `workspace/session-activity` waterfall is asked once per candidate; when any candidate is active the call rejects with WorkspaceActiveSessionsError and writes nothing. A later Workspace deletion leaves the archive set unchanged.',
         parameters: [{ name: 'workspaceId', description: 'The Workspace whose Sessions are archived.' }],
         returns: 'the newly archived Session ids in Workspace order (empty when none remained), or `undefined` when no Workspace has that id.',
       },
       {
         signature: 'unarchiveSession(sessionId: SessionId): Promise<void>',
-        description: 'Unarchive one session durably by dropping it from the registry-global archive set; the accounting slot was never touched, so the session returns to its recorded position. Unarchiving runs no session-existence check because removing an id cannot introduce an unknown one, so an entry whose session is gone still resolves. An id that is not archived resolves without writing.',
+        description: 'Unarchive one session durably by dropping it from the registry-global archive set and its archive instant; the accounting slot was never touched, so the session returns to its recorded position. Unarchiving runs no session-existence check because removing an id cannot introduce an unknown one, so an entry whose session is gone still resolves. An id that is not archived resolves without writing.',
         parameters: [{ name: 'sessionId', description: 'The session to unarchive.' }],
         returns: 'resolution after durability.',
       },
       {
         signature: 'pinSession(sessionId: SessionId): Promise<void>',
-        description: 'Pin one session durably, prepending it to the registry-global pin set. The session must exist (live or in session persistence) and must not be archived. An already pinned id resolves without writing or reordering.',
+        description: 'Pin one session through the pins domain, which owns the ordered set. The session must exist (live or in session persistence) and must not be archived. An already pinned id keeps its position.',
         parameters: [{ name: 'sessionId', description: 'The session to pin.' }],
-        returns: 'resolution after durability.',
+        returns: 'resolution after the pins write is durable.',
       },
       {
         signature: 'unpinSession(sessionId: SessionId): Promise<void>',
-        description: 'Unpin one session durably by dropping it from the registry-global pin set. Unpinning runs no session-existence check because removing an id cannot introduce an unknown one, so an entry whose session is gone still resolves. An id that is not pinned resolves without writing.',
+        description: 'Unpin one session through the pins domain. Unpinning runs no session-existence check because removing an id cannot introduce an unknown one, so an entry whose session is gone still resolves. An id that is not pinned keeps every saved position.',
         parameters: [{ name: 'sessionId', description: 'The session to unpin.' }],
-        returns: 'resolution after durability.',
+        returns: 'resolution after the pins write is durable.',
+      },
+      {
+        signature: 'forgetSession(sessionId: SessionId): Promise<void>',
+        description: 'Forget one deleted Session. Session deletion owns this call: the log is already gone, so every reference this registry still holds must go with it. The id leaves each Workspace\'s accounting, the registry-global archive and pin sets, and the header index — without that last eviction sessionKnown keeps answering for a Session that no longer exists. Entity writes run first because pruning a candidate can read the header paths this then drops. An id the registry does not hold resolves without writing.',
+        parameters: [{ name: 'sessionId', description: 'The deleted Session to forget.' }],
+        returns: 'resolution after every durable write.',
       },
       {
         signature: 'async resolveByPath(path: string): Promise<Workspace | undefined>',
@@ -7036,12 +7166,36 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'options', description: 'the full request. A LOOP-built request carries the process-local {@link markAgentLoopRequest} identity and arrives deep-frozen (mutation throws): its content is a pure function of the session log (the reconstructability Agent Note), so listeners read it, never rewrite it. Hand-built calls do not carry that marker; callers own their request inputs and must keep them unchanged until the stream settles.' }],
   },
   {
+    name: 'loader/volatile-update',
+    mode: 'emit',
+    signature: '\'loader/volatile-update\'(paths: readonly (readonly string[])[]): void',
+    summary: 'Volatile config values were committed into the running fiber without a remount.',
+    description: 'Volatile config values were committed into the running fiber without a remount. Declared here because this package does not load the Loader\'s own event declarations; a Loader that declares it merges as an identical overload.',
+    parameters: [{ name: 'paths', description: 'changed paths, each an array of object keys.' }],
+  },
+  {
     name: 'mcp-manager/status',
     mode: 'parallel',
     signature: '\'mcp-manager/status\'(name: string, status: McpManagedServerStatus): void | Promise<void>',
     summary: 'A managed server\'s connection status or authorization view changed; read `list()` for the current authorization view.',
     description: 'A managed server\'s connection status or authorization view changed; read `list()` for the current authorization view. Emitted while the manager is live and either the entry is configured or registered, or a runtime record remains. Removed entries may emit cleanup failures; `watch` and `list()` report removals. Lifecycle operations do not wait for listeners. Synchronous throws and returned promise rejections are logged without skipping other listeners.',
     parameters: [{ name: 'name', description: 'the configured `servers` key or registered name.' }, { name: 'status', description: 'the status now current for that server.' }],
+  },
+  {
+    name: 'mcp-servers/change',
+    mode: 'emit',
+    signature: '\'mcp-servers/change\'(): void',
+    summary: 'The settings-managed MCP roster or one mount lifecycle state changed.',
+    description: 'The settings-managed MCP roster or one mount lifecycle state changed. This is an unfiltered invalidation notification; consumers refetch the roster through `mcpServers.list()`.',
+    parameters: [],
+  },
+  {
+    name: 'notes/material-settled',
+    mode: 'emit',
+    signature: '\'notes/material-settled\'(noteId: NoteSessionId, materialIds: readonly MaterialId[]): void',
+    summary: 'One or more materials left `analyzing` because the turn that carried them closed.',
+    description: 'One or more materials left `analyzing` because the turn that carried them closed. The Host settles them on its own clock, so a browser that is still showing the material has no call to learn it from; this event is the answer\'s arrival, and a reader follows it by reading the material and its thread again. Emitted once per conversation per settled turn, after every settlement of that turn was written.',
+    parameters: [{ name: 'noteId', description: 'the conversation whose materials settled.' }, { name: 'materialIds', description: 'the materials this turn settled, in settle order.' }],
   },
   {
     name: 'permission-presets/catalog-changed',
@@ -7352,7 +7506,7 @@ export const EVENT_API: readonly EventApiEntry[] = [
     mode: 'emit',
     signature: '\'workflow/agent-end\'(info: WorkflowRunInfo, agent: WorkflowAgentEndInfo): void',
     summary: 'One `agent()` call settled (clean result, child failure, or run cancellation).',
-    description: 'One `agent()` call settled (clean result, child failure, or run cancellation). Paired with Events[\'workflow/agent-start\'] by `agent.seq`, exactly once per started call on every stop path — on an engine termination path the end is engine-synthesized with outcome `\'cancelled\'`.',
+    description: 'One `agent()` call settled (clean result, child failure, or run cancellation). Paired with Events[\'workflow/agent-start\'] by `agent.seq`, exactly once per started call on every stop path — on an engine termination path (a worker killed past its grace) the end is engine-synthesized with outcome `\'cancelled\'`.',
     parameters: [{ name: 'info', description: 'the run\'s identity snapshot.' }, { name: 'agent', description: 'the call identity plus its outcome.' }],
   },
   {
@@ -8209,11 +8363,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ConnectionFetchRoute',
-    declaration: 'export interface ConnectionFetchRoute {\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly fetch: (request: Request) => Promise<Response>;\n}',
+    declaration: 'export interface ConnectionFetchRoute {\n    readonly path: string;\n    readonly methods: readonly ConnectionFetchMethod[];\n    readonly requestBody: ConnectionRequestBodyMode;\n    readonly access?: (request: Request, peer: PeerScope) => boolean | Promise<boolean>;\n    readonly fetch: (request: Request) => Promise<Response>;\n}',
   },
   {
     name: 'ConnectionRequestBodyMode',
-    declaration: 'export type ConnectionRequestBodyMode = \'buffered\' | \'streaming\';',
+    declaration: 'export type ConnectionRequestBodyMode = \'none\' | \'buffered\' | \'streaming\';',
   },
   {
     name: 'ConnectionRpcAttachment',
@@ -8241,7 +8395,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ConnectionTrustRequest',
-    declaration: 'export interface ConnectionTrustRequest {\n    readonly headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>;\n    readonly signal?: AbortSignal | undefined;\n    readonly socket?: {\n        readonly destroyed: boolean;\n    } | undefined;\n    readonly method?: string | undefined;\n    readonly url?: string | undefined;\n}',
+    declaration: 'export interface ConnectionTrustRequest {\n    readonly headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>;\n    readonly signal?: AbortSignal | undefined;\n    readonly socket?: {\n        readonly destroyed: boolean;\n        readonly remoteAddress?: string | undefined;\n    } | undefined;\n    readonly method?: string | undefined;\n    readonly url?: string | undefined;\n}',
   },
   {
     name: 'ConnectorAccountButton',
@@ -8745,7 +8899,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'DirectoryListing',
-    declaration: 'export interface DirectoryListing {\n    path: string;\n    home: string;\n    crumbs: DirectoryEntry[];\n    entries: DirectoryEntry[];\n    truncated: boolean;\n}',
+    declaration: 'export interface DirectoryListing {\n    path: string;\n    home: string;\n    crumbs: DirectoryEntry[];\n    entries: DirectoryEntry[];\n    truncated: boolean;\n    drives?: readonly DirectoryEntry[];\n}',
   },
   {
     name: 'DirectoryPickerBrowseCapability',
@@ -11988,6 +12142,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionDataWriteOptions {\n    readonly mode: \'write\';\n    readonly signal?: AbortSignal;\n}',
   },
   {
+    name: 'SessionDeleteRequest',
+    declaration: 'export interface SessionDeleteRequest {\n    readonly sessionId: SessionId;\n    readonly recursive?: boolean;\n}',
+  },
+  {
+    name: 'SessionDeleteValue',
+    declaration: 'export interface SessionDeleteValue {\n    readonly deletedSessionIds: readonly SessionId[];\n}',
+  },
+  {
     name: 'SessionEndInput',
     declaration: 'export interface SessionEndInput {\n    reason: \'clear\' | \'logout\' | \'prompt_input_exit\' | \'resume\' | \'other\';\n    sessionId: string;\n}',
   },
@@ -12090,6 +12252,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionFeedbackSessionNotFound',
     declaration: 'export interface SessionFeedbackSessionNotFound {\n    readonly code: \'session-not-found\';\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionFlagProvider',
+    declaration: 'export interface SessionFlagProvider {\n    readonly id: string;\n    list(): Readonly<Record<SessionId, SessionFlags>>;\n}',
+  },
+  {
+    name: 'SessionFlags',
+    declaration: 'export interface SessionFlags {\n    readonly pinned?: boolean;\n}',
+  },
+  {
+    name: 'SessionFlagsSnapshot',
+    declaration: 'export interface SessionFlagsSnapshot {\n    readonly flags: Readonly<Record<SessionId, SessionFlags>>;\n    readonly complete: boolean;\n}',
   },
   {
     name: 'SessionFollowFrame',
@@ -12278,6 +12452,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionPersistenceStatOptions',
     declaration: 'export interface SessionPersistenceStatOptions {\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'SessionPinsSnapshot',
+    declaration: 'export interface SessionPinsSnapshot {\n    readonly pinnedSessionIds: readonly SessionId[];\n    readonly groupOrder: Readonly<Record<string, readonly SessionId[]>>;\n    readonly flatOrder: readonly SessionId[];\n}',
   },
   {
     name: 'SessionProjectionBaseline',
@@ -12776,8 +12954,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SkillCandidate extends SkillSummary {\n    readonly rank: number;\n    readonly locator: unknown;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
   },
   {
+    name: 'SkillCatalogEntry',
+    declaration: 'export interface SkillCatalogEntry {\n    readonly name: string;\n    readonly description: string;\n    readonly whenToUse?: string;\n    readonly source: string;\n    readonly modelInvocable: boolean;\n    readonly userInvocable: boolean;\n    readonly disabled: boolean;\n}',
+  },
+  {
     name: 'SkillCatalogSnapshot',
     declaration: 'export interface SkillCatalogSnapshot {\n    readonly skills: SkillSummary[];\n    readonly complete: boolean;\n}',
+  },
+  {
+    name: 'SkillCatalogValue',
+    declaration: 'export interface SkillCatalogValue {\n    readonly skills: readonly SkillCatalogEntry[];\n}',
   },
   {
     name: 'SkillDefinition',
@@ -12786,6 +12972,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SkillEntry',
     declaration: 'export interface SkillEntry {\n    readonly path?: string;\n    readonly name: string;\n    readonly description: string;\n    readonly whenToUse?: string;\n    readonly modelInvocable: boolean;\n}',
+  },
+  {
+    name: 'SkillInvocationOverride',
+    declaration: 'export type SkillInvocationOverride = (name: string) => SkillInvocationPolicy | undefined;',
   },
   {
     name: 'SkillInvocationPolicy',
@@ -14013,7 +14203,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WebResource',
-    declaration: 'export type WebResource = (request: Request, peer?: PeerScope) => Promise<Response>;',
+    declaration: 'export type WebResource = (request: Request, peer?: PeerScope, remoteAddress?: string) => Promise<Response>;',
   },
   {
     name: 'WebResourceRoute',
@@ -14145,11 +14335,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WorkspaceArchiveValue',
-    declaration: 'export interface WorkspaceArchiveValue {\n    readonly archivedSessionIds: readonly SessionId[];\n}',
+    declaration: 'export interface WorkspaceArchiveValue {\n    readonly archivedSessionIds: readonly SessionId[];\n    readonly archivedSessionAts: Readonly<Record<SessionId, string>>;\n}',
   },
   {
     name: 'WorkspaceBaseline',
-    declaration: 'export interface WorkspaceBaseline {\n    readonly items: readonly WorkspaceView[];\n    readonly archivedSessionIds: readonly SessionId[];\n    readonly pinnedSessionIds: readonly SessionId[];\n}',
+    declaration: 'export interface WorkspaceBaseline {\n    readonly items: readonly WorkspaceView[];\n    readonly archivedSessionIds: readonly SessionId[];\n    readonly archivedSessionAts: Readonly<Record<SessionId, string>>;\n    readonly pinnedSessionIds: readonly SessionId[];\n    readonly sessionFlags: Readonly<Record<SessionId, SessionFlags>>;\n}',
   },
   {
     name: 'WorkspaceByteRange',
@@ -14245,7 +14435,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WorkspaceFollowIncrement',
-    declaration: 'export type WorkspaceFollowIncrement = {\n    readonly type: \'replace\';\n    readonly value: WorkspaceBaseline;\n} | {\n    readonly type: \'upsert\';\n    readonly workspace: WorkspaceView;\n} | {\n    readonly type: \'remove\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly type: \'order\';\n    readonly workspaceIds: readonly WorkspaceId[];\n} | {\n    readonly type: \'archived\';\n    readonly archivedSessionIds: readonly SessionId[];\n} | {\n    readonly type: \'pinned\';\n    readonly pinnedSessionIds: readonly SessionId[];\n};',
+    declaration: 'export type WorkspaceFollowIncrement = {\n    readonly type: \'replace\';\n    readonly value: WorkspaceBaseline;\n} | {\n    readonly type: \'upsert\';\n    readonly workspace: WorkspaceView;\n} | {\n    readonly type: \'remove\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly type: \'order\';\n    readonly workspaceIds: readonly WorkspaceId[];\n} | {\n    readonly type: \'archived\';\n    readonly archivedSessionIds: readonly SessionId[];\n    readonly archivedSessionAts: Readonly<Record<SessionId, string>>;\n} | {\n    readonly type: \'pinned\';\n    readonly pinnedSessionIds: readonly SessionId[];\n};',
   },
   {
     name: 'WorkspaceInsertBeforeRequest',

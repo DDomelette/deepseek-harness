@@ -20,9 +20,9 @@ afterEach(async () => {
 
 function response(): {
   readonly res: ServerResponse
-  readonly state: { status?: number; headers?: Readonly<Record<string, string>> }
+  readonly state: { status?: number; headers?: Readonly<Record<string, string>> | undefined }
 } {
-  const state: { status?: number; headers?: Readonly<Record<string, string>> } = {}
+  const state: { status?: number; headers?: Readonly<Record<string, string>> | undefined } = {}
   const res = {
     destroyed: false,
     writeHead(status: number, headers?: Readonly<Record<string, string>>) {
@@ -63,6 +63,7 @@ async function harness(): Promise<{
     authentication,
     browserPeer: new Peer(ctx, { principal: { kind: 'owner' } }),
     allowsRemoteAuthorities: false,
+    allowsLaunchTokenExchange: () => true,
     rpc: {
       handle() { throw new Error('no RPC in this fixture') },
       intercept() { throw new Error('no RPC in this fixture') },

@@ -13,6 +13,6 @@ export interface ConnectionConfig {
    * an entry here. A non-canonical or non-bare authority fails plugin load.
    */
   trustedHosts?: string[]
-  /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
+  /** Maximum buffered request body for every shared `/api` and dedicated RPC channel request. Default: 300 MiB. */
   maxRequestBodyBytes?: number
 }

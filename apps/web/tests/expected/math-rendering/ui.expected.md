@@ -1,8 +1,8 @@
 - banner:
   - navigation "Session hierarchy": Math rendering
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

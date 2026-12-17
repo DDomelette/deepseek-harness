@@ -128,8 +128,9 @@ export interface WebRoute {
  * Answers one GET or HEAD request with a Fetch response and its admitted Peer.
  * Anonymous HTTP admission may omit the Peer; an in-process
  * {@link WebServer.readResource} read passes the Peer its caller admitted.
+ * An HTTP resource also receives the listener socket's remote address, when present.
  */
-export type WebResource = (request: Request, peer?: PeerScope) => Promise<Response>
+export type WebResource = (request: Request, peer?: PeerScope, remoteAddress?: string) => Promise<Response>
 
 /** One named route answered by a resource instead of a handler. */
 export interface WebResourceRoute {
@@ -463,7 +464,13 @@ export class WebServer extends Service {
    */
   private readonly tlsConnections = new Set<Duplex>()
   private readonly indexTaps: ((html: string) => string)[] = []
-  private fallback: WebFallback | undefined
+  /**
+   * The claimed fallback and the registration token its disposer compares.
+   * The token is captured by the disposer because a Cordis service method's
+   * `this` resolves through the calling Context, which a stale disposer can
+   * outlive.
+   */
+  private readonly fallbackSeat: { current: { fallback: WebFallback } | undefined } = { current: undefined }
   private server!: Server
   private listenedPort: number | undefined
   private readonly gzip: NodeMiddleware | undefined
@@ -523,7 +530,11 @@ export class WebServer extends Service {
       throw new Error(`webserver: duplicate ${route.kind} route "${route.path}"`)
     }
     table.set(route.path, route)
-    return () => { table.delete(route.path) }
+    // Identity, not key: a disposer that outlives its registration must leave
+    // a replacement route at the same path in place.
+    return () => {
+      if (table.get(route.path) === route) table.delete(route.path)
+    }
   }
 
   /**
@@ -533,11 +544,15 @@ export class WebServer extends Service {
    * @returns the disposer removing the route.
    */
   registerUpgrade(route: WebUpgradeRoute): () => void {
-    if (this.upgrades.has(route.path)) {
+    const table = this.upgrades
+    if (table.has(route.path)) {
       throw new Error(`webserver: duplicate upgrade route "${route.path}"`)
     }
-    this.upgrades.set(route.path, route)
-    return () => { this.upgrades.delete(route.path) }
+    table.set(route.path, route)
+    // Identity, not key, for the same reason as {@link WebServer.register}.
+    return () => {
+      if (table.get(route.path) === route) table.delete(route.path)
+    }
   }
 
   /**
@@ -550,11 +565,15 @@ export class WebServer extends Service {
    * @returns the disposer releasing the seat.
    */
   registerFallback(fallback: WebRoute['handler'] | WebFallback): () => void {
-    if (this.fallback !== undefined) {
+    const seat = this.fallbackSeat
+    if (seat.current !== undefined) {
       throw new Error('webserver: fallback already registered')
     }
-    this.fallback = typeof fallback === 'function' ? { handler: fallback } : fallback
-    return () => { this.fallback = undefined }
+    const registration = { fallback: typeof fallback === 'function' ? { handler: fallback } : fallback }
+    seat.current = registration
+    return () => {
+      if (seat.current === registration) seat.current = undefined
+    }
   }
 
   /**
@@ -774,7 +793,7 @@ export class WebServer extends Service {
    * {@link readResource}: the matched named route, otherwise the fallback.
    */
   private responderFor(pathname: string): WebFallback | undefined {
-    return this.match(pathname) ?? this.fallback
+    return this.match(pathname) ?? this.fallbackSeat.current?.fallback
   }
 
   private authPolicy(auth: WebAuthenticationRule | undefined, request: WebAuthRequest): WebAuthPolicy {
@@ -826,7 +845,7 @@ export class WebServer extends Service {
     for (const [name, value] of Object.entries(req.headers)) {
       for (const item of typeof value === 'string' ? [value] : value ?? []) headers.append(name, item)
     }
-    const response = await resource(new Request(target, { method: req.method, headers, signal }), peer)
+    const response = await resource(new Request(target, { method: req.method, headers, signal }), peer, req.socket?.remoteAddress)
     await writeResponse(res, response, req.method === 'HEAD', signal)
     if (!signal.aborted) res.end()
   }

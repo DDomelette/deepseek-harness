@@ -41,6 +41,13 @@
   padding: 16px calc(var(--dsh-composer-side-clearance) + 16px);
 }
 
+/* Handset (frame data-sidebar-fab): the transcript drops the extra 16px inset
+   so it shares the input card's clearance-wide centered column and left edge. */
+[data-sidebar-fab] .scroll {
+  padding-left: var(--dsh-composer-side-clearance);
+  padding-right: var(--dsh-composer-side-clearance);
+}
+
 .scroll {
   overscroll-behavior-y: none;
 }

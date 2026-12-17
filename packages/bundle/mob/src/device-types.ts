@@ -2,7 +2,7 @@
  * Paired-device declarations shared by both compiler faces: the Host registry
  * (`devices.ts`) implements them, the shared RPC protocol references them, and
  * the Client face only ever names them.
- * @module @deepseek-ai/dsh-client-connection/src/device-types
+ * @module @deepseek-ai/dsh-mob/src/device-types
  */
 
 import type { PairedDeviceId } from './device-brand.ts'

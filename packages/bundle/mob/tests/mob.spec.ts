@@ -15,23 +15,8 @@ function provideInjected(ctx: Context): void {
   ctx.provide('webServer', { host: '192.168.1.5', port: 4567, protocol: 'http:', register: () => () => {} } as never)
   ctx.provide('webStartup', { trustedHosts: ['192.168.1.5'] } as never)
   ctx.provide('connection', {
-    authenticatedUrl(baseUrl: string) {
-      const url = new URL(baseUrl)
-      url.searchParams.set('token', 'test-token')
-      return url.href
-    },
-    requestRejection: () => undefined,
-    isLocalOperatorRequest: () => true,
-    devices: {
-      list: async () => [],
-      register: async () => ({ id: 'device-1', label: 'phone', registeredAt: 1, lastSeenAt: 1 }),
-      revoke: async () => true,
-      restore: async () => true,
-      purge: async () => true,
-      rename: async () => true,
-      touch: async () => true,
-      issueCookie: () => 'dsh-auth-test=v2.body.signature',
-    },
+    authentication: { register: () => () => {} },
+    allowsLaunchTokenExchange: () => true,
   } as never)
 }
 

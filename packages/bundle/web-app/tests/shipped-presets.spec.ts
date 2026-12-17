@@ -73,16 +73,18 @@ describe('the shipped Web preset declarations', () => {
   it('lists the preset patch files in the bundle patch list', () => {
     expect(patchPaths.map(file => file.slice(WEB_BUNDLE.length + 1).replaceAll('\\', '/'))).toEqual([
       'cordis.patch.yml',
+      'cua.patch.yml',
       'presets/standard.patch.yml',
+      'presets/chat.patch.yml',
       'presets/ptc.patch.yml',
       'presets/minimal.patch.yml',
       'presets/cordis.patch.yml',
     ])
   })
 
-  it('declares the four shipped presets with their roster metadata', () => {
-    expect(declarations.map(row => row.config?.id)).toEqual(['standard', 'ptc', 'minimal', 'cordis'])
-    expect(declarations.map(row => row.config?.order)).toEqual([1, 2, 3, 4])
+  it('declares the five shipped presets with their roster metadata', () => {
+    expect(declarations.map(row => row.config?.id)).toEqual(['standard', 'chat', 'ptc', 'minimal', 'cordis'])
+    expect(declarations.map(row => row.config?.order)).toEqual([1, 2, 3, 4, 5])
     // A shipped preset publishes no name or description: the roster's copy comes
     // from the active locale, so a declaration that named itself would freeze one
     // language into every page.
@@ -104,14 +106,14 @@ describe('the shipped Web preset declarations', () => {
     }
   })
 
-  it('ships the creator preset the composition-authoring skills it mounts', () => {
+  it('ships the creator preset the documentation skill it mounts', () => {
     const cordis = declarations.find(row => row.config?.id === 'cordis')
     const rows = cordis?.config?.plugins as Row[]
     const skillRow = rows.find(row => row.id === 'skill-filesystem')
     expect(skillRow?.name).toBe('@deepseek-ai/dsh-skill-filesystem')
     expect(JSON.stringify(skillRow?.config)).toContain('@deepseek-ai/dsh-agent-preset')
-    expect(readFileSync(join(REPO_ROOT, 'packages/preset/agent-preset/skills', 'editing-cordis-compositions', 'SKILL.md'), 'utf8'))
-      .toMatch(/^---\nname: editing-cordis-compositions/u)
+    expect(readFileSync(join(REPO_ROOT, 'packages/preset/agent-preset/skills', 'dsh-doc', 'SKILL.md'), 'utf8'))
+      .toMatch(/^---\nname: dsh-doc/u)
   })
 
   it('ships no preset with fresh-agent Ralph iteration enabled', () => {
@@ -125,7 +127,7 @@ describe('the shipped Web preset declarations', () => {
   })
 
   it('names every shipped preset file after the preset it declares', () => {
-    for (const file of patchPaths.slice(1)) {
+    for (const file of patchPaths.filter(path => path.startsWith(join(WEB_BUNDLE, 'presets')))) {
       const declared = loadOverlayPatches('shipped presets', file) as Row[]
       expect(declared[0]?.insert?.[0]?.config?.id).toBe(basename(file).replace(/\.patch\.yml$/u, ''))
     }

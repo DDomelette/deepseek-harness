@@ -10,7 +10,7 @@ Status: implemented
 
 桥接层用 `Object.fromEntries(response.headers.entries())` 构造响应头。`set-cookie` 是唯一可以重复的响应头——设置两个 cookie 的路由会产生两条 header entry，而对象只保留最后一条——随后 `writeHead(status, headers)` 又覆盖了请求路径用 `setHeader` 暂存的任何 cookie，而设备 cookie 的续期正是这样在路由运行前暂存的。于是触发续期的那次响应本身就可能把它丢掉，而路由自己的多个 cookie 也会只剩一个。
 
-回环分类认识的形式少于各平台实际报告的。`isLoopbackHostname` 只接受 `localhost` 与 `[::1]`，于是 `localhost.`（同一名字的绝对形式，浏览器可能发送）以及 `[::ffff:7f00:1]` 这类 IPv4 映射字面量都被当成远端 authority；`isLoopbackPeer` 只接受 `::1`，于是双栈监听器以 `::ffff:127.0.0.1` 报告 v4 回环对端时，通不过守护配对决定的回环检查。
+回环分类认识的形式少于各平台实际报告的。`isLoopbackHostname` 只接受 `localhost` 与 `[::1]`，于是 `localhost.`（同一名字的绝对形式，浏览器可能发送）以及 `[::ffff:7f00:1]` 这类 IPv4 映射字面量都被当成远端 authority；`isLoopbackPeer` 只接受 `::1`，于是双栈监听器以 `::ffff:127.0.0.1` 报告 v4 回环对端时，通不过映射回环分类。
 
 ## 决定
 
@@ -30,4 +30,4 @@ Status: implemented
 
 ## 后果
 
-一次既续期设备 cookie 又设置自身 cookie 的响应，会带着全部 cookie 以确定的顺序到达客户端。以 `localhost.` 或映射字面量访问 GUI 的浏览器被识别为本机，其配对决定与普通 `127.0.0.1` 走同一道栅栏，而映射后的局域网地址仍是远端。本笔记拥有的两条清单项已在[配对待修清单](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.zh.md)中标记为已修。
+一次既续期设备 cookie 又设置自身 cookie 的响应，会带着全部 cookie 以确定的顺序到达客户端。以 `localhost.` 或映射字面量访问 GUI 的浏览器被识别为本机，其页面与普通 `127.0.0.1` 走同一道请求来源栅栏，而映射后的局域网地址仍是远端；配对决定本身是 owner-principal 决定。本笔记拥有的两条清单项已在[配对待修清单](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.zh.md)中标记为已修。

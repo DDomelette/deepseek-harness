@@ -1,6 +1,7 @@
 # Agent Note: 移除 E2B 执行提供方
 
 Status: implemented
+Archived: 2026-12-16
 
 [English](2026-09-11-remove-e2b-providers.md) | 中文
 

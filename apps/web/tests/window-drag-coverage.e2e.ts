@@ -80,7 +80,10 @@ async function rectOf(page: Page, selector: string): Promise<Rect> {
 async function collectedSurface(page: Page, selector: string): Promise<CollectedWindowSurface> {
   return collectWindowSurface(page, {
     selector,
-    containersWithDragRows: '[data-dockkit-pane][tabindex="-1"], [data-shortcut-modal="sidebar"][role="dialog"]',
+    // The handset drawer hands focus to its frame column, a focusable container
+    // whose own titlebar rows are the drag geometry; like the drawer dialog it
+    // declares no separate no-drag box, so it is not a swallowed control.
+    containersWithDragRows: '[data-dockkit-pane][tabindex="-1"], [data-sidebar-drawer] > [tabindex="-1"], [data-shortcut-modal="sidebar"][role="dialog"]',
   })
 }
 
@@ -538,14 +541,18 @@ describe('web e2e: macOS window drag coverage', () => {
         expect(before.top).toBe(platform === 'darwin' ? 0 : 40)
         expect(before.headingTop).toBe(platform === 'darwin' ? 76 : 28)
         expect(before.buttons).toHaveLength(2)
-        await body.evaluate((element) => { element.scrollTop = 120 })
+        await body.evaluate((element) => { element.scrollTop = 500 })
         await page.waitForFunction(() => document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
         const after = await toolbarGeometry()
         // macOS only needs the top strip cleared while the sidebar is collapsed; with it open the
         // native controls live in the sidebar, so the compact bar keeps its own 16px spacing.
+        // The built-in Plugin list view tab is always present, so the compact head carries the
+        // tab row's 34px and the 16px foot: 50px below the top inset.
         const compactTop = platform === 'darwin' && collapsed ? 56 : 16
-        expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height))).toBe(compactTop + 48)
-        expect(after.buttons).toEqual(before.buttons.map(button => ({ ...button, y: button.y - (before.headingTop - compactTop) })))
+        expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height))).toBe(compactTop + 50)
+        // In the tabbed compact head the visually hidden heading keeps a 1px box
+        // above the toolbar row, so the controls sit 1px below the top inset.
+        expect(after.buttons).toEqual(before.buttons.map(button => ({ ...button, y: button.y - (before.headingTop - compactTop) + 1 })))
         expect(after.buttons.every(button => button.y >= (platform === 'darwin' ? compactTop : 16))).toBe(true)
         expect(await body.evaluate(element => element.getBoundingClientRect().top))
           .toBe(await bar.evaluate(element => element.getBoundingClientRect().top))
@@ -602,8 +609,10 @@ describe('web e2e: macOS window drag coverage', () => {
 
   it.each([
     ['darwin', false], ['darwin', true], ['win32', false], ['win32', true],
-  ] as const)('%s scopes compact spacing with tabs=%s to the collapsed macOS header at every width', async (platform, hasTabs) => {
-    const host = hasTabs ? await launchWebScaffold({
+  ] as const)('%s scopes compact spacing with the market bundle=%s to the collapsed macOS header at every width', async (platform, hasMarket) => {
+    // The built-in Plugin list view tab already puts a tab row in the compact
+    // bar; the market bundle adds its own Discover tab beside it.
+    const host = hasMarket ? await launchWebScaffold({
       profile: { packages: [], bundles: ['@deepseek-ai/dsh-experimental-plugin-market-bundle'] },
     }) : scaffold
     try {
@@ -614,7 +623,7 @@ describe('web e2e: macOS window drag coverage', () => {
         await page.locator('[data-plugin-package]').first().waitFor()
         const bar = page.locator('[data-plugin-bar]')
         const body = page.locator('[data-plugin-body]')
-        const control = bar.locator(hasTabs ? '[role="tablist"]' : '[data-plugin-toolbar]')
+        const control = bar.locator('[role="tablist"]')
         const top = async () => (await control.boundingBox())!.y - (await bar.boundingBox())!.y
         await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
         for (const width of [1280, 801, 520, 1280]) {
@@ -629,7 +638,7 @@ describe('web e2e: macOS window drag coverage', () => {
           const inset = platform === 'darwin' ? 56 : 16
           expect(await top()).toBe(inset)
           expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height)))
-            .toBe(inset + (hasTabs ? 34 : 32) + 16)
+            .toBe(inset + 34 + 16)
         }
         await page.getByRole('button', { name: 'Open sidebar', exact: true }).last().click()
         await settled(page)
@@ -828,7 +837,7 @@ describe('web e2e: macOS window drag coverage', () => {
       await page.locator('[data-sidebar-right-panel][data-sidebar-right-open]').waitFor({ state: 'hidden' })
       await page.setViewportSize({ width: 571, height: 696 })
       await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
-      await page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).click()
+      await page.locator('[data-sidebar-opener]').click()
       const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
       await drawer.waitFor()
       await settled(page)
@@ -839,11 +848,14 @@ describe('web e2e: macOS window drag coverage', () => {
       const toggle = drawer.getByRole('button', { name: 'Collapse sidebar', exact: true })
       const button = (await toggle.boundingBox())!
       const seat = await rectOf(page, '[data-shell-leading]')
+      expect(seat.width, 'the hidden leading seat takes no drag geometry').toBe(0)
+      const titlebar = await rectOf(page, '[data-shortcut-modal="sidebar"] [data-window-drag]')
+      expect(titlebar.width).toBeGreaterThan(0)
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
       const y = button.y + button.height / 2
-      expect(isDraggableAt(regions, seat.x + seat.width / 2, y), 'the inactive header controls behind the drawer').toBe(true)
-      expect(isDraggableAt(regions, (seat.x + seat.width + button.x) / 2, y), 'the gap before the close button').toBe(true)
+      expect(isDraggableAt(regions, titlebar.x + titlebar.width / 2, y), 'the drawer titlebar').toBe(true)
+      expect(isDraggableAt(regions, (titlebar.x + button.x) / 2, y), 'the gap before the close button').toBe(true)
       expect(isDraggableAt(regions, button.x + button.width / 2, y), 'the close button').toBe(false)
       expect(swallowedBoxes(surface)).toEqual([])
       await toggle.click()

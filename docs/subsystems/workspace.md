@@ -764,10 +764,11 @@ insertBefore(id: WorkspaceId, beforeId?: WorkspaceId): Promise<readonly Workspac
 archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void>
 
 /**
- * Archive every unarchived Session the Workspace accounts, in one durable
- * write that also drops those Sessions' pins. Archived members, the Workspace
- * itself, and every accounting slot stay as they are, so each Session can be
- * unarchived individually back to its position. The
+ * Archive every unarchived Session the Workspace accounts in one durable
+ * archive write, then drop those Sessions' pins through the pins owner.
+ * Archived members, the Workspace itself, and every accounting slot stay as
+ * they are, so each Session can be unarchived individually back to its
+ * position. The
  * `workspace/session-activity` waterfall is asked once per candidate; when
  * any candidate is active the call rejects with
  * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace

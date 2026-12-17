@@ -58,3 +58,16 @@
   background: var(--dsw-alias-appearance-selected-fill);
   border-color: var(--dsw-alias-appearance-selected-border);
 }
+
+/* Handset settings panel: keep all three cubes on one compact row even below
+   the container's stack threshold, so the Appearance choice stays a compact
+   row instead of a stack of full-width cards. */
+@media (max-width: 767px) {
+  .cubeRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .themeCube {
+    padding: 12px 6px;
+  }
+}

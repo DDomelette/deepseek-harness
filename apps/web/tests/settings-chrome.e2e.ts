@@ -215,7 +215,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(console.warnings).toEqual([])
   })
 
-  it('fills a phone viewport and turns the rail into the horizontal section strip', async () => {
+  it('fills a phone viewport and shows one settings pane at a time', async () => {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: ZH_BROWSER_LOCALE })
     onTestFinished(() => phone.close())
     onTestFailed(() => saveSettingsFailureShot(phone, 'web-e2e-settings-phone'))
@@ -226,38 +226,44 @@ describe('web e2e: settings modal and General preferences', () => {
     await dialog.waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: '通用设置', exact: true }).waitFor({ timeout: 10_000 })
 
-    // The panel is the viewport: no centered card, no side margins, no rail.
+    // The panel is the viewport: no centered card and no side margins.
     await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
 
-    // The rail reads left to right on one line instead of stacking.
+    // The section list fills the single pane and stacks vertically; the
+    // section column is not shown until a row is chosen.
     const navigation = dialog.getByRole('navigation')
     const list = navigation.locator('[class*="_navList"]')
     const cells = navigation.getByRole('button')
+    const options = dialog.locator('[class*="_options"]')
     const first = await cells.first().boundingBox()
     const second = await cells.nth(1).boundingBox()
     expect(first).not.toBeNull()
     expect(second).not.toBeNull()
-    expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1)
-    expect(Math.abs(second!.y - first!.y)).toBeLessThan(1)
-    expect(await list.evaluate(el => getComputedStyle(el).overflowX)).toBe('auto')
-
-    // The shipped sections overflow the strip, which scrolls sideways; the
-    // section column starts below it and keeps the panel's width.
-    const strip = await list.boundingBox()
-    const options = dialog.locator('[class*="_options"]')
-    const optionsBox = await options.boundingBox()
-    expect(strip).not.toBeNull()
-    expect(optionsBox).not.toBeNull()
-    expect(await list.evaluate(el => el.scrollWidth)).toBeGreaterThan(await list.evaluate(el => el.clientWidth))
-    expect(optionsBox!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height - 1)
-    expect(Math.round(optionsBox!.width)).toBe(390)
+    expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height - 1)
+    expect(Math.abs(second!.x - first!.x)).toBeLessThan(1)
+    expect(await list.evaluate(el => getComputedStyle(el).overflowY)).toBe('auto')
+    expect(await options.isVisible()).toBe(false)
     expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
-    // Tapping a cell swaps the page, and a General row keeps its label and
-    // control on one line rather than stacking.
+    // Tapping a row swaps the list for that section's detail pane; Back returns
+    // to the list with focus on the row the detail came from.
     await cells.nth(1).click()
-    await expect.poll(() => cells.nth(1).getAttribute('aria-current')).toBe('true')
+    await expect.poll(() => dialog.locator('nav [aria-current="true"]').textContent()).toBe('模型')
+    await expect.poll(() => dialog.locator('[data-detail-title]').textContent()).toBe('模型')
     await expect.poll(() => dialog.getByText('会话默认权限', { exact: true }).count()).toBe(0)
+    expect(await cells.first().isVisible()).toBe(false)
+    expect(await options.isVisible()).toBe(true)
+    const optionsBox = await options.boundingBox()
+    expect(optionsBox).not.toBeNull()
+    expect(Math.round(optionsBox!.width)).toBe(390)
+    const back = dialog.getByRole('button', { name: '返回', exact: true })
+    await back.click()
+    await expect.poll(() => cells.first().isVisible()).toBe(true)
+    expect(await options.isVisible()).toBe(false)
+    expect(await cells.nth(1).evaluate(el => el === document.activeElement)).toBe(true)
+
+    // The General detail keeps each label and control on one line; the three
+    // Appearance choices stay on one row at handset width.
     await cells.first().click()
     await expect.poll(() => dialog.getByText('会话默认权限', { exact: true }).count(), { timeout: 5_000 }).toBe(1)
     const permissionRow = dialog.getByText('会话默认权限', { exact: true }).locator('..')
@@ -266,12 +272,13 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(controlBox).not.toBeNull()
     expect(permissionBox).not.toBeNull()
     expect(controlBox!.y).toBeLessThan(permissionBox!.y + permissionBox!.height)
-
-    // Below the 360px container width the three Appearance cubes stack.
     const cubes = dialog.getByRole('button', { name: /浅色|深色|跟随系统/ })
     const cubeBoxes = await cubes.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top))
-    expect(new Set(cubeBoxes.map(top => Math.round(top))).size).toBe(3)
+    expect(new Set(cubeBoxes.map(top => Math.round(top))).size).toBe(1)
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
+    await back.click()
+    await expect.poll(() => cells.first().isVisible()).toBe(true)
     await cells.first().focus()
     for (let index = 1; index < await cells.count(); index += 1) {
       await phone.keyboard.press('Tab')
@@ -283,7 +290,13 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(Math.round(lastBox!.x)).toBeGreaterThanOrEqual(0)
     expect(Math.round(lastBox!.x + lastBox!.width)).toBeLessThanOrEqual(390)
     await last.click()
-    await expect.poll(() => last.getAttribute('aria-current')).toBe('true')
+    await expect.poll(() => dialog.getAttribute('data-pane')).toBe('detail')
+    await expect.poll(() => dialog.locator('nav [aria-current="true"]').textContent()).toBe('已归档')
+    // Escape returns from the detail to the list; a second Escape closes.
+    await phone.keyboard.press('Escape')
+    await expect.poll(() => dialog.getAttribute('data-pane')).toBe('list')
+    expect(await dialog.isVisible()).toBe(true)
+    expect(await last.evaluate(el => el === document.activeElement)).toBe(true)
     await phone.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await openSettings(phone, 'zh')
@@ -293,7 +306,7 @@ describe('web e2e: settings modal and General preferences', () => {
 
     const close = dialog.getByRole('button', { name: '关闭', exact: true })
     const closeBox = await close.boundingBox()
-    expect(closeBox!.width).toBe(28)
+    expect(closeBox!.width).toBe(40)
     expect(closeBox!.x).toBeGreaterThanOrEqual(0)
     expect(closeBox!.y).toBeGreaterThanOrEqual(0)
     expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(390)

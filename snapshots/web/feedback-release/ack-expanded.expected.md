@@ -2,8 +2,8 @@
   - navigation "Session hierarchy": Reply with the single word
   - text: Standard mode
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

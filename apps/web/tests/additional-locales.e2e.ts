@@ -42,6 +42,9 @@ it.each(languages)('selects %s from the browser, localizes metadata and persists
   await dialog.getByText(language, { exact: true }).waitFor()
   await dialog.getByRole('button', { name: label, exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
+  // Single-pane handset settings opens on the section list; enter General so
+  // the narrow content, not the list, is what the overflow check measures.
+  await dialog.getByRole('navigation').getByRole('button').first().click()
   await expect.poll(() => dialog.evaluate((element) => {
     const content = element.lastElementChild!
     return { panel: element.scrollWidth <= element.clientWidth + 1, content: content.scrollWidth <= content.clientWidth + 1 }

@@ -110,7 +110,7 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
   const mobilePeer = new Peer(ctx, {
     principal: { kind: 'mobile-device', deviceId: PairedDeviceId('phone-1') },
   })
-  ctx.provide('webServer', {
+  const webServer: Pick<WebServer, 'register' | 'readResource'> = {
     register(route: WebRoute) {
       routes.set(route.path, route)
       return () => { routes.delete(route.path) }
@@ -119,7 +119,8 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
       if (options.noShell === true || options.unbuiltShell === true) return new Response(null, { status: 404 })
       return new Response(SHELL, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
     },
-  } as WebServer)
+  }
+  ctx.provide('webServer', webServer as WebServer)
   ctx.provide('connection', {
     createPeer: (request: ConstructorParameters<typeof Peer>[1]) => new Peer(ctx, request),
   } as never)

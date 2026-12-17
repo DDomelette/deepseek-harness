@@ -61,4 +61,12 @@ describe('AppFrame.module.css', () => {
   it('leaves the open drawer untransformed so fixed descendants escape its clip', () => {
     expect(rule('.frame[data-sidebar-drawer] .sidebarCol', 'transform:')).toContain('transform: none;')
   })
+
+  it('hands the handset band to the floating opener and pauses transitions during a swipe', () => {
+    expect(rule('.frame[data-sidebar-fab] .leadingSeat')).toBe('display: none;')
+    expect(rule('.frame[data-sidebar-fab][data-sidebar-drawer]')).toBe('--dsh-frame-leading-clearance: 0px;')
+    expect(rule('.frame[data-sidebar-drawer] .sidebarCol:focus')).toBe('outline: none;')
+    expect(rule('.frame[data-sidebar-drawer][data-sidebar-gesture] .sidebarCol')).toBe('transition: none;')
+    expect(rule('.frame[data-sidebar-gesture] .drawerMask')).toBe('transition: none;')
+  })
 })

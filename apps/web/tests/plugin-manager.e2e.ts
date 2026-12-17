@@ -163,6 +163,10 @@ describe('web e2e: plugin manager', () => {
             const headerStyle = getComputedStyle(element)
             const contentWidth = headerRect.width - Number.parseFloat(headerStyle.paddingLeft) - Number.parseFloat(headerStyle.paddingRight)
             const fitsBeside = intrinsicHeadingWidth + actionRect.width + Number.parseFloat(headerStyle.columnGap) <= contentWidth + 1
+            // The built-in Plugin list tab's narrow-page rule gives the heading
+            // the full first row and stacks the tab row and actions below it.
+            const stacked = getComputedStyle(heading).flexBasis === '100%'
+            const tabbed = element.querySelector('[role="tablist"]') !== null
             const subtitle = heading.querySelector('h1 + div > span')!
             const range = document.createRange()
             range.selectNodeContents(subtitle)
@@ -180,7 +184,7 @@ describe('web e2e: plugin manager', () => {
               return tops.length === 0 || Math.max(...tops) - Math.min(...tops) < 1
             })
             return {
-              singleLine, fitsBeside,
+              singleLine, fitsBeside, stacked, tabbed,
               diagnostic: { flexWrap: headerStyle.flexWrap, headingMaxWidth: getComputedStyle(heading).maxWidth,
                 introDisplay: getComputedStyle(heading.querySelector('h1 + div')!).display,
                 intrinsicHeadingWidth, headingWidth: headingRect.width, actionsWidth: actionRect.width,
@@ -198,18 +202,21 @@ describe('web e2e: plugin manager', () => {
             }
           })
           const validLayout = (layout: Awaited<ReturnType<typeof measure>>) =>
-            layout.singleLine && layout.contained && layout.infoFollowsText && layout.focused && layout.clearsFab
-            && layout.placement === (layout.fitsBeside ? 'beside' : 'below')
+            layout.singleLine && layout.contained && layout.infoFollowsText && layout.focused && layout.clearsFab && layout.tabbed
+            && layout.placement === (layout.stacked ? 'below' : layout.fitsBeside ? 'beside' : 'below')
           for (const width of [1680, 768, 520, 440, 390, 430, 1024]) {
             await probe.setViewportSize({ width, height: 1000 })
             await expect.poll(async () => {
               const layout = await measure()
               return validLayout(layout) ? true : layout
             }, { message: `${language} ${width}px plugin header geometry` }).toBe(true)
-            const { placement } = await measure()
+            const { placement, stacked } = await measure()
             const pinned = PINNED_PLACEMENT[width]
             if (pinned !== undefined) expect(placement).toBe(pinned)
-            facts.push(`${language} ${width}px: actions ${pinned === undefined ? 'beside or below (according to intrinsic fit)' : placement} the heading, single-line; contained; information follows subtitle; focus retained`)
+            const placementText = stacked
+              ? 'below the heading under the tab row'
+              : pinned === undefined ? 'beside or below (according to intrinsic fit) the heading' : `${placement} the heading`
+            facts.push(`${language} ${width}px: actions ${placementText}, single-line; contained; information follows subtitle; focus retained`)
           }
           // Force less room than even the icon actions need beside the heading.
           await probe.setViewportSize({ width: 240, height: 1000 })
@@ -272,9 +279,12 @@ describe('web e2e: plugin manager', () => {
       await panel.locator('[data-plugin-package]').first().waitFor()
       await bar.getByRole('tablist').waitFor()
       await add.focus()
+      // The built-in Plugin list tab makes a third tab beside the market bundle's
+      // Discover tab, so the tab row keeps its intrinsic width and the toolbar
+      // wraps below it once the viewport can no longer hold both.
       for (const [width, icons, narrowTabs, wraps] of [
         [1280, false, false, false], [544, true, false, false],
-        [390, true, true, false], [320, true, true, true], [244, true, true, true],
+        [390, true, false, true], [320, true, false, true], [244, true, false, true],
       ] as const) {
         await probe.setViewportSize({ width, height: 480 })
         await body.evaluate((element) => { element.scrollTop = 180 })
@@ -366,12 +376,14 @@ describe('web e2e: plugin manager', () => {
       await page.waitForFunction(() => document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact') === true)
       expect(await barHeight()).toBe(restingHeight)
       expect(await bar.evaluate(element => getComputedStyle(element, '::after').borderBottomWidth)).not.toBe('0px')
-      expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height))).toBe(64)
+      // The tabbed compact head is 66px tall; its toolbar row sits 11px above
+      // the resting one (the heading row's 28px gives way to the 17px tabbed row).
+      expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height))).toBe(66)
       expect(await body.evaluate(element => element.getBoundingClientRect().top)).toBe(resting)
       expect(await Promise.all([refreshButton.boundingBox(), addButton.boundingBox()]))
         .toEqual(restingActions.map((bounds) => {
           if (bounds === null) throw new Error('Plugin toolbar action is not visible')
-          return { ...bounds, y: bounds.y - 12 }
+          return { ...bounds, y: bounds.y - 11 }
         }))
       // Reverse keyboard navigation scrolls each focused control into view below the bar, never under it.
       await panel.locator('[data-plugin-package] [role="switch"]').last().focus()
@@ -444,7 +456,7 @@ describe('web e2e: plugin manager', () => {
         expect(await skeleton.getAttribute('role')).toBe('status')
         expect(await skeleton.getAttribute('aria-label')).toBe('正在读取插件…')
         expect(await panel.getAttribute('aria-busy')).toBe('true')
-        const actions = panel.locator('[data-plugin-bar] > header > div:last-child button')
+        const actions = panel.locator('[data-plugin-bar] > header > [data-plugin-toolbar] button')
         expect(await actions.count()).toBe(3)
         for (const action of await actions.all()) expect(await action.isDisabled()).toBe(true)
         expect(await panel.getByRole('button', { name: '插件说明' }).isEnabled()).toBe(true)

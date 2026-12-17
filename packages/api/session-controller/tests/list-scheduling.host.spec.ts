@@ -310,7 +310,7 @@ describe('Session-list work slices', () => {
       { id: 'archived-cold', phase: 'cold', cwd: false },
       { id: 'omitted-cold', phase: 'cold', cwd: false },
     ])
-    h.ctx.provide('workspaceRegistry', { archivedSessionIds: [SessionId('archived-cold')] } as never)
+    h.ctx.provide('workspaceRegistry', { archivedSessionIds: [brandString<SessionId>('archived-cold')] } as never)
 
     const items = await h.list.list()
 

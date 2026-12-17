@@ -10,11 +10,13 @@ Web Host 以当前操作系统用户的权限运行具有工具能力的 Session
 
 ## 决策
 
-默认浏览器 Token 实现遵循本决策，由 [`dsh-host-authentication-token`](../../../../packages/host/authentication-token/README.zh.md) 提供；独立 CLI/MCP 接纳由 [API connect 决策](2026-10-09-operator-scoped-connect-handshake.zh.md)定义。[Provider 决策](2026-11-07-browser-authentication-providers.zh.md)定义独立认证归属和平级 Token、Desktop、Remote 扩展接入，同时保留本凭据协议；Remote 产品本身尚未实现。
+默认浏览器 Token 实现遵循本决策，由 [`dsh-host-authentication-token`](../../../../packages/host/authentication-token/README.zh.md) 提供；独立 CLI/MCP 接纳由 [API connect 决策](2026-10-09-operator-scoped-connect-handshake.zh.md)定义。[Provider 决策](2026-11-07-browser-authentication-providers.zh.md)定义独立认证归属和平级 Token、Desktop、Remote 扩展接入，同时保留本凭据协议；`dsh-mob` 实现已配对手机提供方，通用邀请产品尚未实现。
 
 `dsh-client-connection` 在分发前认证完整 Host API。每个 API Proxy 方法、Remote 一元调用、通用 Connection channel 和 Remote WebSocket stream 都要求已认证 Peer；endpoint 所有权与方法名称不改变 authority。既有 Host/Origin 校验先执行，继续负责 DNS rebinding 和跨站请求防御，失败时返回 403。Host 可信但没有有效凭据时返回 401。浏览器信任规则仍由[载体级浏览器信任决策](2026-07-28-api-browser-trust-boundary.zh.md)持有。
 
-Token 插件为每个 Host 根生成一个随机启动令牌，并跨插件重载保留。它通过 `webserver/entry-url` 贡献带签名的入口 URL；WebApp 提供普通基地址，并按自身启动配置负责在每个根应用中打印和打开入口一次。插件通过 `webserver/request` 处理根路径交换：`GET /?token=...` 把进程令牌交换为 cookie，再重定向到干净的 `./`。过时令牌同时带有有效默认 cookie 时，也重定向到干净的 `./`。插件向 `connection.authentication` 注册 Cookie 验证器，`frontend-static` 使用准入 Peer 渲染 index。默认 Token 请求缺失或携带无效凭据时得到最小 401 响应；非 index 静态资产保持公开。API Token 处理仍归独立的 `/connect` 握手。
+Token 插件为每个 Host 根生成一个随机启动令牌，并跨插件重载保留。它通过 `webserver/entry-url` 贡献带签名的入口 URL；WebApp 提供普通基地址，并按自身启动配置负责在每个根应用中打印和打开入口一次。插件通过 `webserver/request` 处理根路径交换：`GET /?token=...` 在 Connection 传输谓词准入时把进程令牌交换为 cookie，再重定向到干净的 `./`。过时令牌同时带有有效默认 cookie 时，也重定向到干净的 `./`。插件向 `connection.authentication` 注册 Cookie 验证器，`frontend-static` 使用准入 Peer 渲染 index。默认 Token 请求缺失或携带无效凭据时得到最小 401 响应；非 index 静态资产保持公开。API Token 处理仍归独立的 `/connect` 握手。
+
+启动令牌交换是由 Connection 拥有的传输决策：`HostConnectionHandle.allowsLaunchTokenExchange(request)` 只有在既有 Host/Origin 栅栏、`trustedHosts`、监听器绑定主机与协议以及服务端观察到的 TCP 对端都准入时，才允许交换进程令牌。loopback authority 即使也列在 `trustedHosts` 中，仍要求观察到 loopback TCP 对端；已声明的受信 authority 或监听器绑定 authority 可以准入远端对端。接口探测、MAC 查询或其他网络拓扑推断都不参与。Token 插件以参数形式接收该谓词，并将它传给 `authorizeIndex` 与 `authorizeConnect`；两者在没有该谓词时默认拒绝每次令牌交换。被拒绝的 URL 令牌会落入有效 Cookie 的重定向，且不替换该 Cookie。Cookie 验证、API Peer 查找与设备认证和授权保持独立。
 
 浏览器 cookie 经过签名，绑定到规范化的 authority 和监听协议。名称区分同一主机的不同端口。cookie 仅属于该主机，设置 `Path=/`、`HttpOnly` 和 `SameSite=Strict`。HTTPS 还设置 `Secure`。交换成功后签发的 cookie 有效期为 `cookieMaxAgeDays` 天，默认 30 天。[设备退出登录](../../../../packages/host/authentication-token/README.zh.md#browser-logouts)会撤销关联的浏览器凭据，关闭各标签页中的对应连接。`browserLogout` 默认为 `revoke`，可设为 `none`。
 
@@ -28,13 +30,15 @@ HMAC 密钥是 `ctx.credentials` 中位于 `client-connection/browser-session` �
 
 ## 验证
 
-单元覆盖 Token 插件重载时保留进程令牌、每次激活只加载一次密钥、无需读取凭据提供方的同步校验、cookie 属性、HMAC 与 payload 校验、authority 与有效期校验、记录删除在下一次激活时生效、无效持久记录、用有效 cookie 清理过时令牌 URL，以及让签发时间最新的 16 个之外的其他 authority cookie 过期。Token Loader 测试向真实 listener 发送携带 17 个其他 port cookie 的登录请求，并收到一条过期指令。Host 传输套件固定通用 RPC、Typert Remote HTTP、精确 Fetch 路由和 WebSocket upgrade 路径上一致的 401/403 行为。frontend 真实组合测试经 Loader 启动 credentials、Connection、Token 插件、webserver 与静态服务，证明读取 index 前完成令牌交换，同时静态资产仍公开。打包 worker 测试证明 cookie 编码可移植，并覆盖认证与信任拒绝后的 worker 本地重试。真实 CLI 测试在临时 `DSH_HOME` 上用同一端口两次启动 `dsh web`，证明伪造 `Host: localhost` 仍未认证，以交换所得 cookie 调用 `settings/describe`，观测新的进程令牌，并在重启后复用旧 cookie。
+单元覆盖 Token 插件重载时保留进程令牌、每次激活只加载一次密钥、无需读取凭据提供方的同步校验、cookie 属性、HMAC 与 payload 校验、authority 与有效期校验、记录删除在下一次激活时生效、无效持久记录、用有效 cookie 清理过时令牌 URL，以及让签发时间最新的 16 个之外的其他 authority cookie 过期。Token Loader 测试向真实 listener 发送携带 17 个其他 port cookie 的登录请求，并收到一条过期指令。Host 传输套件固定通用 RPC、Typert Remote HTTP、精确 Fetch 路由和 WebSocket upgrade 路径上一致的 401/403 行为。frontend 真实组合测试经 Loader 启动 credentials、Connection、Token 插件、webserver 与静态服务，证明读取 index 前完成令牌交换，同时静态资产仍公开。打包 worker 测试证明 cookie 编码可移植，并覆盖认证与信任拒绝后的 worker 本地重试。真实 CLI 测试在临时 `DSH_HOME` 上用同一端口两次启动 `dsh web`，证明伪造 `Host: localhost` 仍未认证，以交换所得 cookie 调用 `settings/describe`，观测新的进程令牌，并在重启后复用旧 cookie。本次聚焦的认证／连接测试运行覆盖传输谓词、两个交换入口与被拒绝令牌的 Cookie 回退：9 个文件、109 个测试通过。
 
 ## 曾考虑的替代方案
 
 **从 TCP 对端地址判定特权调用者。** 直接对端地址仍可能只识别本地转发进程，而非浏览器用户；它会在 API 的命令执行能力旁保留第二套 authority 模型，并要求代理策略回答原始调用者是谁。一个应用凭据才是每项操作都能执行的身份。
 
 **保留按方法的特权列表，并把存储凭据限制在已配置目标。** 列表可能漏掉新 endpoint，也不能约束已经控制工具型 Session 的调用者。`discoverModels` 目标规则不构成安全边界，因为同一已认证主体可以更新 settings 并运行命令。统一认证覆盖授予进程控制权的操作。
+
+**从 Host/Origin 栅栏接受的任何 authority 准入启动令牌交换。** 否决：Host/Origin 栅栏防御 DNS rebinding 与跨站请求，不是传输身份。loopback authority 还必须观察到 loopback TCP 对端，只有已声明的受信 authority 或监听器绑定 authority 可以准入远端对端；这让传输准入独立于局域网接口探测或未来云中继将取代的 MAC 数据。
 
 **直接将启动令牌用作 API 的 bearer 凭据。** 若每次调用都直接接受启动令牌，就要额外处理这种凭据的撤销。根路径交换签发浏览器 cookie。`/connect` 将同一进程令牌换成独立的 API 凭据。
 
@@ -47,6 +51,8 @@ HMAC 密钥是 `ctx.credentials` 中位于 `client-connection/browser-session` �
 ## 后果
 
 有效且未撤销的浏览器凭据用于认证对应的 Peer。[远程访问策略](2026-10-12-peer-principal-and-remote-access.zh.md)决定该 Peer 可执行哪些操作。仅通过 Host 检查不会获得权限。
+
+传输谓词不认证调用者；它只决定启动令牌可以在哪些传输上交换。远端客户端即使声明 loopback `Host` header 也不能交换；已声明的 authority 在交换后仍需 owner 凭据。
 
 持久密钥使 cookie 跨重启生效，也让被盗 cookie 最多保有配置的绝对有效期。删除记录并重启进程是全局撤销机制；当前 Token 验证器在每个请求上使用已加载的密钥。如果 HTTP listener 的 authority 经未加密网络可达，cookie 就可能以明文传输。启动 URL 含进程凭据，必须视为敏感输出；运行时诊断不会重复它。
 

@@ -58,6 +58,7 @@ export async function apply(ctx: Context): Promise<void> {
       initialized: true,
       workspaceIds: [workspaceId, emptyId],
       archivedSessionIds: [SessionId('list-archived')],
+      archivedSessionAts: {},
       pinnedSessionIds: [],
     })
   } finally {

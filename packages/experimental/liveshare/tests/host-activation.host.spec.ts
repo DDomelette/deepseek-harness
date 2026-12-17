@@ -17,7 +17,6 @@ import * as ShareHost from '../src/host/share-host.ts'
 /** A connection stub whose route registrations the test can read. */
 function connection(paths: string[]) {
   return {
-    authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
     fetch: {
       register: (route: { readonly path: string; readonly requestBody?: string }) => {
         if (route.requestBody === undefined) throw new Error(`missing request body mode: ${route.path}`)

@@ -44,8 +44,8 @@ interface WorkspaceNavigation {
   startSession(workspaceId?: Parameters<SidebarRootInjected['startSession']>[0]): void
 }
 
-/** Services required by the sidebar plugin. */
-export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts']
+/** Services required by the sidebar plugin; `uiResponsive` owns the header control's `useMediaQuery` prop. */
+export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts', 'uiResponsive']
 
 /** Registers the sidebar shell and its service callbacks.
  * @param ctx - Client root context.

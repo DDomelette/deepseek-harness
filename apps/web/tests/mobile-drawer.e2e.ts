@@ -46,53 +46,76 @@ describe('mobile viewport (390×844, touch)', () => {
 
   it('opens and closes the sidebar as a drawer', async () => {
     const frame = page.locator('[class*="frame"]').first()
-    const scrim = page.locator('[data-drawer-scrim]')
+    const mask = page.locator('[data-sidebar-mask]')
     const center = page.locator('[class*="centerCol"]').first()
-    // Resting state: the floating brand button, no scrim, no sidebar track.
-    await page.getByRole('button', { name: 'Open sidebar' }).waitFor({ state: 'visible' })
-    expect(await scrim.count()).toBe(0)
+    // Resting state: the floating brand button, an inactive mask, no sidebar track.
+    await page.locator('[data-sidebar-opener]').waitFor({ state: 'visible' })
+    expect(await mask.count()).toBe(1)
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none')
     await expect.poll(async () => await frame.evaluate(el => getComputedStyle(el).gridTemplateColumns.startsWith('0px'))).toBe(true)
     const centerWidth = await center.evaluate(el => el.getBoundingClientRect().width)
-    await page.getByRole('button', { name: 'Open sidebar' }).click()
+    // Keep the slow transition observable while its clock is sampled, as the
+    // drawer and mask share the frame's transition duration.
+    await frame.evaluate((el) => { el.style.setProperty('--ds-transition-duration-slow', '100s') })
+    await page.locator('[data-sidebar-opener]').click()
     // Drawer open: the sidebar floats over the center, the center keeps its
-    // full-width track (the rail is gone below this breakpoint), and the scrim
-    // appears.
-    await scrim.waitFor({ state: 'attached' })
-    expect(await scrim.count()).toBe(1)
+    // full-width track (the rail is gone below this breakpoint), and the mask
+    // becomes active.
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('auto')
     // Touch has no hover to raise or clear a tooltip with, so the tap must not
     // leave one stuck over the session titles.
     expect(await page.getByRole('tooltip').count()).toBe(0)
-    await expect.poll(async () => await frame.getAttribute('data-drawer')).toBe('true')
+    await expect.poll(async () => await frame.getAttribute('data-sidebar-collapsed')).toBeNull()
     await expect.poll(async () => {
       const columns = await frame.evaluate(el => getComputedStyle(el).gridTemplateColumns)
       return columns.startsWith('0px')
     }).toBe(true)
     await expect.poll(() => center.evaluate(el => el.getBoundingClientRect().width)).toBe(centerWidth)
-    // Enter slides in on the mount keyframe (0.3s, the track curve; CSS
-    // Modules hashes the keyframe name, so match the semantic suffix).
-    const drawerCol = page.locator('[class*="sidebarCol"][data-drawer]').first()
-    await expect.poll(() => drawerCol.evaluate(el => getComputedStyle(el).animationName)).toContain('drawer-in')
+    // Enter slides in from the column's hidden offset on the slow transition;
+    // the column and mask stay mounted in both presentations.
+    const drawerCol = frame.locator('[class*="sidebarCol"]').first()
+    await expect.poll(() => drawerCol.evaluate(el => el.getAnimations().some(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === 'transform'))).toBe(true)
+    await frame.evaluate((el) => {
+      for (const animation of el.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish()
+      }
+      el.style.removeProperty('--ds-transition-duration-slow')
+    })
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).opacity)).toBe('1')
     // No horizontal overflow with the drawer open.
     const metrics = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       inner: window.innerWidth,
     }))
     expect(metrics.scroll).toBeLessThanOrEqual(metrics.inner)
-    // A scrim tap closes the drawer. The open panel (280px, above the scrim in
-    // z-order) covers the scrim's centre, so tap the exposed strip at the
+    // A mask tap closes the drawer. The open panel (280px, above the mask in
+    // z-order) covers the mask's centre, so tap the exposed strip at the
     // right edge like a user would.
-    await scrim.tap({ position: { x: 370, y: 422 } })
-    // Exit is a delayed unmount: the column slides out under data-closing
-    // (mid-flight transform goes negative) before the scrim detaches.
-    await expect.poll(() => drawerCol.getAttribute('data-closing')).toBe('true')
+    await frame.evaluate((el) => { el.style.setProperty('--ds-transition-duration-slow', '100s') })
+    await mask.tap({ position: { x: 370, y: 422 } })
+    // Closing keeps both mounted: the column slides out on the slow transition
+    // (mid-flight transform goes negative) and the mask fades out; the column
+    // then becomes hidden.
+    await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
+    await expect.poll(() => drawerCol.evaluate(el => el.getAnimations().some(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === 'transform'))).toBe(true)
     await expect.poll(() => drawerCol.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).e)).toBeLessThan(0)
-    await scrim.waitFor({ state: 'detached' })
+    await frame.evaluate((el) => {
+      for (const animation of el.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSTransition) animation.finish()
+      }
+      el.style.removeProperty('--ds-transition-duration-slow')
+    })
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).opacity)).toBe('0')
+    await page.getByRole('dialog', { name: 'Navigation', exact: true }).waitFor({ state: 'hidden' })
     expect(await center.evaluate(el => el.getBoundingClientRect().width)).toBe(centerWidth)
-    // Reopen; Escape closes it.
-    await page.getByRole('button', { name: 'Open sidebar' }).click()
-    await scrim.waitFor({ state: 'attached' })
+    // Reopen; Escape closes it through the same slide-out.
+    await page.locator('[data-sidebar-opener]').click()
+    await page.getByRole('dialog', { name: 'Navigation', exact: true }).waitFor()
     await page.keyboard.press('Escape')
-    await scrim.waitFor({ state: 'detached' })
+    await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
+    await page.getByRole('dialog', { name: 'Navigation', exact: true }).waitFor({ state: 'hidden' })
     expect(tripwire.pageErrors).toEqual([])
   })
 
@@ -108,10 +131,15 @@ describe('mobile viewport (390×844, touch)', () => {
 
   it('keeps the hero composer selectors identifiable and the send action tappable on touch', async () => {
     await connectFreshWorkspace(page, scaffold.workspaceCwd, 'workspace-selectors')
-    if (await page.locator('[data-sidebar-drawer][data-drawer]').count() > 0) {
+    const openDrawer = page.locator('[data-sidebar-drawer]:not([data-sidebar-collapsed])')
+    if (await openDrawer.count() > 0) {
       await page.keyboard.press('Escape')
+      await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
     }
-    await page.locator('[data-drawer-scrim]').waitFor({ state: 'detached' })
+    const mask = page.locator('[data-sidebar-mask]')
+    if (await mask.count() > 0) {
+      await expect.poll(() => mask.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none')
+    }
     // A coarse pointer keeps the permission label (its container query would
     // drop it). The control row measures expanded demand, so at 390px the model
     // seat collapses to its glyph and keeps the name on its accessible name.
@@ -141,16 +169,18 @@ describe('mobile viewport (390×844, touch)', () => {
   })
 
   it('closes the drawer after picking a session row', async () => {
-    await page.getByRole('button', { name: 'Open sidebar' }).click()
-    const scrim = page.locator('[data-drawer-scrim]')
-    await scrim.waitFor({ state: 'attached' })
+    const frame = page.locator('[data-sidebar-drawer]')
+    const mask = page.locator('[data-sidebar-mask]')
+    await page.locator('[data-sidebar-opener]').click()
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('auto')
 
     await page.getByRole('tree', { name: 'Sessions' })
       .getByRole('treeitem', { name: /New Session/ })
       .click()
 
-    await scrim.waitFor({ state: 'detached' })
-    await page.getByRole('button', { name: 'Open sidebar' }).waitFor({ state: 'visible' })
+    await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
+    await expect.poll(() => mask.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none')
+    await page.locator('[data-sidebar-opener]').waitFor({ state: 'visible' })
     expect(tripwire.pageErrors).toEqual([])
   })
 

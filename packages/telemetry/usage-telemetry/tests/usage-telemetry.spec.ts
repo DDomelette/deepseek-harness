@@ -4,7 +4,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore, { canonicalHeader, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore, { canonicalHeader } from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import UsageTelemetry, { USAGE_TELEMETRY_SETTINGS_NAMESPACE } from '../src/index.ts'
 import { liveConfig, omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
 
@@ -62,7 +65,10 @@ afterEach(async () => {
 async function setup(enabled = true, withSessions = false): Promise<Context> {
   const ctx = new Context()
   roots.push(ctx)
-  if (withSessions) await ctx.plugin(SessionStore)
+  if (withSessions) {
+    await ctx.plugin(PersistedSessionDataService)
+    await ctx.plugin(SessionStore)
+  }
   await liveConfig(ctx, UsageTelemetry, { enabled })
   return ctx
 }
@@ -134,7 +140,7 @@ describe('UsageTelemetry service', () => {
     const ctx = await setup(true, true)
     const sessionId = SessionId('stream-cwd')
     const cwd = join(home, 'project')
-    ctx.sessions.create(sessionId, { meta: { cwd } })
+    await createLiveSession(ctx, { id: sessionId, meta: { cwd } })
     vi.spyOn(Date, 'now').mockReturnValue(1710000000001)
 
     await consume(ctx, options(sessionId, 'deepseek-v4-reasoner'), [{ type: 'usage', usage: { inputTokens: 8, outputTokens: 5, cacheReadTokens: 3, cacheWriteTokens: 2 } }, finish])
@@ -221,7 +227,7 @@ describe('UsageTelemetry service', () => {
   it('does not duplicate a stream row after legacy session events', async () => {
     const ctx = await setup(true, true)
     const sessionId = SessionId('no-duplicate')
-    const session = ctx.sessions.create(sessionId)
+    const session = await createLiveSession(ctx, { id: sessionId })
     vi.spyOn(Date, 'now').mockReturnValue(1710000000006)
     await consume(ctx, options(sessionId), [{ type: 'usage', usage: { inputTokens: 1, outputTokens: 2 } }, finish])
     session.append('request/header', {

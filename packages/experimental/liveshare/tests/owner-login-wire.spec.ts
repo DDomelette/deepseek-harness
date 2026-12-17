@@ -62,7 +62,6 @@ async function host(script: RelayScript = {}, relay: string | null = RELAY) {
   const routes = new Map<string, (request: Request) => Promise<Response>>()
   const ctx = Object.assign(new Context(), {
     connection: {
-      authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
       fetch: {
         register: (route: { readonly path: string; readonly fetch: (request: Request) => Promise<Response> }) => {
           routes.set(route.path, route.fetch)

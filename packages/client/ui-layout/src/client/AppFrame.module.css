@@ -302,7 +302,7 @@
   overflow: clip;
 }
 
-:global(html:not([data-platform])) .frame[data-sidebar-drawer] {
+:global(html:not([data-platform])) .frame[data-sidebar-drawer]:not([data-sidebar-fab]) {
   /* 12px seat offset + 28px opener + 8px gap; Desktop keeps room for two controls. */
   --dsh-frame-leading-clearance: 48px;
 }
@@ -341,6 +341,18 @@
   transition: none;
 }
 
+/* Focused as a container, not a control: the drawer takes focus on entry and
+   paints no ring of its own; controls inside it keep theirs. */
+.frame[data-sidebar-drawer] .sidebarCol:focus {
+  outline: none;
+}
+
+/* A swipe owns the column's position: inline tracking must not fight CSS easing. */
+.frame[data-sidebar-drawer][data-sidebar-gesture] .sidebarCol,
+.frame[data-sidebar-gesture] .drawerMask {
+  transition: none;
+}
+
 .drawerMask {
   position: absolute;
   inset: var(--dsh-frame-chrome-top, 0px) 0 0;
@@ -376,6 +388,17 @@
 
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-drawer] .leadingSeat {
   left: 12px;
+}
+
+/* The handset band keeps the sidebar's floating brand button as the only
+   visible collapsed opener: the leading seat's opener is replaced by it, and
+   content packages take their clearance from data-sidebar-fab instead. */
+.frame[data-sidebar-fab] .leadingSeat {
+  display: none;
+}
+
+.frame[data-sidebar-fab][data-sidebar-drawer] {
+  --dsh-frame-leading-clearance: 0px;
 }
 
 @media (prefers-reduced-motion: reduce) {

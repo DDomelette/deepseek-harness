@@ -2,8 +2,8 @@
   - navigation "Session hierarchy": Use web_search once with queries
   - text: Standard mode
   - button "Session panel"
-  - button "More actions"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

@@ -1,5 +1,5 @@
 - button "New session"
-- button "Collapse sidebar" [expanded]
+- button "Collapse sidebar"
 - button "New session": New Session
 - navigation "Global panels":
   - button "Plugins"

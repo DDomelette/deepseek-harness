@@ -10,11 +10,11 @@ The phone-join surface was a single row inside Settings → General: it opened a
 
 ## Decision
 
-The bundle now registers a `settings.section` (id `mobile`, order 12, label 连接手机) instead of the General row. The page holds the existing pairing panel and, above it, an address block that edits `dsh-web-app`'s `web-startup` Config through an operator-gated `/pair/bind` route: `bindMode` is `loopback`, `auto`, or `fixed`, and `bindHost` is the fixed address. The route is the policy's write path: the Remote assembly reserves the settings RPC's own writes for the operator too, and this page keeps its operator-scoped endpoint so the policy can be read and saved before any settings form mounts.
+The bundle now registers a `settings.section` (id `mobile`, order 12, label 连接手机) instead of the General row. The page holds the existing pairing panel and, above it, an address block that edits `dsh-web-app`'s `web-startup` Config through an operator-gated `/pair/bind` route: `bindMode` is `loopback`, `auto`, or `fixed`, and `bindHost` is the fixed address. The route is the policy's write path and checks the admitted Peer's `owner` principal: the phone's RemoteAccess policy denies settings writes ([mobile-device architecture](../architecture/2026-12-16-mobile-device-principal-and-owner-administration.md)), and this page keeps its owner-gated endpoint so the policy can be read and saved before any settings form mounts.
 
 `web-startup` resolves the fallback bind address when the invocation names no `--host`: `loopback` keeps `127.0.0.1`, `fixed` binds the trimmed `bindHost` (a blank address fails the launch rather than silently falling back), and `auto` takes the address of the interface the operating system routes through — probed with a UDP `connect`, which sends no packet — falling back to the saved `bindHost`, then the first non-internal IPv4, then loopback. The resolved value rides `webStartup.bind`, and the webserver row binds `ctx.webStartup.host ?? ctx.webStartup.bind.host`; `--host` keeps precedence for the invocation that names it.
 
-A saved change applies on the next launch, because the listener binds before any page loads. A paired phone therefore sees the address facts and the operator-only reason, never the controls, while the operator keeps them on whichever page they opened — the LAN one included.
+A saved change applies on the next launch, because the listener binds before any page loads. The `/pair/bind` route checks the owner principal, so a paired phone receives the forbidden result and sees the operator-only reason rather than the write controls. The operator keeps the controls on whichever page they opened, including the LAN authority.
 
 ## Alternatives considered
 
@@ -28,8 +28,8 @@ A saved change applies on the next launch, because the listener binds before any
 - Settings → Connect phone is the join surface: the address block states the page's own host, whether a phone can reach the deployment, the saved mode, and the restart requirement; the pairing panel below it is unchanged.
 - `--host` still overrides for one invocation; the saved policy governs the launches that name none, and `loopback` remains the shipped default.
 - Auto mode binds what the default route uses. A machine whose route changes between launches may bind a different address; the page reports the actual result after the restart.
-- The operator edits the policy from whichever page they opened, the LAN address included; `--host` still overrides it for a single launch, and a paired phone can neither read nor change it.`n- A different bound address or port pairs every phone again: the device cookie is named and signed for its authority, so the page warns that the change invalidates existing pairings.
-- The phone's own view of the page holds no address block, because its settings mirror is process-local.
+- The operator edits the policy from whichever page they opened, the LAN address included; `--host` still overrides it for a single launch, and a paired phone can neither read nor change it.
+- A different bound address or port pairs every phone again: the device cookie is named and signed for its authority, so the page warns that the change invalidates existing pairings.
 
 ## Testing
 
@@ -39,4 +39,4 @@ A saved change applies on the next launch, because the listener binds before any
 
 - [Bind one concrete Web address](../architecture/2026-09-19-concrete-web-bind-address.md) — the concrete-address rule and the loopback default this policy falls back to.
 - [Phone access in the web profile](../architecture/2026-09-12-phone-access-in-the-web-profile.md) — the layer's registration and pairing ownership.
-- [LAN Web serving](../architecture/2026-09-11-lan-web-serving.md) — the fence, the warning, and the launch-token exchange around the listener.
+- [Mobile-device architecture](../architecture/2026-12-16-mobile-device-principal-and-owner-administration.md) — owner-only pairing and device administration.

@@ -254,9 +254,14 @@ it('overlays the conversation and closes after navigation without losing its sid
       const opener = page.getByRole('button', { name: 'Open sidebar', exact: true })
       await opener.waitFor()
       const frame = page.locator('[data-sidebar-drawer]')
-      expect(await page.locator('[data-shell-leading]').getByRole('button').count()).toBe(1)
+      // The hidden leading seat stays mounted without its opener; the sidebar's
+      // floating brand button is the one visible opener in the handset band.
+      expect(await page.locator('[data-shell-leading]').count()).toBe(1)
+      expect(await page.locator('[data-shell-leading]').getByRole('button').count()).toBe(0)
+      expect(await page.locator('[data-sidebar-opener]').count()).toBe(1)
+      expect(await page.locator('[data-sidebar-fab-opener]').count()).toBe(1)
       expect(await frame.evaluate(el => getComputedStyle(el).getPropertyValue('--dsh-frame-leading-clearance').trim()))
-        .toBe('48px')
+        .toBe('0px')
       await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
       const sidebar = page.locator('[data-slot="sidebar"]')
       const original = await sidebar.elementHandle()
@@ -298,7 +303,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         label.selectNodeContents(tab)
         return label.getBoundingClientRect().left - tab.closest('header')!.getBoundingClientRect().left
       })
-      expect(await tabInset()).toBeCloseTo(20, 1)
+      expect(await tabInset()).toBeCloseTo(60, 1)
       // Restore CSS-probe markers in the same synchronous task, before rendering.
       const desktopInsets = await chatTab.evaluate((tab) => {
         const root = document.documentElement
@@ -313,7 +318,10 @@ it('overlays the conversation and closes after navigation without losing its sid
           delete root.dataset.platform
         }
       })
-      for (const inset of desktopInsets) expect(inset).toBeCloseTo(28, 1)
+      // The handset band's floating button offset still applies under a Desktop
+      // platform marker; its tab strip keeps the wider header's 8px tab padding,
+      // so the label starts 60 + 8px in.
+      for (const inset of desktopInsets) expect(inset).toBeCloseTo(68, 1)
       await page.setViewportSize({ width: 768, height: 844 })
       await frame.waitFor({ state: 'detached' })
       expect(await tabInset()).toBeCloseTo(28, 1)
@@ -578,7 +586,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         await pointerPage.setViewportSize({ width: 767, height: 844 })
         await pointerPage.getByRole('button', { name: 'Open sidebar', exact: true }).press('Enter')
         await pointerDrawer.waitFor()
-        expect(await pointerDrawer.evaluate(el => el.contains(document.activeElement))).toBe(true)
+        const pointerColumn = pointerPage.locator('[data-sidebar-drawer] > div').filter({ has: pointerDrawer })
+        expect(await pointerColumn.evaluate(el => el === document.activeElement)).toBe(true)
         await pointerPage.getByRole('button', { name: 'Search sessions', exact: true }).click()
         await expect.poll(() => pointerPage.getByPlaceholder('Search session names')
           .evaluate(el => el === document.activeElement)).toBe(true)
@@ -612,8 +621,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         'fold transitions: sidebar controls follow the divider in both directions; reduced motion changes width without animation',
         'drawer mask: opacity transitions from 0 to 1 on open and 1 to 0 on close',
         'reduced motion: drawer and mask settle without transitions',
-        'Web header: only the sidebar opener remains, with 48px leading clearance',
-        'below 768px: plugin and automation pages use 20px insets; Web view tabs align at 20px, while Desktop and wider Web tabs retain 28px',
+        'Web header: the floating sidebar button is the only opener; the hidden leading seat reserves no clearance',
+        'below 768px: plugin and automation pages use 20px insets; Web view tabs clear the floating button at 60px (68px with a Desktop platform marker), while wider Web tabs retain 28px',
         'touch selected Session: More remains visible; update time is hidden; pinned rows offer Unpin before More with Workspace action spacing',
         'touch Workspace: actions appear only while expanded, including after folding the focused row',
         'fine pointer: folded Workspace actions remain available on hover',
@@ -702,8 +711,8 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
         await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
         await page.keyboard.press(toggle)
         await drawer.waitFor()
-        const collapse = drawer.getByRole('button', { name: 'Collapse sidebar', exact: true })
-        await expect.poll(() => collapse.evaluate(el => document.activeElement === el)).toBe(true)
+        const column = page.locator('[data-sidebar-drawer] > div').filter({ has: drawer })
+        await expect.poll(() => column.evaluate(el => el === document.activeElement)).toBe(true)
         await expect.poll(() => drawer.evaluate((el) => {
           const box = el.getBoundingClientRect()
           return el.contains(document.elementFromPoint(box.left + 140, 30))

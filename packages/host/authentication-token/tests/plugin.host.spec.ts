@@ -27,11 +27,13 @@ async function mounted(secure = false, before?: (ctx: Context) => void) {
     return peer
   })
   const authentication = new ConnectionAuthentication(ctx)
+  const allowsLaunchTokenExchange = vi.fn<HostConnectionHandle['allowsLaunchTokenExchange']>(() => true)
   const connection: HostConnectionHandle = {
     authentication,
     browserPeer: { principal: { kind: 'owner' }, interactions: 'answer', ctx, signal: new AbortController().signal,
       id: 'compat-peer', dispose: async () => {} } as PeerScope,
     allowsRemoteAuthorities: false,
+    allowsLaunchTokenExchange,
     rpc: {
       handle() { throw new Error('RPC registration is outside this fixture') },
       intercept() { throw new Error('RPC interception is outside this fixture') },
@@ -60,7 +62,7 @@ async function mounted(secure = false, before?: (ctx: Context) => void) {
   })
   await fiber.await()
   const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, 30)
-  return { ctx, fiber, providers, routes, createPeer, auth }
+  return { ctx, fiber, providers, routes, createPeer, auth, allowsLaunchTokenExchange }
 }
 function response() {
   const state: { status?: number; headers?: Readonly<Record<string, string>> | undefined; body?: string | undefined } = {}
@@ -228,4 +230,47 @@ it('contributes its complete login URL only while the provider is mounted', asyn
   const after: WebEntryUrl[] = []
   ctx.emit('webserver/entry-url', 'https://public.test/ui/', after)
   expect(after).toEqual([])
+})
+
+it('applies Connection transport admission to both launch-token exchanges and keeps an existing browser Cookie usable', async () => {
+  const { ctx, providers, routes, createPeer, auth, allowsLaunchTokenExchange } = await mounted()
+  const next = vi.fn(async () => {})
+  const root = new URL(auth.authenticatedUrl('http://localhost:3080/'))
+  allowsLaunchTokenExchange.mockReturnValueOnce(false)
+  const refused = response()
+  await ctx.waterfall('webserver/request', request(`${root.pathname}${root.search}`), refused.res, next)
+  expect(refused.state.status).toBe(401)
+  expect(refused.state.headers?.['set-cookie']).toBeUndefined()
+  expect(next).not.toHaveBeenCalled()
+  expect(allowsLaunchTokenExchange).toHaveBeenCalledTimes(1)
+  expect(allowsLaunchTokenExchange).toHaveBeenLastCalledWith(expect.objectContaining({ url: `${root.pathname}${root.search}` }))
+
+  const connect = new URL(auth.authenticatedUrl('http://localhost:3080/connect'))
+  allowsLaunchTokenExchange.mockReturnValueOnce(false)
+  const refusedConnect = response()
+  await routes[0]!.handler(request(`${connect.pathname}${connect.search}`), refusedConnect.res)
+  expect(refusedConnect.state.status).toBe(401)
+  expect(refusedConnect.state.headers?.['set-cookie']).toBeUndefined()
+  expect(createPeer).not.toHaveBeenCalled()
+  expect(allowsLaunchTokenExchange).toHaveBeenCalledTimes(2)
+
+  const signedIn = response()
+  await ctx.waterfall('webserver/request', request(`${root.pathname}${root.search}`), signedIn.res, next)
+  const cookie = signedIn.state.headers?.['set-cookie']?.split(';', 1)[0]
+  if (cookie === undefined) throw new Error('allowed token exchange did not set a Cookie')
+  const facts = { headers: { host: 'localhost:3080', cookie } }
+  const peer = providers[0]!.authenticate(facts)
+  expect(peer).toBeDefined()
+  expect(providers[0]!.authenticate({ ...facts, signal: AbortSignal.abort() })).toBeUndefined()
+
+  allowsLaunchTokenExchange.mockReturnValueOnce(false)
+  const clean = response()
+  const existing = request(`${root.pathname}${root.search}`)
+  Object.assign(existing.headers, { cookie })
+  await ctx.waterfall('webserver/request', existing, clean.res, next)
+  expect(clean.state.status).toBe(303)
+  expect(clean.state.headers?.location).toBe('./')
+  expect(clean.state.headers?.['set-cookie']).toBeUndefined()
+  expect(providers[0]!.authenticate(facts)).toBe(peer)
+  expect(allowsLaunchTokenExchange).toHaveBeenCalledTimes(4)
 })

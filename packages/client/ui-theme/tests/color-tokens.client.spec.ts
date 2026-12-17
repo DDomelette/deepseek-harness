@@ -13,6 +13,7 @@ const EXEMPT_FILES: Record<string, string> = {
   'packages/client/ui-primitives/src/client/ansi.ts': 'ANSI SGR palette mapping',
   'packages/client/web/src/boot-page.module.css': 'boot page paints before ui-theme loads',
   'packages/client/web/src/base.css': 'shell fallbacks before ui-theme loads',
+  'packages/bundle/mob/src/client/PairingPanel.module.css': 'QR code box needs a fixed light quiet zone in every theme',
 }
 
 /** Alpha masks and box-shadow ink are geometry, not themed surface or label colors. */

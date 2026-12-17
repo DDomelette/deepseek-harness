@@ -841,7 +841,7 @@ describe.skipIf(MODE === 'record')('web e2e: bonus notice', () => {
     await refreshPage.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
     await expect.poll(() => refreshCards.first().isVisible()).toBe(false)
     expect(await refreshCards.count()).toBe(3)
-    await refreshPage.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).click()
+    await refreshPage.locator('[data-sidebar-opener]').click()
     const drawer = refreshPage.locator('[data-sidebar-drawer]:not([data-sidebar-collapsed])')
     await drawer.waitFor()
     expect(await refreshCards.first().evaluate(element => element.closest('[role="dialog"]')?.getAttribute('aria-label'))).toBe('Navigation')

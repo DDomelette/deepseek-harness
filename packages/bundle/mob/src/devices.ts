@@ -6,7 +6,7 @@
  * binned device can be purged for good. Every write goes through
  * {@link CredentialProvider.modifyRecord} so concurrent writers cannot drop
  * each other's devices.
- * @module @deepseek-ai/dsh-client-connection/src/devices
+ * @module @deepseek-ai/dsh-mob/src/devices
  */
 
 import { randomBytes } from 'node:crypto'

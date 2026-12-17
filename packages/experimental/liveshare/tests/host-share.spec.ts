@@ -23,7 +23,6 @@ describe('liveshare owner host routes', () => {
     })
     const host = Object.assign(new Context(), {
       connection: {
-        authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
         fetch: { register },
       },
       webServer: { port: 3092 },
@@ -46,7 +45,6 @@ describe('liveshare owner host routes', () => {
     const paths: string[] = []
     const host = Object.assign(new Context(), {
       connection: {
-        authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
         fetch: { register: (route: { readonly path: string }) => { paths.push(route.path); return Promise.resolve(async () => {}) } },
       },
       webServer: { port: 3092 },
@@ -63,7 +61,6 @@ describe('liveshare owner host routes', () => {
     const { config, dir } = isolatedState()
     const host = Object.assign(new Context(), {
       connection: {
-        authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
         fetch: { register: () => Promise.resolve(async () => {}) },
       },
       webServer: { port: 3092 },

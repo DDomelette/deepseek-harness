@@ -82,6 +82,22 @@ it('keeps upstream owner QR and anonymous browser pairing off while the launch t
   expect(patchEntry(patch, 'authentication-token')).not.toContain('disabled: true')
 })
 
+it('mounts the retained notes, MCP and Skills surfaces while keeping retired plugin inventory out', () => {
+  const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+    dependencies: Record<string, string>
+  }
+  expect(patchEntry(patch, 'notes')).toContain('@deepseek-ai/dsh-notes')
+  expect(patchEntry(patch, 'ui-settings-mcp')).toContain('@deepseek-ai/dsh-client-ui-settings-mcp')
+  expect(patchEntry(patch, 'ui-settings-skills')).toContain('@deepseek-ai/dsh-client-ui-settings-skills')
+  expect(patch).not.toContain('id: ui-settings-plugin-inventory')
+  expect(manifest.dependencies).toMatchObject({
+    '@deepseek-ai/dsh-notes': 'workspace:*',
+    '@deepseek-ai/dsh-client-ui-settings-mcp': 'workspace:*',
+    '@deepseek-ai/dsh-client-ui-settings-skills': 'workspace:*',
+  })
+})
+
 describe('web-app runtime glue', () => {
   it.each([
     { mode: 'omitted', enabled: true },

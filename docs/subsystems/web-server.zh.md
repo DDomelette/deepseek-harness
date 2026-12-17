@@ -31,8 +31,9 @@ interface WebRoute {
  * Answers one GET or HEAD request with a Fetch response and its admitted Peer.
  * Anonymous HTTP admission may omit the Peer; an in-process
  * {@link WebServer.readResource} read passes the Peer its caller admitted.
+ * An HTTP resource also receives the listener socket's remote address, when present.
  */
-type WebResource = (request: Request, peer?: PeerScope) => Promise<Response>
+type WebResource = (request: Request, peer?: PeerScope, remoteAddress?: string) => Promise<Response>
 ```
 
 ```ts type-equiv
@@ -136,6 +137,19 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 Host `ctx.connection` members consumed by transport-independent adapters.
 
 ```ts cordis-catalog
+/**
+ * Whether this request's transport may exchange the process launch token.
+ * The launch token is the operator's own credential, so its exchange requires
+ * the Host/Origin fence to pass and either a loopback authority with an
+ * observed loopback TCP peer or an authority this deployment declared: a
+ * `trustedHosts` entry or the listener's bind authority. Cookie verification
+ * and device authorization remain with their credential providers; this
+ * decision admits the transport exchange only.
+ * @param request - request headers and server-observed TCP peer.
+ * @returns true only when the launch-token exchange is admitted on this transport.
+ */
+allowsLaunchTokenExchange(request: ConnectionTrustRequest): boolean
+
 /**
  * Compose exact Fetch routes and the shared-channel RPC interceptor.
  * @param channel - shared channel mounted by Connection.

@@ -1,6 +1,7 @@
 # Agent Note: Remote administration stays with the operator
 
 Status: implemented
+Archived: 2026-12-16
 
 English | [中文](2026-11-09-operator-only-remote-administration.zh.md)
 

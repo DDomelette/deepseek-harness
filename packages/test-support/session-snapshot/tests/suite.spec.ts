@@ -501,9 +501,9 @@ describe('shared snapshot content', () => {
         { path: 'web/b/system-prompt.expected.md', content: 'group-a\n' },
         { path: 'session/c/system-prompt.expected.md', content: 'group-b\n' },
         { path: 'session/a/system-prompt.expected.md', content: 'group-a\n' },
-      ], 'header.systemPromptSource')
+      ])
     }).toThrow(
-      'session-snapshot: identical system-prompt.expected.md snapshots appear at multiple paths (reuse one source via header.systemPromptSource):\n'
+      'session-snapshot: identical system-prompt.expected.md snapshots appear at multiple paths (reuse one source):\n'
       + '  session/a/system-prompt.expected.md, web/b/system-prompt.expected.md\n'
       + '  session/c/system-prompt.expected.md, web/d/system-prompt.expected.md',
     )

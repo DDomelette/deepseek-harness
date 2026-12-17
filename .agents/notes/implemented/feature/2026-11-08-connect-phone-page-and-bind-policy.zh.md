@@ -10,11 +10,11 @@ Status: implemented
 
 ## 决策
 
-本组合包改为注册一个 `settings.section`（id 为 `mobile`，order 12，标签「连接手机」），不再使用通用设置行。页面保留既有配对面板，并在其上方加入「访问地址」区块，通过经操作者认证的 `/pair/bind` 路由编辑 `dsh-web-app` 的 `web-startup` 配置：`bindMode` 取 `loopback`、`auto` 或 `fixed`，`bindHost` 为固定地址。该路由就是这条策略的写入路径：Remote 装配同样把设置 RPC 的写入保留给操作者，而本页保留自己的、仅操作者可达的端点，因此在任何设置表单挂载之前就能读取并保存这条策略。
+本组合包改为注册一个 `settings.section`（id 为 `mobile`，order 12，标签「连接手机」），不再使用通用设置行。页面保留既有配对面板，并在其上方加入「访问地址」区块，通过经操作者认证的 `/pair/bind` 路由编辑 `dsh-web-app` 的 `web-startup` 配置：`bindMode` 取 `loopback`、`auto` 或 `fixed`，`bindHost` 为固定地址。该路由就是这条策略的写入路径，并检查准入 Peer 的 `owner` principal：手机的 RemoteAccess 策略拒绝设置写入（[移动设备架构](../architecture/2026-12-16-mobile-device-principal-and-owner-administration.zh.md)），而本页保留自己的、仅 owner 可达的端点，因此在任何设置表单挂载之前就能读取并保存这条策略。
 
 当调用未指定 `--host` 时，由 `web-startup` 解析回退绑定地址：`loopback` 保持 `127.0.0.1`，`fixed` 绑定去掉首尾空白的 `bindHost`（地址为空会让启动失败，而不是静默回落），`auto` 取操作系统路由所用网卡的地址——用 UDP `connect` 探测，不发送任何数据包——探测不到时回落到保存的 `bindHost`，再回落到第一个非内部 IPv4，最后回落到回环。解析结果随 `webStartup.bind` 发布，webserver 行绑定 `ctx.webStartup.host ?? ctx.webStartup.bind.host`；对指定了 `--host` 的那次调用，旗标仍然优先。
 
-保存的改动在下次启动生效，因为监听器在任何页面加载之前就已绑定。设置写入仍仅限回环页面（`ui-settings` 让非回环页面的表单保持进程内），因此已配对手机只看到地址信息与「仅操作者可用」的说明、看不到控件；操作者在任何自己打开的页面（包括局域网地址）上都能改。
+保存的改动在下次启动生效，因为监听器在任何页面加载之前就已绑定。`/pair/bind` 路由检查 owner principal，因此已配对手机收到禁止结果，看到「仅操作者可用」的说明而不是写入控件；操作者在任何自己打开的页面（包括局域网地址）上都能改。
 
 ## 备选方案
 
@@ -28,8 +28,8 @@ Status: implemented
 - 设置 → 连接手机 是唯一的加入入口：地址区块说明本页自身的地址、手机能否访问、保存的模式，以及需要重启；其下的配对面板不变。
 - `--host` 仍可在单次调用中覆盖；保存的策略管辖未指定地址的启动，`loopback` 仍是随附默认值。
 - 自动模式绑定默认路由使用的地址。若机器的路由在两次启动之间变化，可能绑定不同地址；页面在重启后报告实际结果。
-- 操作者从自己打开的任何页面（包括局域网地址）编辑该策略；`--host` 仍可覆盖单次启动，已配对手机既不能读也不能改。`n- 换一个绑定地址或端口会让每台手机重新配对：设备 cookie 的名称与签名都绑定它的 authority，页面会提示这一变化会让既有配对失效。
-- 手机看到的页面没有地址区块，因为它的设置镜像是进程内的。
+- 操作者从自己打开的任何页面（包括局域网地址）编辑该策略；`--host` 仍可覆盖单次启动，已配对手机既不能读也不能改。
+- 换一个绑定地址或端口会让每台手机重新配对：设备 cookie 的名称与签名都绑定它的 authority，页面会提示这一变化会让既有配对失效。
 
 ## 测试
 
@@ -39,4 +39,4 @@ Status: implemented
 
 - [只绑定一个具体 Web 地址](../architecture/2026-09-19-concrete-web-bind-address.zh.md)——本策略回落的「具体地址」规则与回环默认值。
 - [手机接入归入 web profile](../architecture/2026-09-12-phone-access-in-the-web-profile.zh.md)——该层的注册与配对归属。
-- [LAN Web 服务](../architecture/2026-09-11-lan-web-serving.zh.md)——监听器周围的栅栏、警告与启动令牌交换。
+- [移动设备架构](../architecture/2026-12-16-mobile-device-principal-and-owner-administration.zh.md)——仅 owner 可用的配对与设备管理。

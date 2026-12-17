@@ -11,9 +11,8 @@
  * the overlay slide. Desktop devices collapse the seat while the panel is shown.
  * It shares the panel's per-session store because both seats are session-scoped.
  *
- * The glyph is the panel-right outline: the divider sits at the right rail, so
- * the affordance reads as the right panel itself (and no longer twins with
- * the dock's add-tab control, whose outline plus rides in the same corner).
+ * The glyph is the left sidebar's collapse icon mirrored: the same affordance,
+ * on the other edge.
  */
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'

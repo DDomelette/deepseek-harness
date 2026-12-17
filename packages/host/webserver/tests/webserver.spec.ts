@@ -851,6 +851,91 @@ describe('real Loader composition', () => {
     await expect(request(port, '/probe')).rejects.toThrow()
   })
 
+  it('releases route, upgrade, and fallback registrations only by identity', { timeout: 60_000 }, async () => {
+    const loaded = await loadComposition()
+    const server = loaded.webServer
+    const port = boundPort(server.port)
+
+    // A stale route disposer leaves a later owner at the same path in place,
+    // and a repeated live-owner disposer cannot withdraw the next owner either.
+    const disposeFirstRoute = server.register({
+      auth: 'anonymous',
+      kind: 'exact',
+      path: '/identity-route',
+      handler: (_req, res) => { res.writeHead(200); res.end('FIRST') },
+    })
+    disposeFirstRoute()
+    const disposeSecondRoute = server.register({
+      auth: 'anonymous',
+      kind: 'exact',
+      path: '/identity-route',
+      handler: (_req, res) => { res.writeHead(200); res.end('SECOND') },
+    })
+    disposeFirstRoute()
+    expect(await request(port, '/identity-route')).toMatchObject({ status: 200, body: 'SECOND' })
+    disposeSecondRoute()
+    server.register({
+      auth: 'anonymous',
+      kind: 'exact',
+      path: '/identity-route',
+      handler: (_req, res) => { res.writeHead(200); res.end('THIRD') },
+    })
+    disposeSecondRoute()
+    expect(await request(port, '/identity-route')).toMatchObject({ status: 200, body: 'THIRD' })
+
+    // The upgrade table applies the same identity rule.
+    let upgradeOwner: string | undefined
+    const disposeFirstUpgrade = server.registerUpgrade({
+      auth: 'anonymous',
+      path: '/identity-upgrade',
+      handler: (_req, socket) => {
+        upgradeOwner = 'FIRST'
+        socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: dsh-test\r\n\r\n')
+      },
+    })
+    disposeFirstUpgrade()
+    const disposeSecondUpgrade = server.registerUpgrade({
+      auth: 'anonymous',
+      path: '/identity-upgrade',
+      handler: (_req, socket) => {
+        upgradeOwner = 'SECOND'
+        socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: dsh-test\r\n\r\n')
+      },
+    })
+    disposeFirstUpgrade()
+    expect(() => server.registerUpgrade({ auth: 'anonymous', path: '/identity-upgrade', handler: () => {} }))
+      .toThrow(/duplicate upgrade route/)
+    const upgraded = await upgrade(port, '/identity-upgrade')
+    expect(upgradeOwner).toBe('SECOND')
+    upgraded.destroy()
+    disposeSecondUpgrade()
+    expect(() => server.registerUpgrade({ auth: 'anonymous', path: '/identity-upgrade', handler: () => {} })).not.toThrow()
+
+    // A stale fallback disposer leaves a replacement seat claimed across both
+    // responder forms; releasing that replacement restores the unclaimed 404.
+    const disposeFirstFallback = server.registerFallback({
+      auth: 'anonymous',
+      handler: (_req, res) => { res.writeHead(200); res.end('FIRST_FALLBACK') },
+    })
+    disposeFirstFallback()
+    const disposeSecondFallback = server.registerFallback({
+      auth: 'anonymous',
+      resource: () => Promise.resolve(new Response('SECOND_FALLBACK')),
+    })
+    disposeFirstFallback()
+    expect(await request(port, '/identity-fallback')).toMatchObject({ status: 200, body: 'SECOND_FALLBACK' })
+    disposeFirstFallback()
+    expect(await request(port, '/identity-fallback')).toMatchObject({ status: 200, body: 'SECOND_FALLBACK' })
+    disposeSecondFallback()
+    expect((await request(port, '/identity-fallback')).status).toBe(404)
+    server.registerFallback({
+      auth: 'anonymous',
+      handler: (_req, res) => { res.writeHead(200); res.end('THIRD_FALLBACK') },
+    })
+    disposeSecondFallback()
+    expect(await request(port, '/identity-fallback')).toMatchObject({ status: 200, body: 'THIRD_FALLBACK' })
+  })
+
   it('answers resource routes over HTTP with the Fetch response, streamed and cancelled with the client', { timeout: 60_000 }, async () => {
     const loaded = await loadComposition()
     const server = loaded.webServer

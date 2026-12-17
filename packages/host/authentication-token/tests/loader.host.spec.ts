@@ -21,7 +21,7 @@ import * as Token from '../src/index.ts'
 import { BrowserAuth } from '../src/browser-auth.ts'
 
 /** Loader-composed credentials, WebServer, Connection, and Token on an OS-assigned port. */
-async function composed(): Promise<{ ctx: Context; origin: string; auth: BrowserAuth }> {
+async function composed(options: { trustedHosts?: readonly string[] } = {}): Promise<{ ctx: Context; origin: string; auth: BrowserAuth }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-token-plugin-'))
   const ctx = new Context()
   onTestFinished(async () => {
@@ -35,7 +35,7 @@ async function composed(): Promise<{ ctx: Context; origin: string; auth: Browser
   await writeFile(path, [
     { name: 'cordis:credentials', config: { path: join(root, '.credentials.yaml'), watch: false } },
     { name: 'cordis:webserver', config: { host: '127.0.0.1', port: 0 } },
-    { name: 'cordis:connection' },
+    { name: 'cordis:connection', ...options.trustedHosts === undefined ? {} : { config: { trustedHosts: options.trustedHosts } } },
     { id: 'token', name: 'cordis:token' },
   ].map(row => `- ${JSON.stringify(row)}`).join('\n') + '\n')
   ctx.baseUrl = pathToFileURL(root).href + '/'
@@ -463,4 +463,39 @@ it('answers a sign-in that carries 17 other ports\' Cookies by expiring the earl
   ])
   const headers = { host: new URL(origin).host, cookie: minted?.split(';', 1)[0] }
   if ('rejection' in ctx.connection.authentication.authenticate({ headers })) throw new Error('minted Cookie was rejected')
+})
+
+it('redeems the launch token only from loopback or a declared authority at both entry points', async () => {
+  const { ctx, origin, auth } = await composed({ trustedHosts: ['harness.internal'] })
+  const call = (url: URL, host: string, cookie?: string) => new Promise<{
+    status: number | undefined
+    cookies: string[] | undefined
+  }>((resolve, reject) => {
+    const request = httpRequest(url, {
+      headers: { host, ...cookie === undefined ? {} : { cookie } },
+    }, (response) => {
+      response.resume()
+      response.once('end', () => {
+        resolve({ status: response.statusCode, cookies: response.headers['set-cookie'] })
+      })
+    })
+    request.once('error', reject)
+    request.end()
+  })
+  const root = new URL(auth.authenticatedUrl(origin))
+  const connect = new URL(auth.authenticatedUrl(new URL('/connect', origin).href))
+
+  expect(await call(root, 'undeclared.example')).toEqual({ status: 401, cookies: undefined })
+  expect(await call(connect, 'undeclared.example')).toEqual({ status: 403, cookies: undefined })
+
+  const exchanged = await call(root, 'harness.internal')
+  expect(exchanged.status).toBe(303)
+  const cookie = exchanged.cookies?.[0]?.split(';', 1)[0]
+  if (cookie === undefined) throw new Error('declared authority exchange omitted Cookie')
+  const admitted = ctx.connection.authentication.authenticate({ headers: { host: 'harness.internal', cookie } })
+  expect(admitted).toHaveProperty('peer')
+
+  const connected = await call(connect, 'harness.internal')
+  expect(connected.status).toBe(302)
+  expect(connected.cookies?.[0]).toContain('Max-Age=')
 })

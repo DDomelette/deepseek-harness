@@ -12,14 +12,14 @@
   en: a15c7c13f167e5ac
   zh: a15c7c13f167e5ac
 /agent-note-peer-based-authentication-providers/decision/independent-authentication-and-equal-providers:
-  en: 3007a39febdfea77
-  zh: df11fecbde6162b9
+  en: 5a4b5437d23b3e5e
+  zh: d2580f44a8f74927
 /agent-note-peer-based-authentication-providers/decision/identity-authorization-and-lifetime-remain-separate:
   en: ec74d7af014cd9e5
   zh: 04495d74691073a8
 /agent-note-peer-based-authentication-providers/decision/effects-on-http-events-and-startup:
-  en: 6b2742912d440682
-  zh: ec3c7fd3993f1367
+  en: b753a03b36a5d745
+  zh: 37f80bd4f7a565b6
 /agent-note-peer-based-authentication-providers/decision/preserved-protocols-and-explicit-limits:
   en: d5fb7d9f70ccb9a8
   zh: 5e78c868370deffd
@@ -30,5 +30,5 @@
   en: aa5de8e27414700b
   zh: 35604d226908afc2
 /agent-note-peer-based-authentication-providers/consequences:
-  en: 61065aecfda88a3c
-  zh: 518f3f76ef167a31
+  en: 6e1d216695b0a20a
+  zh: 8f27b19cdfdf2b57

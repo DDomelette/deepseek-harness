@@ -1,6 +1,7 @@
 # Agent Note：Remote 管理权留在操作者手里
 
 Status: implemented
+Archived: 2026-12-16
 
 [English](2026-11-09-operator-only-remote-administration.md) | 中文
 

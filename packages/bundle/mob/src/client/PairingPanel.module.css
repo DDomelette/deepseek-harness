@@ -36,6 +36,8 @@
   border-radius: 12px;
 }
 
+/* A QR code needs a fixed light quiet zone in every theme, so this one surface
+   is intentionally not a theme token. */
 .qrBox {
   padding: 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);

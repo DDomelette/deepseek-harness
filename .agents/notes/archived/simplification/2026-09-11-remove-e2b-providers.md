@@ -1,6 +1,7 @@
 # Agent Note: Remove the E2B execution providers
 
 Status: implemented
+Archived: 2026-12-16
 
 English | [中文](2026-09-11-remove-e2b-providers.zh.md)
 

@@ -24,7 +24,7 @@ An AuthenticationProvider synchronously returns an existing live Peer or `undefi
 |---|---|---|
 | Web and API Token | The Token plugin verifies its process-token exchanges and signed Cookies | With Device Hub mounted, each browser login has its own active Peer. `/connect` v2 Cookies identify an existing independent API Peer |
 | Desktop | The Desktop Provider verifies the private credential delivered over parent–Host IPC | One Peer belongs to the Provider for that owned Host process |
-| Remote | The same Provider interface accepts a product's invitation or pairing verifier | The product determines its own principal, credentials, and Peer lifetime; the Remote product itself is not implemented |
+| Paired phone | `dsh-mob` registers its device-cookie verifier through the same Provider interface | The product determines its own principal, credentials, and Peer lifetime; a general Remote invitation or pairing product is not implemented |
 
 The [Connection package](../../../../packages/client/connection/README.md#browser-authentication-and-request-trust) documents how authentication providers participate in request admission. Registering a provider does not grant access to a resource.
 
@@ -40,7 +40,7 @@ WebServer route registrations declare `anonymous`, `required`, or `deny`; omissi
 
 All five `webserver/*` events carry the corresponding WebServer as their Cordis dispatch subject. Ordinary listeners follow `webServer` service isolation; explicit `global: true` listeners opt out. This applies to request admission, upgrade middleware, the existing page-injection event, and entry-URL collection. Service isolation is a composition mechanism, not a sandbox for same-process plugins.
 
-The Token plugin owns root Token exchange and `/connect` issuance. Its upgrade middleware claims its API Peers only at `/api/remote.mux`, preserving one Socket per API Peer, duplicate409, and synchronous credential revocation before asynchronous cleanup. Inspector and other upgrade routes do not claim that lifecycle. WebApp owns readiness, `printUrl` and `openBrowser` (both default true), SSH suppression, and publication: it collects complete entries, prints them in order, and opens only the first eligible one. No entries means no output or opening.
+The Token plugin owns root Token exchange and `/connect` issuance. Both pass Connection's `allowsLaunchTokenExchange` predicate; Cookie verification, API Peer lookup, and device authentication and authorization remain independent. Its upgrade middleware claims its API Peers only at `/api/remote.mux`, preserving one Socket per API Peer, duplicate409, and synchronous credential revocation before asynchronous cleanup. Inspector and other upgrade routes do not claim that lifecycle. WebApp owns readiness, `printUrl` and `openBrowser` (both default true), SSH suppression, and publication: it collects complete entries, prints them in order, and opens only the first eligible one. No entries means no output or opening.
 
 ### Preserved protocols and explicit limits
 
@@ -78,7 +78,7 @@ The [Connection tests](../../../../packages/client/connection/tests/authenticati
 
 ## Consequences
 
-Adding a credential implementation does not change Gateway dispatch or the existing Peer protocol. Provider initialization, credential storage, login interaction, and session lifetime remain product responsibilities. Default Token and Desktop use the same interface that a Remote product can adopt, without claiming that invitation or approval UI already exists.
+Adding a credential implementation does not change Gateway dispatch or the existing Peer protocol. Provider initialization, credential storage, login interaction, and session lifetime remain product responsibilities. Default Token, Desktop, and `dsh-mob`'s paired-phone provider use the same interface; a general invitation or approval product remains outside this expansion.
 
 Central route admission changes the default for previously unclassified routes to `required`; public endpoints need explicit policy. Instance-scoped events prevent an isolated WebServer from inheriting another server's ordinary listeners, but a deliberately global listener remains application-wide. A credential-bearing entry URL is sensitive output even though no raw Token getter is exposed.
 

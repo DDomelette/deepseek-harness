@@ -65,12 +65,12 @@ async function geometry(page: Page) {
   })
 }
 
-it('preserves both header layouts and follows the scroll position without changing the scroll range', async () => {
+it('preserves the tabbed header in both plugin compositions and follows the scroll position without changing the scroll range', async () => {
   const browser = await chromium.launch()
   const facts: string[] = []
   try {
-    for (const hasTabs of [false, true]) {
-      const scaffold = await launchWebScaffold(hasTabs ? {
+    for (const hasMarket of [false, true]) {
+      const scaffold = await launchWebScaffold(hasMarket ? {
         profile: { packages: [], bundles: ['@deepseek-ai/dsh-experimental-plugin-market-bundle'] },
       } : {})
       try {
@@ -82,9 +82,10 @@ it('preserves both header layouts and follows the scroll position without changi
           await page.locator('[data-plugin-package]').first().waitFor()
           await page.locator('[data-plugin-bar][data-natural]').waitFor()
           await page.evaluate(() => document.fonts.ready)
-          // Without tabs, whether the actions fit beside the title at 470px depends on the platform font,
-          // so that width is pinned only with tabs. At 320px the tabs and actions wrap onto separate rows.
-          for (const width of hasTabs ? [1280, 600, 470, 390, 320] : [1280, 600, 390]) {
+          // Both compositions carry the built-in Plugin list tab; the market
+          // bundle adds its Discover tab, which changes where the narrow bar
+          // wraps that tab row and its actions.
+          for (const width of [1280, 600, 470, 390, 320]) {
             await page.setViewportSize({ width, height: 480 })
             await scrollTo(page, 0)
             const resting = await reference(page, false)
@@ -93,9 +94,12 @@ it('preserves both header layouts and follows the scroll position without changi
             expect(initial.title).toEqual(resting.title)
             expect(initial.toolbar).toEqual(resting.toolbar)
             expect(initial.tabs).toEqual(resting.tabs)
-            if (hasTabs && width <= 600) {
+            if (width <= 600) {
               const tabs = initial.tabs!
-              if (width === 320) {
+              // The built-in Plugin list tab wraps the toolbar at 390px with
+              // only that tab, and at 470px once the market Discover tab joins.
+              const wrapped = width === 320 || width === 390 || (width === 470 && hasMarket)
+              if (wrapped) {
                 expect(initial.toolbar.y).toBeGreaterThanOrEqual(tabs.y + tabs.height)
               } else {
                 expect(initial.toolbar.x).toBeGreaterThanOrEqual(tabs.x + tabs.width)
@@ -114,7 +118,7 @@ it('preserves both header layouts and follows the scroll position without changi
               const current = await geometry(page)
               expect(current.range).toBe(initial.range)
               expect(current.barHeight).toBe(resting.height)
-              if (hasTabs && width <= 600) {
+              if (width <= 600) {
                 expect(current.toolbar.y - current.tabs!.y).toBeCloseTo(initial.toolbar.y - initial.tabs!.y, 5)
                 expect(current.toolbar.x).toBe(initial.toolbar.x)
                 expect(current.tabs!.x).toBe(initial.tabs!.x)
@@ -127,7 +131,7 @@ it('preserves both header layouts and follows the scroll position without changi
               }
               if (offset === 8) {
                 expect(current.paintHeight).toBeGreaterThan(compact.height)
-                if (hasTabs) expect(current.tabs!.y).toBeCloseTo(resting.tabs!.y - 8, 5)
+                expect(current.tabs!.y).toBeCloseTo(resting.tabs!.y - 8, 5)
               }
               samples.push(current)
             }
@@ -135,7 +139,6 @@ it('preserves both header layouts and follows the scroll position without changi
             expect(terminal.toolbar).toEqual(compact.toolbar)
             expect(terminal.tabs).toEqual(compact.tabs)
             expect(terminal.paintHeight).toBe(compact.height)
-            if (!hasTabs) expect(terminal.title).toEqual(compact.title)
             expect(await refresh.evaluate(element => element.isConnected)).toBe(true)
             await refresh.focus()
             expect(await refresh.evaluate(element => element === document.activeElement)).toBe(true)
@@ -146,7 +149,7 @@ it('preserves both header layouts and follows the scroll position without changi
               expect(await geometry(page)).toEqual(sample)
             }
             expect(await page.locator('[data-measuring]').count()).toBe(0)
-            facts.push(`- ${hasTabs ? 'Tabs' : 'Title'} / ${width}px: resting title ${resting.title.y}, actions ${resting.toolbar.y}, tabs ${resting.tabs?.y ?? 'none'}; pinned actions ${compact.toolbar.y}, tabs ${compact.tabs?.y ?? 'none'}, bar ${compact.height}; stable range, reversible coordinates, same controls.`)
+            facts.push(`- ${hasMarket ? 'Market tabs' : 'Built-in tabs'} / ${width}px: resting title ${resting.title.y}, actions ${resting.toolbar.y}, tabs ${resting.tabs?.y ?? 'none'}; pinned actions ${compact.toolbar.y}, tabs ${compact.tabs?.y ?? 'none'}, bar ${compact.height}; stable range, reversible coordinates, same controls.`)
           }
           expect(consoleWatch.pageErrors).toEqual([])
           expect(consoleWatch.warnings).toEqual([])

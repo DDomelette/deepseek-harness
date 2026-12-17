@@ -72,6 +72,11 @@
     - id: session-log-download
       name: '@deepseek-ai/dsh-session-log-export'
 
+    # Notes panel: collect text and screenshots as materials and answer each
+    # material in its own conversation.
+    - id: notes
+      name: '@deepseek-ai/dsh-notes'
+
     # Session-menu application choices over Host resolution on macOS, Windows,
     # and Linux. An empty catalog hides the action. The Host routes and browser
     # controls also serve the file-tree directory opener.
@@ -424,6 +429,15 @@
     # Session rows. This fork keeps its own Settings section for them.
     - id: ui-settings-archived
       name: '@deepseek-ai/dsh-client-ui-settings-archived'
+
+    # MCP server roster: mount status, settings rows, and the add-server form.
+    - id: ui-settings-mcp
+      name: '@deepseek-ai/dsh-client-ui-settings-mcp'
+
+    # Skills page: one toggle per skill, writing the `skill-settings` namespace
+    # whose disabled roster the host registry override applies.
+    - id: ui-settings-skills
+      name: '@deepseek-ai/dsh-client-ui-settings-skills'
 
     # Plugin management: the sidebar Plugins page installs, enables, disables,
     # and removes the profile's bundles through the `pluginManager` Remote.

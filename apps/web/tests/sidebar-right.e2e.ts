@@ -515,25 +515,18 @@ describe('web e2e: shipped right Sidebar', () => {
       if (expandBox === null || rowBox === null) throw new Error('header utilities are not rendered')
       expect(Math.round(expandBox.y + expandBox.height / 2)).toBe(Math.round(rowBox.y + rowBox.height / 2))
       const more = utilities.getByRole('button', { name: 'More actions', exact: true })
-      const appearances: { width: number; height: number; radius: string; fill: string }[] = []
+      let hoverFill: string | undefined
       for (const action of [more, expand]) {
         await action.hover()
-        appearances.push(await action.evaluate((node) => {
+        const appearance = await action.evaluate((node) => {
           const style = getComputedStyle(node)
           const box = node.getBoundingClientRect()
           return { width: box.width, height: box.height, radius: style.borderRadius, fill: style.backgroundColor }
-        }))
-      }
-      // Both header icon buttons are 28px circles with the same hover fill;
-      // the corner arrives as `50%` on one and a pixel radius on the other.
-      const circular = (appearance: { width: number; height: number; radius: string }): boolean =>
-        appearance.radius === '50%'
-        || Number.parseFloat(appearance.radius) >= Math.min(appearance.width, appearance.height) / 2
-      for (const appearance of appearances) {
-        expect(appearance).toMatchObject({ width: 28, height: 28 })
-        expect(circular(appearance), `circular header control: ${appearance.radius}`).toBe(true)
+        })
+        expect(appearance).toMatchObject({ width: 28, height: 28, radius: '8px' })
         expect(appearance.fill).not.toBe('rgba(0, 0, 0, 0)')
-        expect(appearance.fill).toBe(appearances[0]!.fill)
+        if (hoverFill === undefined) hoverFill = appearance.fill
+        else expect(appearance.fill).toBe(hoverFill)
       }
       // Its own corner seat, past the utilities' right edge — not a utility.
       expect(expandBox.x).toBeGreaterThan(rowBox.x + rowBox.width)
@@ -794,7 +787,9 @@ describe('web e2e: shipped right Sidebar', () => {
         await mobilePage.goto(page.url(), { waitUntil: 'load' })
         const column = await resetSidebar(mobilePage)
         const panel = column.locator('[data-sidebar-right-panel]')
-        const title = mobilePage.locator('[class*="titleCluster"]').first()
+        // The approved handset two-row header flattens titleCluster to display:
+        // contents; the crumbs row is the measured title container there.
+        const title = mobilePage.locator('[class*="crumbs"]').first()
         const utilities = mobilePage.locator('[class*="headerUtilities"]').first()
         await expect.poll(() => panel.getAttribute('data-sidebar-right-panel')).toBe('fullscreen')
         await column.locator('[data-sidebar-right-toggle]').tap()

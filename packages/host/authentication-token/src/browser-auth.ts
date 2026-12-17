@@ -34,6 +34,9 @@ const STORED_SECRET_VERSION = 1
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/
 const PROCESS_LAUNCH_TOKENS = new WeakMap<object, string>()
 
+/** Default transport policy: refuse every launch-token exchange until the caller supplies one. */
+const REFUSE_LAUNCH_TOKEN_EXCHANGE = (): false => false
+
 interface StoredSecretPayload {
   readonly version: typeof STORED_SECRET_VERSION
   readonly secret: string
@@ -326,8 +329,11 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
 
 /**
  * Process launch-token exchange and persistent signed-cookie verification.
- * The Token plugin loads the credential provider's signing secret during activation
- * and retains it for synchronous request authentication.
+ * Launch-token exchanges require a caller-supplied allowed-transport
+ * predicate; cookie verification and Peer issuance remain independent of the
+ * transport that delivered the request. The Token plugin loads the credential
+ * provider's signing secret during activation and retains it for synchronous
+ * request authentication.
  */
 export class BrowserAuth {
   private readonly launchToken: string
@@ -388,11 +394,13 @@ export class BrowserAuth {
 
   /**
    * Authenticate an index request. A valid root query token mints the cookie
-   * and renews an existing browser login for this authority. It redirects to
-   * the directory-relative clean `./`; a valid cookie lets
-   * the caller serve the index. Pending verification returns 503 and invalid
-   * credentials return 401. The minting response also expires the other authorities'
-   * generated-name cookies its request carries, except the
+   * and renews an existing browser login for this authority only when the
+   * caller's transport predicate admits the exchange. It redirects to the
+   * directory-relative clean `./`; a valid cookie lets the caller serve the
+   * index even when the URL carries a refused token, because that path drops
+   * the token without replacing the Cookie. Pending verification returns 503
+   * and invalid credentials return 401. The minting response also expires the
+   * other authorities' generated-name cookies its request carries, except the
    * `RETAINED_OTHER_COOKIES` with the latest claimed issue time, so one
    * browser's `Cookie` header stays bounded.
    * @param req - incoming root or configured-index request.
@@ -401,10 +409,14 @@ export class BrowserAuth {
    * minted cookie carries `Secure` when it does. Only that listener's own
    * protocol decides, never a `publicUrl` announcement or a forwarded header:
    * those describe a hop this process does not terminate.
+   * @param allowsLaunchTokenExchange - transport policy for the process launch
+   * token; omitted or false refuses every token exchange while Cookie
+   * authentication continues. Callers pass Connection's transport decision.
    * @returns true only when the caller may serve index.html. A token exchange completes after its logout check.
    */
   authorizeIndex(
     req: ConnectionIndexRequest, res: ConnectionIndexResponse, secure = false,
+    allowsLaunchTokenExchange: (request: ConnectionTrustRequest) => boolean = REFUSE_LAUNCH_TOKEN_EXCHANGE,
   ): boolean | Promise<boolean> {
     /* v8 ignore next -- node:http always supplies url on server requests. */
     const url = new URL(req.url ?? '/', 'http://dsh.invalid')
@@ -416,7 +428,9 @@ export class BrowserAuth {
     const browser = this.verifiedBrowser(req, secure)
     if (browser?.state === 'unavailable') return this.writeUnavailable(req, res)
     const authority = requestAudience(req.headers, secure)
-    if (authority !== undefined && tokens.length === 1 && tokenMatches(tokens.join(''), this.launchToken)) {
+    if (authority !== undefined && tokens.length === 1
+      && tokenMatches(tokens.join(''), this.launchToken)
+      && allowsLaunchTokenExchange(req)) {
       const renewal = browser?.state === 'allowed' ? browser : undefined
       return this.exchange(req, res, secure, authority, renewal)
     }
@@ -480,12 +494,15 @@ export class BrowserAuth {
    * @param res - response owned to completion, redirecting to the API mux on success.
    * @param secure - whether the receiving listener serves TLS.
    * @param publish - synchronously create the operator before exposing its signed credential.
+   * @param allowsLaunchTokenExchange - transport policy for the process launch
+   * token; omitted or false refuses the exchange before publishing a Peer.
    */
   authorizeConnect(
     req: ConnectionIndexRequest,
     res: ConnectionIndexResponse,
     secure: boolean,
     publish: (interactions: ConnectionInteractions) => PeerId,
+    allowsLaunchTokenExchange: (request: ConnectionTrustRequest) => boolean = REFUSE_LAUNCH_TOKEN_EXCHANGE,
   ): void {
     const url = new URL(req.url ?? '/', 'http://dsh.invalid')
     const declarations = url.searchParams.getAll('interactions')
@@ -498,7 +515,8 @@ export class BrowserAuth {
     const tokens = url.searchParams.getAll(TOKEN_QUERY)
     const authority = requestAudience(req.headers, secure)
     if (req.method !== 'GET' || url.pathname !== CONNECT_PATH || tokens.length !== 1
-      || authority === undefined || !tokenMatches(tokens.join(''), this.launchToken)) {
+      || authority === undefined || !tokenMatches(tokens.join(''), this.launchToken)
+      || !allowsLaunchTokenExchange(req)) {
       this.writeUnauthorized(req, res)
       return
     }

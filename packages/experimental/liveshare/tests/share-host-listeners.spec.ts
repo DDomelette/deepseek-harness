@@ -89,7 +89,6 @@ async function mount(
   const routes = new Map<string, (...args: never[]) => unknown>()
   const ctx = Object.assign(new Context(), {
     connection: {
-      authenticatedUrl: () => 'http://127.0.0.1:3092/?token=test',
       fetch: {
         register: (route: { readonly path: string; readonly fetch: (...args: never[]) => unknown }) => {
           routes.set(route.path, route.fetch)

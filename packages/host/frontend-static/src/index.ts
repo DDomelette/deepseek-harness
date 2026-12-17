@@ -5,10 +5,12 @@
  * and configured index path; missing paths return 404, traversal outside the
  * dist root is 403, unknown extensions ship as octet-stream, and non-GET/HEAD
  * is 405. An HTTP index request first passes Connection's browser
- * authentication and renders for its admitted Peer; an in-process read renders
- * for the Peer its caller admitted. Both renders go through the webserver's
- * index render (structured injection rows, then raw taps). Non-index assets
- * stay public; every file other than the index carries a weak ETag with
+ * authentication and renders for its admitted Peer; an unauthenticated request
+ * receives the webserver's plain 401 refusal without a shell or boot fact. An
+ * in-process read renders for the Peer its caller admitted. Both renders go
+ * through the webserver's index render (structured injection rows, then raw
+ * taps). Non-index assets stay public; every file other than the index carries
+ * a weak ETag with
  * `cache-control: no-cache` and answers a matching `If-None-Match` with 304,
  * while the index carries no cache headers. The dist location is workspace
  * knowledge of the composing application, so `distIndex` is typically
@@ -17,6 +19,7 @@
  */
 
 import { createHash } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
@@ -52,6 +55,10 @@ const MIME: Record<string, string> = {
   '.json': 'application/json',
   '.map': 'application/json',
   '.webmanifest': 'application/manifest+json',
+  // The shell bundles its fonts, so the dist carries these three.
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
   // The packed VFS image. Served as its own bytes, never as a Content-Encoding:
   // the worker inflates the body itself, and a transport-level encoding would
   // leave it inflating an already-decoded archive.
@@ -63,6 +70,25 @@ const STATIC_MISS_CODES: ReadonlySet<string | undefined> = new Set([
   'EISDIR',
   'ENOTDIR',
 ])
+
+/**
+ * Whether a resolved request target names the index entry. Exact paths keep the
+ * fast comparison; any other candidate is compared by the file it resolves to,
+ * so a case-insensitive alias or symlink still takes the authenticated entry.
+ * @param target - resolved request target inside the dist root.
+ * @param distRoot - resolved dist root directory.
+ * @param distIndex - resolved index file path.
+ * @returns true when the request targets the configured index file.
+ */
+function isIndexEntry(target: string, distRoot: string, distIndex: string): boolean {
+  if (target === distRoot || target === distIndex) return true
+  try {
+    return realpathSync.native(target) === realpathSync.native(distIndex)
+  } catch {
+    // An unresolvable candidate is not the index; the later read reports its own miss.
+    return false
+  }
+}
 
 /** A Response body that is `bytes` itself, without the copy a buffer body gets. */
 function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
@@ -133,12 +159,12 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => ctx.webServer.registerFallback({
     auth: (request) => {
       const target = resolve(normalize(join(distRoot, decodeURIComponent(request.url.pathname))))
-      return target === distRoot || target === distIndex ? 'required' : 'anonymous'
+      return isIndexEntry(target, distRoot, distIndex) ? 'required' : 'anonymous'
     },
     resource: (request, peer) => {
       request.signal.throwIfAborted()
       const target = resolve(normalize(join(distRoot, decodeURIComponent(new URL(request.url).pathname))))
-      if (target !== distRoot && target !== distIndex) return serveStatic(request, distRoot, distIndex)
+      if (!isIndexEntry(target, distRoot, distIndex)) return serveStatic(request, distRoot, distIndex)
       // WebServer admits every index request before invoking this resource.
       const pagePeer = peer as PeerScope
       const render = (html: string): string => {

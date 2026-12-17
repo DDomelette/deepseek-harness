@@ -10,9 +10,9 @@ Revoking a paired phone was a hard delete: one click on the pairing panel droppe
 
 ## Decision
 
-Revocation is soft. `PairedDevice` gains an optional `revokedAt`; `revokeDevice` stamps it instead of deleting the row, `restoreDevice` clears it, and the new `purgeDevice` is bin-only by design — an active device must pass through the bin before it can be deleted, so deletion anywhere in the product always goes through the recycle bin. A binned entry keeps its id and window but fails authentication (`BrowserAuth.accepts` rejects it), and a restore re-admits the same cookie while its window is still open, which makes the bin a real undo rather than a delayed delete.
+Revocation is soft. `PairedDevice` gains an optional `revokedAt`; `revokeDevice` stamps it instead of deleting the row, `restoreDevice` clears it, and the new `purgeDevice` is bin-only by design — an active device must pass through the bin before it can be deleted, so deletion anywhere in the product always goes through the recycle bin. A binned entry keeps its id and window but fails authentication (the mobile authentication provider rejects it), and a restore re-admits the same cookie while its window is still open, which makes the bin a real undo rather than a delayed delete.
 
-The pairing routes expose the shape directly: `POST /pair/revoke` bins, `POST /pair/devices/restore` restores, and `POST /pair/devices/purge` deletes a binned device, all behind the same loopback-plus-launch-cookie guard as before. The bind-failure rollback inside the approve route bins and then purges the orphaned row, because deletion is bin-only.
+The pairing routes expose the shape directly: `POST /pair/revoke` bins, `POST /pair/devices/restore` restores, and `POST /pair/devices/purge` deletes a binned device, all behind the same admitted owner-principal guard as before. The bind-failure rollback inside the approve route bins and then purges the orphaned row, because deletion is bin-only.
 
 The panel is rebuilt around the same structure: the open code is a card with the QR, the code, a countdown bar, and a copyable link; waiting requests and paired devices are cards instead of pill rows; and a recycle-bin section appears once anything is binned, offering *Restore* and a two-step *Delete permanently*.
 

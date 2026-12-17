@@ -1,7 +1,7 @@
 /** Pairing-session lifecycle: short codes, approval, revocation-free single use, and throttling. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PairedDeviceId } from '@deepseek-ai/dsh-client-connection'
+import type { PairedDeviceId } from '../src/device-brand.ts'
 import { PairingSessions } from '../src/pairing.ts'
 
 const START = Date.parse('2026-09-12T12:00:00.000Z')

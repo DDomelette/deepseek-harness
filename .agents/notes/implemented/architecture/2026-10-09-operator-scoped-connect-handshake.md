@@ -10,7 +10,7 @@ Automatically subscribing automation clients to forwarded events lets method-onl
 
 ## Decision
 
-Browsers retain their existing signed Cookie, root launch-token exchange, a browser credential's Peer with owner principal and `interactions: 'answer'`, and recovery behavior. Only API callers create independent Peers through `GET /connect?token=<launch-token>&interactions=answer|none`. The endpoint is API-only, defaults to `none`, rejects invalid or repeated declarations with 400, and retains Host/Origin checks and token authentication. It returns 302 with the Remote Mux destination and an API Cookie.
+Browsers retain their existing signed Cookie, root launch-token exchange, a browser credential's Peer with owner principal and `interactions: 'answer'`, and recovery behavior. API callers create independent Peers through `GET /connect?token=<launch-token>&interactions=answer|none`; paired phones create one independent `mobile-device` Peer per device through `dsh-mob` ([mobile-device decision](2026-12-16-mobile-device-principal-and-owner-administration.md)), not through this endpoint. The endpoint is API-only, defaults to `none`, rejects invalid or repeated declarations with 400, and retains Host/Origin checks, Connection's launch-token exchange transport admission, and token authentication. The Token plugin passes `allowsLaunchTokenExchange` to `authorizeConnect`, which refuses every exchange without that predicate. It returns 302 with the Remote Mux destination and an API Cookie.
 
 ### Admission and ownership
 
@@ -44,7 +44,7 @@ Non-page Clients supply HTTP and WebSocket transports using the same API Cookie 
 
 ## Verification
 
-Connection tests cover API publication, Cookie verification, idle retention, socket ownership, and unchanged browser admission. The [Loader tests](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts) cover HTTP before WebSocket, duplicate attachment, prompt removal during slow cleanup, unary cancellation independence, and event refusal/ownership. [Node Client tests](../../../../packages/api/gateway/tests/authenticated-node.client.spec.ts) cover authenticated transports, delayed socket establishment, and raw streams without passive recovery.
+Connection tests cover API publication, Cookie verification, idle retention, socket ownership, and unchanged browser admission. The [launch-token transport tests](../../../../packages/client/connection/tests/launch-token-exchange.host.spec.ts) cover the shared exchange admission predicate, and the Token tests cover the `/connect` exchange with and without it. The [Loader tests](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts) cover HTTP before WebSocket, duplicate attachment, prompt removal during slow cleanup, unary cancellation independence, and event refusal/ownership. [Node Client tests](../../../../packages/api/gateway/tests/authenticated-node.client.spec.ts) cover authenticated transports, delayed socket establishment, and raw streams without passive recovery.
 
 The [recorded approval scenario](../../../../apps/web/tests/approval-composer.e2e.ts) adds a passive caller alongside the answering browser. Full replay requires a usable command sandbox for its file-writing operation; local environments without one cannot validate that final step. No Session format or model-visible input changes.
 

@@ -59,8 +59,12 @@ export async function launchRemoteConnectionFixture(secure: boolean, ticketLifet
       '- id: ui-settings-general',
       '  config:',
       "    welcomeNoticeVersion: '2026-09-28.1'",
+      // The shipped Web profile disables upstream remote-connection for its
+      // owner-pairing row; these upstream plugin tests exercise it directly,
+      // so enable it in this isolated fixture only.
+      '- id: remote-connection',
+      '  disabled: false',
       ...ticketLifetimeMs === undefined ? [] : [
-        '- id: remote-connection',
         '  config:',
         `    ticketLifetimeMs: ${ticketLifetimeMs}`,
       ],

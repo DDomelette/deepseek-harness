@@ -238,6 +238,6 @@ it('commits each distinct prompt and tool-schema sidecar once across the corpus'
       target.push({ path: `${scenario.key}/${kind}`, content: await readFile(path, 'utf8') })
     }
   }
-  assertUniqueSnapshotContents('system-prompt.expected.md', prompts, 'header.systemPromptSource')
-  assertUniqueSnapshotContents('tool-schemas.expected.json', schemas, 'header.toolSchemasSource')
+  assertUniqueSnapshotContents('system-prompt.expected.md', prompts)
+  assertUniqueSnapshotContents('tool-schemas.expected.json', schemas)
 })
