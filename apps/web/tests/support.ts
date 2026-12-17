@@ -223,9 +223,17 @@ export async function pinBrowserClock(page: Page): Promise<void> {
 export async function newEnglishPage(
   browser: Browser,
   height = 1000,
-  options: { readonly composerPresetNotice?: 'pending' } = {},
+  options: {
+    readonly composerPresetNotice?: 'pending'
+    readonly serviceWorkers?: 'allow' | 'block'
+  } = {},
 ): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 1680, height }, locale: 'en-US', timezoneId: 'Asia/Shanghai' })
+  const page = await browser.newPage({
+    viewport: { width: 1680, height },
+    locale: 'en-US',
+    timezoneId: 'Asia/Shanghai',
+    ...(options.serviceWorkers === undefined ? {} : { serviceWorkers: options.serviceWorkers }),
+  })
   await startWithSessionPanelHidden(page)
   if (options.composerPresetNotice !== 'pending') await startWithComposerPresetNoticeDismissed(page)
   return page

@@ -373,7 +373,8 @@ it('keeps the sync failure retry label on one line inside its button at desktop 
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
-  const page = await newEnglishPage(browser)
+  // The installed PWA worker could serve the plugin bundle before the route aborts it.
+  const page = await newEnglishPage(browser, 1000, { serviceWorkers: 'block' })
   onTestFailed(() => saveFailureShot(page, 'web-e2e-client-sync-notice-layout'))
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()

@@ -8,6 +8,8 @@ import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode } from './scaffold.ts'
 import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
+const RC_ENABLE_OVERLAY = fileURLToPath(new URL('./remote-connection-enabled.overlay.yml', import.meta.url))
+
 it.each(['zh', 'en'])('recovers and replaces a request from the same browser and IP after repeated failures in %s', async (language) => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-pairing-recovery-'))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
@@ -15,7 +17,7 @@ it.each(['zh', 'en'])('recovers and replaces a request from the same browser and
   await writeFile(overlay, '- id: remote-connection\n  config:\n    pairing:\n      requestIntervalMs: 1\n      pollIntervalMs: 100\n      requestTimeoutMs: 1000\n      maxRetries: 2\n      retryMaxDelayMs: 400\n')
   const scaffold = await launchWebScaffold({
     publicMount: { prefix: '/tools/dsh/' },
-    extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), overlay],
+    extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), overlay, RC_ENABLE_OVERLAY],
   })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()

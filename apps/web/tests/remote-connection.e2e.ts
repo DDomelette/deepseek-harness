@@ -15,6 +15,7 @@ const REPLACEMENT_FIXTURE = fileURLToPath(new URL('./fixtures/plugins/fixture-re
 const EXTENSION_FIXTURE = fileURLToPath(new URL('./fixtures/plugins/fixture-remote-connection-extension', import.meta.url))
 const REPLACEMENT_OVERLAY = fileURLToPath(new URL('./remote-connection-replacement.overlay.yml', import.meta.url))
 const UNTRUSTED_OVERLAY = fileURLToPath(new URL('./remote-connection-untrusted.overlay.yml', import.meta.url))
+const RC_ENABLE_OVERLAY = fileURLToPath(new URL('./remote-connection-enabled.overlay.yml', import.meta.url))
 
 /**
  * Wait until startup navigation opens the default Workspace's blank Session,
@@ -456,7 +457,7 @@ describe('web e2e: one-use QR browser login', () => {
 
   it.each([
     {
-      name: 'unreachable', hostname: '127.0.0.1', options: {},
+      name: 'unreachable', hostname: '127.0.0.1', options: { extraOverlayPath: RC_ENABLE_OVERLAY },
       warning: '当前地址无法用于跨设备登录。请用另一台设备能访问的地址重新启动服务。',
       steps: [
         '两台设备在同一局域网时，可用局域网 IP。',
@@ -464,7 +465,7 @@ describe('web e2e: one-use QR browser login', () => {
       ],
     },
     {
-      name: 'untrusted', hostname: 'untrusted-remote.test', options: { extraOverlayPath: UNTRUSTED_OVERLAY },
+      name: 'untrusted', hostname: 'untrusted-remote.test', options: { extraOverlayPath: [UNTRUSTED_OVERLAY, RC_ENABLE_OVERLAY] },
       warning: '请先将此访问地址加入 Host 的可信主机配置，才能使用下方的登录方式',
       steps: [],
     },
@@ -1326,7 +1327,7 @@ describe('web e2e: one-use QR browser login', () => {
 
   it('adds options alongside the panel and preserves them across content replacement', async () => {
     const scaffold = await launchWebScaffold({
-      remoteAuthority: 'qr-login.test', extraOverlayPath: REPLACEMENT_OVERLAY,
+      remoteAuthority: 'qr-login.test', extraOverlayPath: [REPLACEMENT_OVERLAY, RC_ENABLE_OVERLAY],
       extraInstallAnchors: [join(REPLACEMENT_FIXTURE, 'package.json'), join(EXTENSION_FIXTURE, 'package.json')],
     })
     onTestFinished(() => scaffold.close())

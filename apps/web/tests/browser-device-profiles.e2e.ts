@@ -13,13 +13,18 @@ import { launchRemoteConnectionFixture } from './remote-connection-fixture.ts'
 import { fixtureUserPrompts, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { connectFreshWorkspace, openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
+const RC_ENABLE_OVERLAY = fileURLToPath(new URL('./remote-connection-enabled.overlay.yml', import.meta.url))
+
 it.skipIf(webSnapshotMode() === 'record').each(['Token', 'QR'] as const)('acknowledges a pending event after another tab renews the %s cookie', async (method) => {
   const fixture = fileURLToPath(new URL('../../../snapshots/web/approval-composer/session.v3.jsonl', import.meta.url))
   const scaffold = await launchWebScaffold({
     replayFixture: fixture, compareReplaySession: false,
     ...(method === 'QR' ? {
       remoteAuthority: 'qr-login.test',
-      extraOverlayPath: fileURLToPath(new URL('./remote-connection-reachable.overlay.yml', import.meta.url)),
+      extraOverlayPath: [
+        fileURLToPath(new URL('./remote-connection-reachable.overlay.yml', import.meta.url)),
+        RC_ENABLE_OVERLAY,
+      ],
     } : {}),
   })
   onTestFinished(() => scaffold.close())

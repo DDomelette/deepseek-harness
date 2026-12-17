@@ -5,10 +5,12 @@ import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode } from './scaffold.ts'
 import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
+const RC_ENABLE_OVERLAY = fileURLToPath(new URL('./remote-connection-enabled.overlay.yml', import.meta.url))
+
 it('recognizes a delivered browser session when the pairing result crosses the local deadline', async () => {
   const scaffold = await launchWebScaffold({
     publicMount: { prefix: '/tools/dsh/' },
-    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), RC_ENABLE_OVERLAY],
   })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
