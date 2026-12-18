@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/mcp-manager-app-profiles/guide.md
+/:
+  en: 9a71e7c740e46c13
+  zh: a2bea47c8cc50f5a
+/mcp-server-manager-no-longer-mounts-with-base-profiles:
+  en: 70ce4150b9950eee
+  zh: e88d405e42acde5c
+/mcp-server-manager-no-longer-mounts-with-base-profiles/change:
+  en: 03b1d9d8d4b0d60c
+  zh: e163ae5bced35680
+/mcp-server-manager-no-longer-mounts-with-base-profiles/migration:
+  en: e04fb25f94f6d944
+  zh: f024659c19185269

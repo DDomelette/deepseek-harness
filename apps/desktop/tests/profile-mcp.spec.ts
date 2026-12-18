@@ -1,4 +1,4 @@
-/** MCP resource ownership in the shipped Desktop composition. */
+/** MCP resource and manager ownership in the shipped Desktop composition. */
 
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,7 +8,7 @@ import { expect, it } from 'vitest'
 import { composeEntries, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
 import { createPluginProfile } from '../src/project-manager.ts'
 
-it('retains one shared resource consumer in the Desktop Web profile', () => {
+it('retains one shared resource consumer and server manager in the Desktop Web profile', () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-profile-mcp-'))
   try {
     const profileDir = join(home, 'profiles', 'desktop')
@@ -23,6 +23,9 @@ it('retains one shared resource consumer in the Desktop Web profile', () => {
 
     expect(rows.filter(row => row.name === '@deepseek-ai/dsh-mcp-resources')).toEqual([
       { id: 'mcp-resources', name: '@deepseek-ai/dsh-mcp-resources' },
+    ])
+    expect(rows.filter(row => row.name === '@deepseek-ai/dsh-mcp-manager')).toEqual([
+      { id: 'mcp-manager', name: '@deepseek-ai/dsh-mcp-manager', inject: ['credentials'] },
     ])
     expect(rows.filter(row => row.name === '@deepseek-ai/dsh-mcp-client')).toEqual([])
     expect(rows.find(row => row.id === 'webserver')).toMatchObject({ name: '@deepseek-ai/dsh-host-webserver' })

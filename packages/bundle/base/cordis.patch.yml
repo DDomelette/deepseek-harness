@@ -35,9 +35,6 @@
       name: '@deepseek-ai/dsh-usage-exporter'
       disabled: true
 
-    - id: mcp-manager
-      name: '@deepseek-ai/dsh-mcp-manager'
-
     - id: timer
       name: '@deepseek-ai/cordis-plugin-timer'
 
