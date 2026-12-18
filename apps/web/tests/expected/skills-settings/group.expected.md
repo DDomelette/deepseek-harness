@@ -1,9 +1,8 @@
 - dialog "Settings":
+  - text: Settings
   - navigation:
-    - text: Settings
     - button "General"
     - button "Models"
-    - button "Built-in plugins"
     - button "Agent presets"
     - button "Skills"
     - button "MCP"

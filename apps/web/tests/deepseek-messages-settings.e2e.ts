@@ -355,10 +355,44 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     expect(new Set(effortWeights)).toEqual(new Set(['400']))
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
+})
+
+describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages settings independent fallback', () => {
+  let scaffold: WebScaffold
+  let browser: Browser
+  let page: Page
+  let tripwire: ReturnType<typeof watchConsole>
+
+  beforeAll(async () => {
+    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
+    const ref = credentialRef('DEEPSEEK_API_KEY')
+    await scaffold.ctx.settings.mutate('llm-deepseek', [{
+      op: 'set',
+      path: [],
+      value: {
+        apiKeyEnv: ref,
+        baseURL: 'https://messages.example/anthropic',
+        models: [{ id: 'deepseek-flash', name: 'Messages Flash' }],
+      },
+    }])
+    await scaffold.ctx.credentials.set(ref, 'sk-messages-independent')
+    browser = await chromium.launch()
+    page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
+    tripwire = watchConsole(page)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await connectFreshWorkspaceZh(page, scaffold.workspaceCwd, 'messages-settings-e2e')
+  }, 120_000)
+
+  afterAll(async () => {
+    try {
+      await browser?.close()
+    } finally {
+      await scaffold?.close()
+    }
+  })
 
   it('selects an available DeepSeek model after provider settings remove the default', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-deepseek-messages-default'))
-    await page.keyboard.press('Escape')
     await scaffold.ctx.agentDefaultModel.saveSelection({ provider: 'deepseek-official', model: 'deepseek-v4-flash' })
     const patchPath = join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml')
     expect(await readFile(patchPath, 'utf8')).toContain('model: deepseek-v4-flash')

@@ -20,7 +20,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openSettings, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/skills-settings', import.meta.url))
 const GRID_EXPECTED = join(SNAPSHOT_DIR, 'grid.expected.md')
@@ -104,7 +104,7 @@ describe('web e2e: skills settings panel', () => {
 
   it('groups the catalog by discovery source, and a toggle disables a skill end-to-end', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-skills-settings'))
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await openSettings(page, 'en')
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     await dialog.waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Skills' }).click()
@@ -116,7 +116,8 @@ describe('web e2e: skills settings panel', () => {
     await userSkillsIcon.waitFor({ timeout: 10_000 })
     expect(await userSkillsIcon.textContent()).toContain('3 skills')
     const bundledIcon = dialog.getByRole('button', { name: /Bundled skills/ })
-    expect(await bundledIcon.textContent()).toContain('1 skill')
+    // The installed Office provider contributes one bundled skill beside the seeded one.
+    expect(await bundledIcon.textContent()).toContain('2 skills')
     const grid = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(GRID_EXPECTED, grid, MODE)
 

@@ -1,9 +1,8 @@
 - dialog "Settings":
+  - text: Settings
   - navigation:
-    - text: Settings
     - button "General"
     - button "Models"
-    - button "Built-in plugins"
     - button "Agent presets"
     - button "Skills"
     - button "MCP"
@@ -14,6 +13,8 @@
   - paragraph: Skills extend what the agent can do. Grouped by their discovery source — open a group to switch individual skills on or off.
   - list:
     - listitem:
-      - button "Bundled skills 1 skill"
+      - button "Bundled skills 2 skills"
+    - listitem:
+      - button "Custom skills 2 skills"
     - listitem:
       - button "User skills 3 skills"
