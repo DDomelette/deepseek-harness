@@ -248,6 +248,8 @@ export function apply(ctx: ClientContext): void {
   // A preset decides which skill providers an agent reads, so a switched
   // session's cached catalog belongs to the composition it no longer runs.
   ctx.remote.$on('agent-preset/selected', invalidate)
+  // Settings or provider changes announce a new catalog for every session.
+  ctx.remote.$on('skills/change', clearAll)
   // The Host announces every manager operation after its reload without
   // naming what changed, and a switched plugin may register providers in the
   // global layer every session reads, so each one drops every cached catalog.
