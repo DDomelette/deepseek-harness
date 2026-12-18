@@ -24,6 +24,8 @@ kind: "package-group"
 |---|---|
 | [`host-environment`](host-environment/README.zh.md) | 共享静态主机环境信息辅助库 |
 | [`otel`](otel/README.zh.md) | 创建独立普通事件通道和受字节上限约束的 Session 日志通道的 Cordis 服务 |
+| [`usage-exporter`](usage-exporter/README.zh.md) | 启用时 tail 本地 usage JSONL，并向 DeepSeek Monitor 推送确定性批次 |
+| [`usage-telemetry`](usage-telemetry/README.zh.md) | 按尝试归属把提供方 usage 捕获为本地 v1 JSONL |
 
 <a id="related-documentation"></a>
 ## 相关文档

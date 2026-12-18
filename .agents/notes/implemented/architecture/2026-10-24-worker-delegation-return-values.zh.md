@@ -16,7 +16,7 @@ Worker 依赖还使用具名默认声明、模块局部 `createRequire`、callba
 
 预览文档声明目录基址。不带查询参数的文件名不得成为 RPC 挂载路径；空环境和示例数据入口使用同一目录。
 
-生成代码变化时必须更新 lowering 版本，使 Worker 拒绝为不兼容 wrapper 语义编译的镜像。[Client 包拓扑](2026-08-15-client-shells-and-dynamic-packages.zh.md)继续规定 Client 模块身份与加载；本决策仅规定 Worker 镜像中的异步生成器转换。
+生成代码变化时必须更新 lowering 版本，使 Worker 拒绝为不兼容 wrapper 语义编译的镜像。[Client 包拓扑](../../archived/architecture/2026-08-15-client-shells-and-dynamic-packages.md)继续规定 Client 模块身份与加载；本决策仅规定 Worker 镜像中的异步生成器转换。
 
 ## Alternatives considered
 

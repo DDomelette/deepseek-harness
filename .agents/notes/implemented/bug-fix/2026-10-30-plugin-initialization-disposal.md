@@ -10,7 +10,7 @@ Plugin disposal can begin while a cursor or storage domain is loading. Registeri
 
 ## Decision
 
-The usage exporter, Notes domain owner, and Session Pins register asynchronous Cordis effects before starting initialization. These effects retain cleanup responsibility until setup and disposal settle, following the [runtime ownership rules](../architecture/2026-07-12-agent-scope-runtime-design.md). Storage acquisition returns its close disposer through the existing effect, including when the owner was disposed while the open was pending. The domain facility retains its caller-owned handle policy.
+The usage exporter, Notes domain owner, and Session Pins register asynchronous Cordis effects before starting initialization. These effects retain cleanup responsibility until setup and disposal settle, following the [runtime ownership rules](../../archived/architecture/2026-07-12-agent-scope-runtime-design.md). Storage acquisition returns its close disposer through the existing effect, including when the owner was disposed while the open was pending. The domain facility retains its caller-owned handle policy.
 
 The exporter checks its fiber after loading the cursor and starts no timers or requests if that fiber is disposed. Its effect stops both timers before joining batch and heartbeat work. Session Pins publishes its global and flag provider only while its fiber remains mounted, and clears readiness when closing the domain.
 

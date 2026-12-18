@@ -58,6 +58,14 @@ session 组让对话持久保存，恢复已发布的日志格式，并使已提
 |---|---|---|
 | [`tool-session-control/`](tool-session-control/README.zh.md) | 让 Web 组合中的 Agent 按 id 向另一个普通 Session 发送消息；不在线的目标通过 Session 控制器恢复 | `session_send_message` |
 
+### 会话生命周期与控制
+
+| 包 | 职责 | ctx key |
+|---|---|---|
+| [`session-deletion/`](session-deletion/README.zh.md) | 跨注册表与持久存储编排递归 Session 删除 | `ctx.sessionDeletion` |
+| [`session-flags/`](session-flags/README.zh.md) | 合并提供方注册的按 Session 展示标记 | `ctx.sessionFlags` |
+| [`session-pins/`](session-pins/README.zh.md) | 持久化有序置顶 Session，并为 Workspace 与 Remote 消费方投影 | `ctx.sessionPins` |
+
 ### 标题
 
 | 包 | 职责 | ctx key |

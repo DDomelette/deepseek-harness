@@ -12,7 +12,7 @@ bundle patch 可以挂载自身的 Host 运行时包。在链接式 pnpm 安装�
 
 [roster 读取器](../../../../packages/test-support/client-runtime/src/assembly/bundle-roster.ts) 在 manifest 锚点识别 bundle 自身包名，并使用该实际 manifest。其他包查找保留按目录深度交错搜索的规则：任一 bundle 旁的依赖优先于无关祖先目录中的包。Host-only 行在 manifest 发现后过滤，自身运行时行也遵循此规则。
 
-[Client 包拓扑](2026-08-15-client-shells-and-dynamic-packages.zh.md)继续规定生产加载方式。本决策只涉及 Node 测试装配中的元数据发现。
+[Client 包拓扑](../../archived/architecture/2026-08-15-client-shells-and-dynamic-packages.md)继续规定生产加载方式。本决策只涉及 Node 测试装配中的元数据发现。
 
 ## Alternatives considered
 

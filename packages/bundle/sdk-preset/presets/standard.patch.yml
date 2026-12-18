@@ -112,6 +112,12 @@
                   provider: spawn
               - id: tool-workflow
                 name: '@deepseek-ai/dsh-tool-workflow'
+
+              # Fresh-agent Ralph iteration over a build-time-fixed script; off
+              # until the ralph bundle is selected.
+                config:
+                  subagentProvider: spawn
+                  maxRounds: 64
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo

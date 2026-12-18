@@ -58,6 +58,14 @@ The group covers durable storage (Session data service, persistence seam, backen
 |---|---|---|
 | [`tool-session-control/`](tool-session-control/README.md) | Lets an Agent in a Web composition message another ordinary Session by id; an inactive target resumes through the Session controller | `session_send_message` |
 
+### Session lifecycle and controls
+
+| Package | Role | ctx key |
+|---|---|---|
+| [`session-deletion/`](session-deletion/README.md) | Orchestrates recursive Session deletion across the registry and durable storage | `ctx.sessionDeletion` |
+| [`session-flags/`](session-flags/README.md) | Merges provider-registered per-Session presentation flags | `ctx.sessionFlags` |
+| [`session-pins/`](session-pins/README.md) | Persists ordered pinned Sessions and projects them for Workspace and Remote consumers | `ctx.sessionPins` |
+
 ### Titles
 
 | Package | Role | ctx key |

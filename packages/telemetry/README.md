@@ -24,6 +24,8 @@ This group provides reporting infrastructure shared by product analytics and fee
 |---|---|
 | [`host-environment`](host-environment/README.md) | Shared static host environment helpers |
 | [`otel`](otel/README.md) | Cordis service creating independent ordinary-event and byte-bounded Session-log channels |
+| [`usage-exporter`](usage-exporter/README.md) | Tails local usage JSONL and pushes deterministic batches to DeepSeek Monitor when enabled |
+| [`usage-telemetry`](usage-telemetry/README.md) | Captures attempt-scoped provider usage as local v1 JSONL |
 
 <a id="related-documentation"></a>
 ## Related documentation

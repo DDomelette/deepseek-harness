@@ -6,7 +6,7 @@ Status: implemented
 
 ## 问题
 
-笔记面板的「浮出为窗口」控件调用[右侧栏停靠表面](../feature/2026-09-04-right-sidebar-docking-infrastructure.zh.md)的 `float(tabId)` 时不传矩形，窗口因此落到 dockkit 的层叠默认值：380×300（`FLOAT_DEFAULT_SIZE`)、位置 (160,120)（`FLOAT_ORIGIN`)。实测：浮窗以约 380×280 打开并压住左侧边栏；该宽度低于面板自身的 560px 双栏断点，导航栏按钮折行、标题截断成「对..对话」，浮出状态基本不可读。
+笔记面板的「浮出为窗口」控件调用[右侧栏停靠表面](../../archived/feature/2026-09-04-right-sidebar-docking-infrastructure.md)的 `float(tabId)` 时不传矩形，窗口因此落到 dockkit 的层叠默认值：380×300（`FLOAT_DEFAULT_SIZE`)、位置 (160,120)（`FLOAT_ORIGIN`)。实测：浮窗以约 380×280 打开并压住左侧边栏；该宽度低于面板自身的 560px 双栏断点，导航栏按钮折行、标题截断成「对..对话」，浮出状态基本不可读。
 
 ## 决策
 
@@ -16,7 +16,7 @@ Status: implemented
 
 ## 曾考虑的替代方案
 
-- **抬高 dockkit 的默认值（`FLOAT_DEFAULT_SIZE`、`FLOAT_ORIGIN`）让所有窗格受益。** 否决：层叠默认是[停靠表面](../feature/2026-09-04-right-sidebar-docking-infrastructure.zh.md)对所有页签类型拖出浮窗的通用约定；按笔记面板的双栏需求定尺寸是把笔记专属诉求强加给其他窗格，且固定原点无法知道页签原来停靠的位置。
+- **抬高 dockkit 的默认值（`FLOAT_DEFAULT_SIZE`、`FLOAT_ORIGIN`）让所有窗格受益。** 否决：层叠默认是[停靠表面](../../archived/feature/2026-09-04-right-sidebar-docking-infrastructure.md)对所有页签类型拖出浮窗的通用约定；按笔记面板的双栏需求定尺寸是把笔记专属诉求强加给其他窗格，且固定原点无法知道页签原来停靠的位置。
 - **改面板的 container query 断点让双栏塞进 380px 窗口。** 否决：240px 的列表只剩约 140px 给详情，正是本修复要消除的不可读挤压；面板的断点按内容量定，保持不变。
 
 ## 后果

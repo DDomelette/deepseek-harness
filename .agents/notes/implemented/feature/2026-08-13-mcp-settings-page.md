@@ -6,7 +6,7 @@ English | [中文](2026-08-13-mcp-settings-page.zh.md)
 
 ## Problem
 
-MCP servers were configured declaratively only: one `@deepseek-ai/dsh-mcp-client` row per server in `cordis.yml`, as recorded in the [mcp-client Agent Note](2026-07-07-mcp-client-plugin.md). A Web user could not add, disable, edit, or remove a server without editing the configuration file and hot-reloading. The settings dialog's Plugins section had no MCP page.
+MCP servers were configured declaratively only: one `@deepseek-ai/dsh-mcp-client` row per server in `cordis.yml`, as recorded in the [mcp-client Agent Note](../../archived/feature/2026-07-07-mcp-client-plugin.md). A Web user could not add, disable, edit, or remove a server without editing the configuration file and hot-reloading. The settings dialog's Plugins section had no MCP page.
 
 ## Decision
 

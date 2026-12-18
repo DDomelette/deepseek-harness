@@ -16,7 +16,7 @@ Named default declarations keep their declaration and publish a getter. Static i
 
 The preview document declares a directory base. A filename without a query string must not become the RPC mount; both the empty and fixture-backed entries use the same directory.
 
-The lowering version changes whenever emitted code changes, so the worker refuses an image compiled for incompatible wrapper semantics. The [Client package topology](2026-08-15-client-shells-and-dynamic-packages.md) continues to own Client module identity and loading; this decision only defines async-generator lowering in the Worker image.
+The lowering version changes whenever emitted code changes, so the worker refuses an image compiled for incompatible wrapper semantics. The [Client package topology](../../archived/architecture/2026-08-15-client-shells-and-dynamic-packages.md) continues to own Client module identity and loading; this decision only defines async-generator lowering in the Worker image.
 
 ## Alternatives considered
 

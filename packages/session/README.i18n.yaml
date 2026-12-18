@@ -26,6 +26,9 @@
 /session-durable-session-data-plane/packages/messaging:
   en: cb6b6823eb43833d
   zh: b6924c81b8935009
+/session-durable-session-data-plane/packages/session-lifecycle-and-controls:
+  en: fb8e3285be45d071
+  zh: 064d1548fb9ad0dd
 /session-durable-session-data-plane/packages/titles:
   en: 81245e5ca5f8b773
   zh: 0abee7434238c342

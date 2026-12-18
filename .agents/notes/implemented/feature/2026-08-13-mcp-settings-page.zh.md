@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-MCP 服务器此前只能以声明式方式配置：在 `cordis.yml` 中每台服务器一行 `@deepseek-ai/dsh-mcp-client`，见 [mcp-client Agent Note](2026-07-07-mcp-client-plugin.zh.md)。Web 用户若不编辑配置文件并热重载，就无法新增、停用、编辑或删除服务器。设置对话框的「插件」分区没有 MCP 页面。
+MCP 服务器此前只能以声明式方式配置：在 `cordis.yml` 中每台服务器一行 `@deepseek-ai/dsh-mcp-client`，见 [mcp-client Agent Note](../../archived/feature/2026-07-07-mcp-client-plugin.md)。Web 用户若不编辑配置文件并热重载，就无法新增、停用、编辑或删除服务器。设置对话框的「插件」分区没有 MCP 页面。
 
 ## Decision
 

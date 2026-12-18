@@ -233,7 +233,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/directory-picker-browse': { kind: 'none', reason: 'The GUI-host picking backend registers nothing model-facing.' },
   'packages/host/directory-picker-native': { kind: 'none', reason: 'The GUI-host picking backend registers nothing model-facing.' },
   'packages/host/webserver': { kind: 'none', reason: 'The HTTP carrier bridges browser and API handler and registers nothing model-facing.' },
-  'packages/experimental/webhook-github': { kind: 'indirect', reason: 'The adapter delegates model-visible text to matching rules and dsh-webhook.' },
+  'packages/webhook/webhook-github': { kind: 'indirect', reason: 'The adapter delegates model-visible text to matching rules and dsh-webhook.' },
   'packages/host/frontend-static': { kind: 'none', reason: 'The SPA dist server answers browser asset requests and registers nothing model-facing.' },
   'packages/host/plugin-inventory': { kind: 'none', reason: 'Host-side read-only Loader projection; registers nothing model-facing.' },
   'packages/host/open-in-app': { kind: 'none', reason: 'Host routes opening desktop applications for a human; registers nothing model-facing.' },
@@ -314,6 +314,13 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/experimental/im-connector-qq': { kind: 'none', reason: 'The platform plugin runs adapters and bot binding; message content reaches models through the IM host.' },
   'packages/experimental/im-session-commands': { kind: 'indirect', reason: 'Built-in commands answer in chat without calling a model; passthrough commands (default /compact) delegate through ctx.commands to the owning plugin.' },
   'packages/experimental/im-telegram-store': { kind: 'none', reason: 'The store keeps chat platform session state that no model request reads.' },
+  'packages/bundle/mob': { kind: 'indirect', reason: 'The bundle composes the Web application and settings entry; the mounted Web rows and session presets own every model-facing registration.' },
+  'packages/client/ui-settings-mcp': { kind: 'none', reason: 'The browser Settings section edits Host-owned MCP configuration and contributes no model context, tools, or Session events.' },
+  'packages/client/ui-settings-skills': { kind: 'none', reason: 'The browser Settings section edits Host-owned skill enablement and contributes no model context, tools, or Session events.' },
+  'packages/e2b/e2b': { kind: 'none', reason: 'The remote-runtime owner carries provider state only; provider adapters and tool consumers own every model-visible contribution.' },
+  'packages/e2b/fs-e2b': { kind: 'indirect', reason: 'The filesystem provider delegates rendered content and errors to the shared filesystem tools.' },
+  'packages/e2b/subprocess-e2b': { kind: 'indirect', reason: 'The subprocess provider delegates rendered output, exit facts, and background deltas to the shell, terminal, and language-server consumers.' },
+  'packages/skill/skill-settings': { kind: 'indirect', reason: 'The registry override changes which skills the shared skill tool and direct invocation expose.' },
 }
 
 interface Failure {
