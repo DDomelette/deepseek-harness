@@ -8,13 +8,15 @@
 import { spawn } from 'node:child_process'
 import { pnpmInvocation } from './pnpm-invocation.ts'
 import {
-  WEB_SNAPSHOT_POOL_PROJECTS,
-  WEB_SNAPSHOT_SERIAL_FILES,
   WEB_SNAPSHOT_SERIAL_PROJECT,
   ownsWebSnapshotSerialFiles,
   parseWebSnapshotShard,
+  webSnapshotPoolProjects,
+  webSnapshotSerialFiles,
 } from './web-snapshot-projects.ts'
+import { WEB_SNAPSHOT_SCOPE_ENV, resolveWebSnapshotScope } from './web-snapshot-scope.ts'
 
+const scope = resolveWebSnapshotScope(process.env[WEB_SNAPSHOT_SCOPE_ENV])
 const workerRaw = process.env.DSH_WEB_SNAPSHOT_WORKERS
 const workers = Number.parseInt(workerRaw ?? '', 10)
 if (!Number.isSafeInteger(workers) || workers < 2 || String(workers) !== workerRaw) {
@@ -25,14 +27,14 @@ const shardArgs = shard === undefined ? [] : [`--shard=${String(shard.index)}/${
 const ownsSerialFiles = ownsWebSnapshotSerialFiles(shard)
 const invocation = pnpmInvocation(['exec', 'vitest', 'run', '--config', 'vitest.web.config.ts'])
 let serialStatus = 0
-for (const file of ownsSerialFiles ? WEB_SNAPSHOT_SERIAL_FILES : []) {
+for (const file of ownsSerialFiles ? webSnapshotSerialFiles(scope) : []) {
   serialStatus = await run(invocation.command, [...invocation.args, `--project=${WEB_SNAPSHOT_SERIAL_PROJECT}`, file])
   if (serialStatus !== 0) break
 }
 if (serialStatus === 0) {
   process.exitCode = await run(invocation.command, [
     ...invocation.args,
-    ...WEB_SNAPSHOT_POOL_PROJECTS.map(project => `--project=${project}`),
+    ...webSnapshotPoolProjects(scope).map(project => `--project=${project}`),
     '--fileParallelism',
     `--maxWorkers=${String(workers)}`,
     ...shardArgs,

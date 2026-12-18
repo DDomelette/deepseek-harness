@@ -9,6 +9,9 @@ readonly BUBBLEWRAP_VERSION='0.12.0-1'
 readonly BUBBLEWRAP_SHA256='db4d572a7927bfd34cc9b8e24b56983efa8e0483d03da6c810f6caae081dcc36'
 # The recorded build remains addressable after Ubuntu prunes its live package pool.
 readonly BUBBLEWRAP_URL="https://launchpad.net/ubuntu/+source/bubblewrap/${BUBBLEWRAP_VERSION}/+build/33546835/+files/bubblewrap_${BUBBLEWRAP_VERSION}_amd64.deb"
+# Fork runners cannot resolve Ubuntu's archive or Launchpad hosts; the Kernel
+# mirror serves the same verified payload from a reachable host.
+readonly BUBBLEWRAP_MIRROR_URL="https://mirrors.edge.kernel.org/ubuntu/pool/main/b/bubblewrap/bubblewrap_${BUBBLEWRAP_VERSION}_amd64.deb"
 # Workflows that run on ephemeral runners restore and save this directory as
 # `~/.cache/dsh-ci/bubblewrap` with actions/cache, so a warm cache needs no
 # Launchpad request; the persistent self-hosted pool keeps the directory itself.
@@ -28,7 +31,12 @@ fi
 archive="${BUBBLEWRAP_CACHE_DIR}/bubblewrap_${BUBBLEWRAP_VERSION}_amd64.deb"
 root="${RUNNER_TEMP}/dsh-bubblewrap"
 
-acquire_verified_archive "$BUBBLEWRAP_URL" "$BUBBLEWRAP_SHA256" "$archive"
+if [[ -n "${GITHUB_REPOSITORY:-}" && "$GITHUB_REPOSITORY" != 'deepseek-ai/deepseek-harness' ]]; then
+  acquire_verified_archive "$BUBBLEWRAP_MIRROR_URL" "$BUBBLEWRAP_SHA256" "$archive" \
+    || acquire_verified_archive "$BUBBLEWRAP_URL" "$BUBBLEWRAP_SHA256" "$archive"
+else
+  acquire_verified_archive "$BUBBLEWRAP_URL" "$BUBBLEWRAP_SHA256" "$archive"
+fi
 mkdir -p "$root"
 dpkg-deb --extract "$archive" "$root"
 printf '%s\n' "$root/usr/bin" >> "$GITHUB_PATH"

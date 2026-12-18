@@ -2,7 +2,10 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 import { configDefaults, defineConfig } from 'vitest/config'
 import WebSnapshotSequencer from './scripts/web-snapshot-sequencer.ts'
 import { webSnapshotProjects } from './scripts/web-snapshot-projects.ts'
+import { WEB_SNAPSHOT_SCOPE_ENV, resolveWebSnapshotScope } from './scripts/web-snapshot-scope.ts'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
+
+const webSnapshotScope = resolveWebSnapshotScope(process.env[WEB_SNAPSHOT_SCOPE_ENV])
 
 // Web browser lane: real host entry points, built-client interaction snapshots,
 // and replayed keyless e2e scenarios outside the unit/e2e includes. Linux PR CI
@@ -31,7 +34,7 @@ export default defineConfig({
       'apps/web/tests/**/*.snapshot.ts',
       'packages/experimental/inspector/tests/client-browser.e2e.ts',
       'packages/client/ui-device-info/tests/built-lib.e2e.ts',
-    ], configDefaults.exclude),
+    ], configDefaults.exclude, webSnapshotScope),
     // Local and record runs stay serial. CI runs workspace-mutating HMR and
     // dynamic Cordis lifecycle coverage before parallelizing the remaining files.
     testTimeout: 180_000,

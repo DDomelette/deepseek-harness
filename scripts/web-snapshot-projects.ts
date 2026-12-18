@@ -20,6 +20,7 @@
  * or path.
  */
 import { basename } from 'node:path'
+import { WEB_SNAPSHOT_FORK_FILES, type WebSnapshotScope } from './web-snapshot-scope.ts'
 
 /** Files that rewrite the shared build output, in the order the CI runner runs them alone. */
 export const WEB_SNAPSHOT_SERIAL_FILES: readonly string[] = [
@@ -113,16 +114,51 @@ export interface WebSnapshotProject {
 }
 
 /**
+ * Serial files for a browser scope.
+ * @param scope - upstream runs the complete corpus; fork runs only its required files.
+ * @returns Root-relative serial files selected by the scope.
+ */
+export function webSnapshotSerialFiles(scope: WebSnapshotScope = 'upstream'): readonly string[] {
+  return scope === 'fork'
+    ? WEB_SNAPSHOT_SERIAL_FILES.filter(file => WEB_SNAPSHOT_FORK_FILES.includes(file))
+    : WEB_SNAPSHOT_SERIAL_FILES
+}
+
+/**
+ * Vitest project filters for the parallel web snapshot pool.
+ * @param scope - upstream runs the complete pool; fork omits slice projects unless a selected file is sliced.
+ * @returns `--project` patterns for the selected pool.
+ */
+export function webSnapshotPoolProjects(scope: WebSnapshotScope = 'upstream'): readonly string[] {
+  return scope === 'fork' && webSnapshotSliceEntries(scope).length === 0 ? ['web'] : WEB_SNAPSHOT_POOL_PROJECTS
+}
+
+function webSnapshotSliceEntries(scope: WebSnapshotScope): Array<[string, number]> {
+  const entries = Object.entries(WEB_SNAPSHOT_SLICE_COUNTS)
+  return scope === 'fork'
+    ? entries.filter(([file]) => WEB_SNAPSHOT_FORK_FILES.includes(file))
+    : entries
+}
+
+/**
  * Projects of the web snapshot lane.
  * @param include - globs of every web snapshot file.
  * @param defaultExclude - Vitest's default exclude globs, which a project-level `exclude` replaces.
+ * @param scope - upstream runs the complete corpus; fork runs its required browser file list.
  * @returns the serial project, the main project, and one project per slice of each sliced file.
  */
-export function webSnapshotProjects(include: readonly string[], defaultExclude: readonly string[]): WebSnapshotProject[] {
+export function webSnapshotProjects(
+  include: readonly string[],
+  defaultExclude: readonly string[],
+  scope: WebSnapshotScope = 'upstream',
+): WebSnapshotProject[] {
+  const mainInclude = scope === 'fork' ? WEB_SNAPSHOT_FORK_FILES : include
+  const serialFiles = webSnapshotSerialFiles(scope)
+  const slices = webSnapshotSliceEntries(scope)
   return [
-    { extends: true, test: { name: WEB_SNAPSHOT_SERIAL_PROJECT, include: [...WEB_SNAPSHOT_SERIAL_FILES] } },
-    { extends: true, test: { name: 'web', include: [...include], exclude: [...defaultExclude, ...WEB_SNAPSHOT_SERIAL_FILES, ...Object.keys(WEB_SNAPSHOT_SLICE_COUNTS)] } },
-    ...Object.entries(WEB_SNAPSHOT_SLICE_COUNTS).flatMap(([file, count]) =>
+    { extends: true, test: { name: WEB_SNAPSHOT_SERIAL_PROJECT, include: [...serialFiles] } },
+    { extends: true, test: { name: 'web', include: [...mainInclude], exclude: [...defaultExclude, ...serialFiles, ...slices.map(([file]) => file)] } },
+    ...slices.flatMap(([file, count]) =>
       Array.from({ length: count }, (_, index): WebSnapshotProject => ({
         extends: true,
         test: {

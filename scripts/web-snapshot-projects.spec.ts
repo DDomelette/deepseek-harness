@@ -9,8 +9,11 @@ import {
   parseWebSnapshotShard,
   sliceOfTest,
   sliceProjectName,
+  webSnapshotPoolProjects,
   webSnapshotProjects,
+  webSnapshotSerialFiles,
 } from './web-snapshot-projects.ts'
+import { WEB_SNAPSHOT_FORK_FILES, resolveWebSnapshotScope } from './web-snapshot-scope.ts'
 
 describe('web snapshot test slices', () => {
   it('assigns tests to slices round-robin by depth-first index', () => {
@@ -42,6 +45,34 @@ describe('web snapshot test slices', () => {
       const slices = projects.filter(project => project.test.include.includes(file)).map(project => project.test.name)
       expect(slices, file).toEqual(Array.from({ length: count }, (_, index) => sliceProjectName(file, index + 1)))
     }
+  })
+
+  it('rejects an unknown browser scope', () => {
+    expect(() => resolveWebSnapshotScope('headless')).toThrow(
+      'DSH_WEB_SNAPSHOT_SCOPE must be upstream or fork, got "headless".',
+    )
+  })
+
+  it('plans only existing, unique fork browser files', () => {
+    expect(new Set(WEB_SNAPSHOT_FORK_FILES).size).toBe(WEB_SNAPSHOT_FORK_FILES.length)
+    for (const file of WEB_SNAPSHOT_FORK_FILES) expect(existsSync(file), file).toBe(true)
+    expect(WEB_SNAPSHOT_FORK_FILES).toContain('apps/web/tests/phone-pairing.e2e.ts')
+    expect(WEB_SNAPSHOT_FORK_FILES).toContain('apps/web/tests/chat-preset.snapshot.ts')
+    expect(WEB_SNAPSHOT_FORK_FILES).not.toContain('apps/web/tests/remote-connection.e2e.ts')
+    expect(WEB_SNAPSHOT_FORK_FILES).not.toContain('apps/web/tests/settings-appearance.e2e.ts')
+    expect(WEB_SNAPSHOT_FORK_FILES).not.toContain('apps/web/tests/plugin-sticky-motion.e2e.ts')
+  })
+
+  it('builds the fork project from its retained browser files only', () => {
+    const projects = webSnapshotProjects(['apps/web/tests/**/*.e2e.ts'], ['**/node_modules/**'], 'fork')
+    const main = projects.find(project => project.test.name === 'web')
+
+    expect(main?.test.include).toEqual([...WEB_SNAPSHOT_FORK_FILES])
+    expect(main?.test.exclude).toContain('apps/web/tests/client-plugin-live.e2e.ts')
+    expect(projects.some(project => project.test.name.startsWith('web-slice:'))).toBe(false)
+    expect(projects.filter(project => project.test.include.includes('apps/web/tests/remote-connection.e2e.ts'))).toEqual([])
+    expect(webSnapshotSerialFiles('fork')).toEqual(['apps/web/tests/client-plugin-live.e2e.ts'])
+    expect(webSnapshotPoolProjects('fork')).toEqual(['web'])
   })
 })
 

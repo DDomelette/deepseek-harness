@@ -15,6 +15,7 @@ import { COVERAGE_EXEMPT_ENV, coverageExemptHeavySuites } from './coverage-exemp
 import { COVERAGE_PARTITIONS_ENV, COVERAGE_SHARD_ENV, parseCoveragePartitionCount, parseCoverageShard } from './coverage-partitions.ts'
 import { LOCAL_TEST_PARALLELISM_CAP, defaultParallelism, describeDefaultParallelism } from './parallelism.ts'
 import { pnpmInvocation } from './pnpm-invocation.ts'
+import { WEB_SNAPSHOT_SCOPE_ENV, resolveWebSnapshotScope } from './web-snapshot-scope.ts'
 
 /** A named aggregate exposed by the gate runner. */
 export type Mode =
@@ -696,6 +697,9 @@ function ciBenchPrebuiltGates(): Gate[] {
 
 function webSnapshotGate(needs: string[], after?: string[]): Gate {
   const order = after === undefined ? { needs } : { needs, after }
+  const scope = resolveWebSnapshotScope(process.env[WEB_SNAPSHOT_SCOPE_ENV])
+  const scopeEnv = scope === 'fork' ? { [WEB_SNAPSHOT_SCOPE_ENV]: scope } : {}
+  const scopeDisplay = scope === 'fork' ? ` ${WEB_SNAPSHOT_SCOPE_ENV}=fork` : ''
   const workerRaw = process.env.DSH_WEB_SNAPSHOT_WORKERS
   if (workerRaw !== undefined && workerRaw !== '') {
     const workers = Number.parseInt(workerRaw, 10)
@@ -704,16 +708,16 @@ function webSnapshotGate(needs: string[], after?: string[]): Gate {
     }
     return pnpmScript('web-snapshot', 'test:web:ci', {
       label: 'web browser snapshot',
-      displayCommand: `DSH_SNAPSHOT=replay DSH_WEB_SNAPSHOT_WORKERS=${workers} pnpm run test:web:ci`,
-      env: { DSH_SNAPSHOT: 'replay' },
+      displayCommand: `DSH_SNAPSHOT=replay${scopeDisplay} DSH_WEB_SNAPSHOT_WORKERS=${workers} pnpm run test:web:ci`,
+      env: { DSH_SNAPSHOT: 'replay', ...scopeEnv },
       ...order,
       streamOutput: true,
     })
   }
   return pnpmScript('web-snapshot', 'test:web:built', {
     label: 'web browser snapshot',
-    displayCommand: 'DSH_SNAPSHOT=replay pnpm run test:web:built',
-    env: { DSH_SNAPSHOT: 'replay' },
+    displayCommand: `DSH_SNAPSHOT=replay${scopeDisplay} pnpm run test:web:built`,
+    env: { DSH_SNAPSHOT: 'replay', ...scopeEnv },
     ...order,
   })
 }

@@ -1261,22 +1261,35 @@ describe('Node 24 lane ownership', () => {
     })
   })
 
-  it('drops the upstream browser corpus from a fork consumer lane', () => {
+  it('keeps a fork-scoped browser gate in the consumer lane', () => {
     const subject = withEnv('DSH_WEB_SNAPSHOT_SCOPE', 'fork',
       () => withPnpmEntrypoint(() => gatesForMode('ci-consumers')))
 
-    expect(subject.map(item => item.id)).not.toContain('web-snapshot')
-    // The rest of the consumer lane still runs.
-    expect(subject.map(item => item.id)).toEqual([
-      'build',
-      'node-compat',
-      'publint',
-      'snapshot',
-      'expected-output',
-      'doc-typecheck',
-      'node-next-types',
-      'built-bin-smoke',
-    ])
+    expect(subject.find(item => item.id === 'web-snapshot')).toMatchObject({
+      displayCommand: 'DSH_SNAPSHOT=replay DSH_WEB_SNAPSHOT_SCOPE=fork pnpm run test:web:built',
+      env: { DSH_SNAPSHOT: 'replay', DSH_WEB_SNAPSHOT_SCOPE: 'fork' },
+    })
+  })
+
+  it('scopes restored-artifact fork web snapshots without dropping the gate', () => {
+    const subject = withEnv('DSH_WEB_SNAPSHOT_SCOPE', 'fork',
+      () => withPnpmEntrypoint(() => gatesForMode('ci-web-snapshot-prebuilt')))
+
+    expect(subject.map(item => item.id)).toEqual(['web-snapshot'])
+    expect(subject[0]).toMatchObject({
+      env: { DSH_SNAPSHOT: 'replay', DSH_WEB_SNAPSHOT_SCOPE: 'fork' },
+    })
+  })
+
+  it('passes the fork scope into the parallel web snapshot gate', () => {
+    const subject = withEnv('DSH_WEB_SNAPSHOT_SCOPE', 'fork',
+      () => withEnv('DSH_WEB_SNAPSHOT_WORKERS', '4',
+        () => withPnpmEntrypoint(() => gatesForMode('ci-web-snapshot-prebuilt'))))
+
+    expect(subject[0]).toMatchObject({
+      displayCommand: 'DSH_SNAPSHOT=replay DSH_WEB_SNAPSHOT_SCOPE=fork DSH_WEB_SNAPSHOT_WORKERS=4 pnpm run test:web:ci',
+      env: { DSH_SNAPSHOT: 'replay', DSH_WEB_SNAPSHOT_SCOPE: 'fork' },
+    })
   })
 })
 
