@@ -309,7 +309,6 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'schedule': 'schedule.md',
   'llm': 'llm-streaming.md',
   'llm-pi-ai': 'llm-streaming.md',
-  loader: 'boot.md',
   'mcp-manager': 'mcp.md',
   'mcp-servers': 'mcp.md',
   notes: 'workspace.md',

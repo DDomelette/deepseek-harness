@@ -7166,14 +7166,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'options', description: 'the full request. A LOOP-built request carries the process-local {@link markAgentLoopRequest} identity and arrives deep-frozen (mutation throws): its content is a pure function of the session log (the reconstructability Agent Note), so listeners read it, never rewrite it. Hand-built calls do not carry that marker; callers own their request inputs and must keep them unchanged until the stream settles.' }],
   },
   {
-    name: 'loader/volatile-update',
-    mode: 'emit',
-    signature: '\'loader/volatile-update\'(paths: readonly (readonly string[])[]): void',
-    summary: 'Volatile config values were committed into the running fiber without a remount.',
-    description: 'Volatile config values were committed into the running fiber without a remount. Declared here because this package does not load the Loader\'s own event declarations; a Loader that declares it merges as an identical overload.',
-    parameters: [{ name: 'paths', description: 'changed paths, each an array of object keys.' }],
-  },
-  {
     name: 'mcp-manager/status',
     mode: 'parallel',
     signature: '\'mcp-manager/status\'(name: string, status: McpManagedServerStatus): void | Promise<void>',
