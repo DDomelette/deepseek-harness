@@ -9,13 +9,19 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { chromium, devices, type Page, type WebSocket } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
+import { resolveWebSnapshotScope, WEB_SNAPSHOT_SCOPE_ENV } from '../../../scripts/web-snapshot-scope.ts'
 import { launchRemoteConnectionFixture } from './remote-connection-fixture.ts'
 import { fixtureUserPrompts, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { connectFreshWorkspace, openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
 const RC_ENABLE_OVERLAY = fileURLToPath(new URL('./remote-connection-enabled.overlay.yml', import.meta.url))
+// Fork CI retains the seven generic Token/Device Hub cases; the QR, pairing and
+// Remote connection settings cases encode the retired upstream owner-pairing UI.
+const forkScope = resolveWebSnapshotScope(process.env[WEB_SNAPSHOT_SCOPE_ENV]) === 'fork'
+const renewalMethods = forkScope ? ['Token'] as const : ['Token', 'QR'] as const
+const reconnectIssuers = forkScope ? ['Token'] as const : ['QR', 'Token'] as const
 
-it.skipIf(webSnapshotMode() === 'record').each(['Token', 'QR'] as const)('acknowledges a pending event after another tab renews the %s cookie', async (method) => {
+it.skipIf(webSnapshotMode() === 'record').each(renewalMethods)('acknowledges a pending event after another tab renews the %s cookie', async (method) => {
   const fixture = fileURLToPath(new URL('../../../snapshots/web/approval-composer/session.v3.jsonl', import.meta.url))
   const scaffold = await launchWebScaffold({
     replayFixture: fixture, compareReplaySession: false,
@@ -362,7 +368,7 @@ async function openRemoteSettings(page: Page) {
   return settings
 }
 
-it.each(['QR', 'Token'])('keeps one device row while a browser reconnects with its existing %s cookie', async (issuer) => {
+it.each(reconnectIssuers)('keeps one device row while a browser reconnects with its existing %s cookie', async (issuer) => {
   const { owner, phone, browser, fixture } = await remoteBrowsers(false, ZH_BROWSER_LOCALE)
   const url = issuer === 'QR' ? (await webRpc<{ url: string }>(owner, 'remoteConnection/create')).url : fixture.authenticatedUrl
   const profile = await loginProfile(await phone.newPage(), url)
@@ -410,7 +416,7 @@ it.each(['QR', 'Token'])('keeps one device row while a browser reconnects with i
   expect(await rows.count()).toBe(1)
 })
 
-it('centers the QR sign-in status while the phone exchanges its invitation', async () => {
+it.skipIf(forkScope)('centers the QR sign-in status while the phone exchanges its invitation', async () => {
   const { owner, phone, fixture } = await remoteBrowsers()
   const ticket = await webRpc<{ url: string }>(owner, 'remoteConnection/create')
   const target = await phone.newPage()
@@ -464,7 +470,7 @@ it('centers the QR sign-in status while the phone exchanges its invitation', asy
   }
 })
 
-it('registers browser-provided device details for Token, QR and pairing over HTTPS', async () => {
+it.skipIf(forkScope)('registers browser-provided device details for Token, QR and pairing over HTTPS', async () => {
   const { owner, browser, fixture } = await remoteBrowsers(true, ZH_BROWSER_LOCALE)
   const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
   const reported = {
@@ -597,7 +603,7 @@ async function rootStatus(page: Page): Promise<number> {
   return page.evaluate(async () => (await fetch('./', { cache: 'no-store' })).status)
 }
 
-it('signs out pairing, QR and Token credentials registered to the same browser profile', async () => {
+it.skipIf(forkScope)('signs out pairing, QR and Token credentials registered to the same browser profile', async () => {
   const { owner, ownerSocket, phone, fixture } = await remoteBrowsers()
   const applicant = await phone.newPage()
 
@@ -650,7 +656,7 @@ it('signs out pairing, QR and Token credentials registered to the same browser p
   expect(ownerSocket.isClosed()).toBe(false)
 })
 
-it('revokes a QR login while its phone is offline and refuses the returning browser', async () => {
+it.skipIf(forkScope)('revokes a QR login while its phone is offline and refuses the returning browser', async () => {
   const { owner, phone, browser, fixture } = await remoteBrowsers()
   const manager = await browser.newPage()
   const invitation = (page: Page) => webRpc<{ url: string }>(page, 'remoteConnection/create')
@@ -671,7 +677,7 @@ it('revokes a QR login while its phone is offline and refuses the returning brow
   expect(managerSocket.isClosed()).toBe(false)
 })
 
-it('withdraws the login link from an idle settings panel when another browser signs its device out', async () => {
+it.skipIf(forkScope)('withdraws the login link from an idle settings panel when another browser signs its device out', async () => {
   const { owner, phone, fixture } = await remoteBrowsers(false, ZH_BROWSER_LOCALE)
   const target = await phone.newPage()
   const ticket = await webRpc<{ url: string }>(owner, 'remoteConnection/create')
@@ -725,7 +731,7 @@ it('withdraws the login link from an idle settings panel when another browser si
   expect(await copy.isEnabled()).toBe(true)
 })
 
-it('manages a second browser from Remote connection settings on wide and narrow screens', async () => {
+it.skipIf(forkScope)('manages a second browser from Remote connection settings on wide and narrow screens', async () => {
   const { owner, ownerSocket, phone, fixture } = await remoteBrowsers(false, ZH_BROWSER_LOCALE)
   const target = await phone.newPage()
   await openGateway(target, fixture.authenticatedUrl)

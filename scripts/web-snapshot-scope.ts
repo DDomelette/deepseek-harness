@@ -30,6 +30,8 @@ export const WEB_SNAPSHOT_FORK_FILES: readonly string[] = [
   'apps/web/tests/skills-settings.e2e.ts',
   // Shared suites guarding approved D1-D4 behavior and the retained fork settings.
   'apps/web/tests/additional-locales.e2e.ts',
+  // Seven generic Token/Device Hub cases; its QR, pairing and Remote connection settings cases stay upstream-only.
+  'apps/web/tests/browser-device-profiles.e2e.ts',
   'apps/web/tests/agent-preset-authoring.e2e.ts',
   'apps/web/tests/client-plugin-live.e2e.ts',
   'apps/web/tests/deepseek-messages-settings.e2e.ts',

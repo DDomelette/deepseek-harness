@@ -57,6 +57,7 @@ describe('web snapshot test slices', () => {
     expect(new Set(WEB_SNAPSHOT_FORK_FILES).size).toBe(WEB_SNAPSHOT_FORK_FILES.length)
     for (const file of WEB_SNAPSHOT_FORK_FILES) expect(existsSync(file), file).toBe(true)
     expect(WEB_SNAPSHOT_FORK_FILES).toContain('apps/web/tests/phone-pairing.e2e.ts')
+    expect(WEB_SNAPSHOT_FORK_FILES).toContain('apps/web/tests/browser-device-profiles.e2e.ts')
     expect(WEB_SNAPSHOT_FORK_FILES).toContain('apps/web/tests/chat-preset.snapshot.ts')
     expect(WEB_SNAPSHOT_FORK_FILES).not.toContain('apps/web/tests/remote-connection.e2e.ts')
     expect(WEB_SNAPSHOT_FORK_FILES).not.toContain('apps/web/tests/settings-appearance.e2e.ts')
