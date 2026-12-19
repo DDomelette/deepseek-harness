@@ -10,7 +10,7 @@ English | [中文](2026-10-19-modal-tab-trap-counts-rendered-controls.zh.md)
 
 ## Decision
 
-`packages/client/ui-primitives/src/useModalLayer.ts` keeps the focusable query and the `[inert]`/`[hidden]` filter, and adds `rendered(element)` to the Tab candidate filter. A candidate counts only when it and its ancestors render:
+`packages/client/ui-primitives/src/client/useModalLayer.ts` keeps the focusable query and the `[inert]`/`[hidden]` filter, and adds `rendered(element)` to the Tab candidate filter. A candidate counts only when it and its ancestors render:
 
 - `visibility: hidden` excludes the control itself, while an inner `visibility: visible` inside a hidden ancestor stays reachable, because the control resolves its own inherited value.
 - `display: none` and `content-visibility: hidden` exclude the control and everything under an ancestor that declares them; neither hides in an overridable way, so the ancestor walk stops at the first declaration.

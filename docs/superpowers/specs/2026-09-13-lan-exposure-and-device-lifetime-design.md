@@ -8,8 +8,8 @@
 
 `dsh web` 默认绑定所有网卡，手机经配对接入，认证凭据是设备 cookie。它等价于 shell 凭据：拿到它就等于在电脑上以操作者身份执行命令。今天的实现有三个具体缺口：
 
-1. **寿命写死在 cookie 载荷里。** `packages/client/connection/src/browser-auth.ts` 的 `issueDeviceCookie()` 用 `expiresAt = 签发时刻 + deviceCookieMaxAgeDays` 生成签名载荷；随附默认是 `180`（`packages/client/connection/src/index.ts` 的 `deviceCookieMaxAgeDays`）。除重新配对之外没有任何续期路径，也不区分设备。
-2. **每设备不可控。** 登记表 `client-connection/paired-devices`（`packages/client/connection/src/devices.ts`，v1）每条只有 `{ id, label, registeredAt, lastSeenAt }`，它只回答「这台设备还算不算数」；吊销是唯一手段。
+1. **寿命写死在 cookie 载荷里。** `packages/host/authentication-token/src/browser-auth.ts` 的 `issueDeviceCookie()` 用 `expiresAt = 签发时刻 + deviceCookieMaxAgeDays` 生成签名载荷；随附默认是 `180`（`packages/client/connection/src/index.ts` 的 `deviceCookieMaxAgeDays`）。除重新配对之外没有任何续期路径，也不区分设备。
+2. **每设备不可控。** 登记表 `client-connection/paired-devices`（`packages/bundle/mob/src/devices.ts`，v1）每条只有 `{ id, label, registeredAt, lastSeenAt }`，它只回答「这台设备还算不算数」；吊销是唯一手段。
 3. **暴露面默认最大。** 绑定所有网卡 + 明文 HTTP + 180 天凭据，且启动警告只说「只在可信网络使用」，没有给出可操作的收窄办法。
 
 ## 决策

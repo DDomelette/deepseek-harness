@@ -236,8 +236,8 @@ git commit -m "docs(web): document phone access as a dsh web capability"
 ### Task B1: cookie v2(带 deviceId)与设备登记表
 
 **Files:**
-- Modify: `packages/client/connection/src/browser-auth.ts`
-- Test: `packages/client/connection/tests/browser-auth.host.spec.ts`
+- Modify: `packages/host/authentication-token/src/browser-auth.ts`
+- Test: `packages/host/authentication-token/tests/browser-auth.host.spec.ts`
 
 **Interfaces:**
 - Produces:
@@ -266,8 +266,8 @@ git commit -m "feat(connection): carry a revocable device id in the browser cook
 ### Task B2: 设备登记表的写入与吊销
 
 **Files:**
-- Create: `packages/client/connection/src/devices.ts`
-- Test: `packages/client/connection/tests/devices.host.spec.ts`
+- Create: `packages/bundle/mob/src/devices.ts`
+- Test: `packages/bundle/mob/tests/devices.host.spec.ts`
 
 **Interfaces:**
 - Produces: `listDevices()`、`registerDevice({ label, ttlDays })`、`revokeDevice(id)`、`touchDevice(id)`(写回节流 ≥1 小时)。

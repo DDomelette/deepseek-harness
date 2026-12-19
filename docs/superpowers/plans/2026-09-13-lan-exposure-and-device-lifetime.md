@@ -28,9 +28,9 @@
 ### Task 1: Registry lifetime fields
 
 **Files:**
-- Modify: `packages/client/connection/src/device-types.ts`
-- Modify: `packages/client/connection/src/devices.ts`
-- Test: `packages/client/connection/tests/devices.host.spec.ts`
+- Modify: `packages/bundle/mob/src/device-types.ts`
+- Modify: `packages/bundle/mob/src/devices.ts`
+- Test: `packages/bundle/mob/tests/devices.host.spec.ts`
 
 **Interfaces:**
 - Consumes: `CredentialRecord` payload `{version: 1, devices: PairedDevice[]}` as `devicesOf` parses it today.
@@ -38,7 +38,7 @@
 
 - [x] **Step 1: Write the failing tests**
 
-In `packages/client/connection/tests/devices.host.spec.ts`, add the round-trip test inside `describe('listDevices')` after the existing 'reads the registered devices in stored order' case:
+In `packages/bundle/mob/tests/devices.host.spec.ts`, add the round-trip test inside `describe('listDevices')` after the existing 'reads the registered devices in stored order' case:
 
 ```text
   it('round-trips the lifetime fields and leaves a legacy entry unchanged', async () => {
@@ -61,13 +61,13 @@ Then add these payloads to the `payloads` array of the existing 'fails loud on a
 
 - [x] **Step 2: Run the tests to verify they fail**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/devices.host.spec.ts`
+Run: `pnpm exec vitest run packages/bundle/mob/tests/devices.host.spec.ts`
 
 Expected: FAIL — the round-trip case loses `lifetimeDays`/`expiresAt` (the parsed entry is `{id, label, registeredAt, lastSeenAt}`), and the four new malformed payloads resolve instead of rejecting.
 
 - [x] **Step 3: Extend the declaration**
 
-In `packages/client/connection/src/device-types.ts`, replace the `PairedDevice` interface with:
+In `packages/bundle/mob/src/device-types.ts`, replace the `PairedDevice` interface with:
 
 ```text
 /** One device approved through the pairing handshake. */
@@ -93,7 +93,7 @@ export interface PairedDevice {
 
 - [x] **Step 4: Parse and validate the fields**
 
-In `packages/client/connection/src/devices.ts`, replace `deviceOf` with:
+In `packages/bundle/mob/src/devices.ts`, replace `deviceOf` with:
 
 ```text
 function deviceOf(value: unknown): PairedDevice {
@@ -128,22 +128,22 @@ function deviceOf(value: unknown): PairedDevice {
 
 - [x] **Step 5: Run the tests to verify they pass**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/devices.host.spec.ts`
+Run: `pnpm exec vitest run packages/bundle/mob/tests/devices.host.spec.ts`
 
 Expected: PASS — 6 cases green, including the four new malformed payloads.
 
 - [x] **Step 6: Commit**
 
 ```bash
-git add packages/client/connection/src/device-types.ts packages/client/connection/src/devices.ts packages/client/connection/tests/devices.host.spec.ts
+git add packages/bundle/mob/src/device-types.ts packages/bundle/mob/src/devices.ts packages/bundle/mob/tests/devices.host.spec.ts
 git commit -m "feat(client-connection): store a lifetime window on paired devices"
 ```
 
 ### Task 2: Re-schedule one device
 
 **Files:**
-- Modify: `packages/client/connection/src/devices.ts`
-- Test: `packages/client/connection/tests/devices.host.spec.ts`
+- Modify: `packages/bundle/mob/src/devices.ts`
+- Test: `packages/bundle/mob/tests/devices.host.spec.ts`
 
 **Interfaces:**
 - Consumes: `PairedDevice.lifetimeDays`/`expiresAt` from Task 1; `writeDevices`, `listDevices`, `malformed`.
@@ -151,7 +151,7 @@ git commit -m "feat(client-connection): store a lifetime window on paired device
 
 - [x] **Step 1: Write the failing test**
 
-In `packages/client/connection/tests/devices.host.spec.ts`, extend the import from `../src/devices.ts` with `setDeviceLifetime`, then add this case inside `describe('paired-device registry writes')` after the revoke case:
+In `packages/bundle/mob/tests/devices.host.spec.ts`, extend the import from `../src/devices.ts` with `setDeviceLifetime`, then add this case inside `describe('paired-device registry writes')` after the revoke case:
 
 ```text
   it('re-schedules one device and restarts its countdown', async () => {
@@ -187,13 +187,13 @@ Then add `setDeviceLifetime` to the existing 'fails loud instead of overwriting 
 
 - [x] **Step 2: Run the test to verify it fails**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/devices.host.spec.ts`
+Run: `pnpm exec vitest run packages/bundle/mob/tests/devices.host.spec.ts`
 
 Expected: FAIL — `setDeviceLifetime` is not exported (`TypeError: setDeviceLifetime is not a function`) and the malformed-registry case rejects with that same TypeError instead of `/paired-devices/u`.
 
 - [x] **Step 3: Implement the write**
 
-In `packages/client/connection/src/devices.ts`, add the day constant next to `TOUCH_THROTTLE_MILLISECONDS`:
+In `packages/bundle/mob/src/devices.ts`, add the day constant next to `TOUCH_THROTTLE_MILLISECONDS`:
 
 ```text
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
@@ -226,29 +226,29 @@ export async function setDeviceLifetime(
 
 - [x] **Step 4: Run the test to verify it passes**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/devices.host.spec.ts`
+Run: `pnpm exec vitest run packages/bundle/mob/tests/devices.host.spec.ts`
 
 Expected: PASS — 8 cases green.
 
 - [x] **Step 5: Commit**
 
 ```bash
-git add packages/client/connection/src/devices.ts packages/client/connection/tests/devices.host.spec.ts
+git add packages/bundle/mob/src/devices.ts packages/bundle/mob/tests/devices.host.spec.ts
 git commit -m "feat(client-connection): re-schedule one paired device"
 ```
 
 ### Task 3: The registry is the device-lifetime authority
 
 **Files:**
-- Modify: `packages/client/connection/src/browser-auth.ts`
-- Modify: `packages/client/connection/src/devices.ts`
+- Modify: `packages/host/authentication-token/src/browser-auth.ts`
+- Modify: `packages/bundle/mob/src/devices.ts`
 - Modify: `packages/client/connection/src/rpc-host.ts`
 - Modify: `packages/client/connection/src/index.ts`
 - Modify: `docs/config-catalog.md`
 - Modify: `docs/config-catalog.zh.md`
 - Modify: `docs/config-catalog.i18n.yaml`
-- Test: `packages/client/connection/tests/browser-auth.host.spec.ts`
-- Test: `packages/client/connection/tests/devices.host.spec.ts`
+- Test: `packages/host/authentication-token/tests/browser-auth.host.spec.ts`
+- Test: `packages/bundle/mob/tests/devices.host.spec.ts`
 - Test: `packages/client/connection/tests/node-half.host.spec.ts`
 
 **Interfaces:**
@@ -257,7 +257,7 @@ git commit -m "feat(client-connection): re-schedule one paired device"
 
 - [x] **Step 1: Write the failing tests**
 
-In `packages/client/connection/tests/browser-auth.host.spec.ts`, add the day constant under the imports:
+In `packages/host/authentication-token/tests/browser-auth.host.spec.ts`, add the day constant under the imports:
 
 ```text
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
@@ -374,7 +374,7 @@ then replace the existing 'mints a v2 cookie bound to the authority and the conf
     })
 ```
 
-In `packages/client/connection/tests/devices.host.spec.ts`, give `registerDevice` its window argument in the registration case:
+In `packages/bundle/mob/tests/devices.host.spec.ts`, give `registerDevice` its window argument in the registration case:
 
 ```text
     const first = await registerDevice(credentials(store), { label: 'HUAWEI JAD-AL50' }, 30)
@@ -430,13 +430,13 @@ In `packages/client/connection/tests/node-half.host.spec.ts`, extend the `../src
 
 - [x] **Step 2: Run the tests to verify they fail**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/browser-auth.host.spec.ts packages/client/connection/tests/devices.host.spec.ts packages/client/connection/tests/node-half.host.spec.ts`
+Run: `pnpm exec vitest run packages/host/authentication-token/tests/browser-auth.host.spec.ts packages/bundle/mob/tests/devices.host.spec.ts packages/client/connection/tests/node-half.host.spec.ts`
 
 Expected: FAIL — the registry-window cookie case gets `Max-Age=15552000` (the 180-day policy) instead of `2592000`, `auth.deviceLifetimeDays` is `undefined`, the shortening case still authenticates, `registerDevice` drops its third argument, `device.lifetimeDays` is `undefined`, and `Config({}).deviceLifetimeDays` is `undefined` while `Config({deviceLifetimeDays: 0})` resolves.
 
 - [x] **Step 3: Write the registry window at registration**
 
-In `packages/client/connection/src/devices.ts`, replace `registerDevice` with:
+In `packages/bundle/mob/src/devices.ts`, replace `registerDevice` with:
 
 ```text
 /**
@@ -477,7 +477,7 @@ In `packages/client/connection/src/rpc-host.ts`, pass the configured window in `
 
 - [x] **Step 4: Make the registry the authority in `BrowserAuth`**
 
-In `packages/client/connection/src/browser-auth.ts`, change the imports to:
+In `packages/host/authentication-token/src/browser-auth.ts`, change the imports to:
 
 ```text
 import { PairedDeviceId } from './device-brand.ts'
@@ -739,7 +739,7 @@ pnpm run verify-translation-pairing --write docs/config-catalog.md
 
 - [x] **Step 7: Run the tests to verify they pass**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/browser-auth.host.spec.ts packages/client/connection/tests/devices.host.spec.ts packages/client/connection/tests/node-half.host.spec.ts`
+Run: `pnpm exec vitest run packages/host/authentication-token/tests/browser-auth.host.spec.ts packages/bundle/mob/tests/devices.host.spec.ts packages/client/connection/tests/node-half.host.spec.ts`
 
 Expected: PASS — every case green, including the two new `node-half` cases.
 
@@ -759,9 +759,9 @@ git commit -m "feat(client-connection): make the paired-device registry the life
 ### Task 4: Refresh an aligned device cookie on index requests
 
 **Files:**
-- Modify: `packages/client/connection/src/browser-auth.ts`
+- Modify: `packages/host/authentication-token/src/browser-auth.ts`
 - Modify: `packages/client/connection/src/rpc.ts`
-- Test: `packages/client/connection/tests/browser-auth.host.spec.ts`
+- Test: `packages/host/authentication-token/tests/browser-auth.host.spec.ts`
 - Test: `packages/api/gateway/tests/gateway.host.spec.ts`
 - Test: `packages/api/gateway/tests/gateway-stream.host.spec.ts`
 
@@ -771,7 +771,7 @@ git commit -m "feat(client-connection): make the paired-device registry the life
 
 - [x] **Step 1: Write the failing tests**
 
-In `packages/client/connection/tests/browser-auth.host.spec.ts`, replace the `response()` helper with a recorder that also stages headers, the way node merges them into `writeHead`:
+In `packages/host/authentication-token/tests/browser-auth.host.spec.ts`, replace the `response()` helper with a recorder that also stages headers, the way node merges them into `writeHead`:
 
 ```text
 function response(): { value: ConnectionIndexResponse; state: ResponseState } {
@@ -876,7 +876,7 @@ In `packages/api/gateway/tests/gateway.host.spec.ts` and `packages/api/gateway/t
 
 - [x] **Step 2: Run the tests to verify they fail**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/browser-auth.host.spec.ts`
+Run: `pnpm exec vitest run packages/host/authentication-token/tests/browser-auth.host.spec.ts`
 
 Expected: FAIL — the extension case gets `'serve'` but `state.headers` holds no `set-cookie`, so `refreshed` is `undefined` and `toMatch` throws on it.
 
@@ -901,7 +901,7 @@ export interface ConnectionIndexResponse {
 
 - [x] **Step 4: Refresh on the index path**
 
-In `packages/client/connection/src/browser-auth.ts`, replace the no-token tail of `authorizeIndex` (the `if (this.isAuthenticated(req)) return 'serve'` line) with:
+In `packages/host/authentication-token/src/browser-auth.ts`, replace the no-token tail of `authorizeIndex` (the `if (this.isAuthenticated(req)) return 'serve'` line) with:
 
 ```text
     if (this.authorizeIndexCookie(req, res)) return 'serve'
@@ -934,14 +934,14 @@ and add these two methods after `isAuthenticated`:
 
 - [x] **Step 5: Run the tests to verify they pass**
 
-Run: `pnpm exec vitest run packages/client/connection/tests/browser-auth.host.spec.ts packages/api/gateway/tests/gateway.host.spec.ts packages/api/gateway/tests/gateway-stream.host.spec.ts`
+Run: `pnpm exec vitest run packages/host/authentication-token/tests/browser-auth.host.spec.ts packages/api/gateway/tests/gateway.host.spec.ts packages/api/gateway/tests/gateway-stream.host.spec.ts`
 
 Expected: PASS — the refresh case sees `Max-Age=5184000`, the refused case stages nothing, and both gateway suites compile and pass with their staged-header stub.
 
 - [x] **Step 6: Commit**
 
 ```bash
-git add packages/client/connection/src/browser-auth.ts packages/client/connection/src/rpc.ts packages/client/connection/tests/browser-auth.host.spec.ts packages/api/gateway/tests/gateway.host.spec.ts packages/api/gateway/tests/gateway-stream.host.spec.ts
+git add packages/host/authentication-token/src/browser-auth.ts packages/client/connection/src/rpc.ts packages/host/authentication-token/tests/browser-auth.host.spec.ts packages/api/gateway/tests/gateway.host.spec.ts packages/api/gateway/tests/gateway-stream.host.spec.ts
 git commit -m "feat(client-connection): refresh a device cookie on index requests"
 ```
 

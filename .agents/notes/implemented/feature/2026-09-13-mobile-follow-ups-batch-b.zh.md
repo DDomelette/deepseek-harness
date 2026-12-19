@@ -16,7 +16,7 @@ Escape 只有一条归属规则：按该键自行关闭的界面消费该键，�
 
 `apps/web/tests/support.ts` 为三个会调整窗口并测量会话几何的 web e2e 套件导出 `settleViewport(page, viewport, options?)` 与 `readSettledWidth(locator)`。`settleViewport` 应用视口，等待收起标记到达该宽度应呈现的状态，然后轮询会话列的实际渲染宽度，直到连续三帧一致；`readSettledWidth` 采样定位元素的布局宽度，直到连续三次读数一致。两者之所以存在，是因为跨过侧边栏断点会动画框架轨道，而输入卡片跟随过渡中的列，因此单次采样可能捕捉到静止布局从不会有的动画中途重叠。行为未变：`composer-tab-geometry.e2e.ts`、`plan-control-row.e2e.ts` 与 `sidebar-right.e2e.ts` 在同样的 34 处调用点调用共享辅助函数。
 
-两个覆盖手机屏幕的固定定位浮层把安全区 inset 当作自身间距。`packages/client/ui-primitives/src/Modal.module.css` 为固定层四边加上 `max(24px, env(safe-area-inset-*))` 内边距，因此设备预留更多空间时卡片的 24px 留白加宽到该 inset，其遮罩改为 `position: fixed`，因此仍覆盖内边距让卡片避开的那两条区域。`packages/client/ui-settings-general/src/client/SettingsRoot.module.css` 在 `box-sizing: border-box` 下为手机面板加上 `padding: env(safe-area-inset-*)`，因此顶栏避开已安装 PWA 的状态栏，滚动窗格止于主屏指示条之上。报告零 inset 的设备渲染两者的结果与桌面视口完全一致。
+两个覆盖手机屏幕的固定定位浮层把安全区 inset 当作自身间距。`packages/client/ui-primitives/src/client/Modal.module.css` 为固定层四边加上 `max(24px, env(safe-area-inset-*))` 内边距，因此设备预留更多空间时卡片的 24px 留白加宽到该 inset，其遮罩改为 `position: fixed`，因此仍覆盖内边距让卡片避开的那两条区域。`packages/client/ui-settings-general/src/client/SettingsRoot.module.css` 在 `box-sizing: border-box` 下为手机面板加上 `padding: env(safe-area-inset-*)`，因此顶栏避开已安装 PWA 的状态栏，滚动窗格止于主屏指示条之上。报告零 inset 的设备渲染两者的结果与桌面视口完全一致。
 
 ## 曾考虑的替代方案
 

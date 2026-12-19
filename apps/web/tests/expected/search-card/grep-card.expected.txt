@@ -1,6 +1,6 @@
 kind=matches
 summary=Showing 9 of 42 matches · 3 files
-file=packages/client/ui-primitives/src/SearchBlock.tsx3
+file=packages/client/ui-primitives/src/client/SearchBlock.tsx3
 file=packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx4
 line=16: export const DEFAULT_SEARCH_MAX_LINES = 16
 line=138: export function SearchBlock(props: SearchBlockProps) {
@@ -11,7 +11,7 @@ line=78:       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'grep
 expand=… 4 more lines
 recovery=Found 9 of 42 matches
 
-packages/client/ui-primitives/src/SearchBlock.tsx
+packages/client/ui-primitives/src/client/SearchBlock.tsx
 Line 16: export const DEFAULT_SEARCH_MAX_LINES = 16
 Line 138: export function SearchBlock(props: SearchBlockProps) {
 Line 141:   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => new Set())
