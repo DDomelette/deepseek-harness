@@ -14,7 +14,7 @@ A probe rendered inside the failing page pinned the failing step: `urlHost=(empt
 
 `protocolOf` reads the authority out of the address text: it requires the case-insensitive `dsh-resource://` prefix, takes everything up to the first `/`, `?`, or `#`, and returns it lower-cased — or `undefined` when there is no authority or the address is not a resource address. `new URL` no longer participates, so no engine's parser decides whether an address names a protocol.
 
-Client code must not read a `dsh-resource://` address through `new URL`. The URL specification leaves a non-special scheme's authority to the implementation, implementations disagree, and the resource model's key must not move with them. [`packages/client/resources`](../../../../packages/client/resources/README.md) owns the grammar; [the client resource model](../architecture/2026-09-05-client-resource-model.md) records the model this key belongs to.
+Client code must not read a `dsh-resource://` address through `new URL`. The URL specification leaves a non-special scheme's authority to the implementation, implementations disagree, and the resource model's key must not move with them. [`packages/client/resources`](../../../../packages/client/resources/README.md) owns the grammar; [the client resource model](../../archived/architecture/2026-09-05-client-resource-model.md) records the model this key belongs to.
 
 ## Alternatives considered
 

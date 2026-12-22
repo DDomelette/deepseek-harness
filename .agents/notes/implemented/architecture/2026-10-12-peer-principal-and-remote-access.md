@@ -31,7 +31,7 @@ One general mechanism is needed:
 
 | Layer | Concept | Example | Cardinality |
 |---|---|---|---|
-| Authorization | principal: the caller identity that permission decisions read | `share-viewer{shareId, actor}` proven by a share token; the local user `{ kind: 'owner' }` | one principal has N peers |
+| Authorization | principal: the caller identity that permission decisions read | `share-viewer{shareId, actor}` proven by a share token; the local user `{ kind: 'owner' }`; a paired phone `mobile-device{deviceId}` | one principal has N peers |
 | Connection | peer: the lifetime scope of one connection | a browser connection, one connection of a liveshare viewer | one peer per connection |
 
 | Concern | Layer |
@@ -89,11 +89,11 @@ wireStream.open(endpoint, payload, uplink, peer: PeerScope, signal)          // 
 | Rule | Detail |
 |---|---|
 | Every path names its Peer | Network paths take it from `admit()`; in-process paths receive it from the caller. Gateway deletes `operatorPeer()` and `request.peer ?? …` and never creates a Peer |
-| Browser connections share `browserPeer` | Every browser connection shares one Peer, and every use site names `connection.browserPeer` explicitly; there is no fallback variable. The in-page Host (webworker-runtime) also passes `browserPeer` explicitly |
-| In-process Host automation | Code that calls Remote methods creates its own Peer with `createPeer({ principal })`. No production caller exists yet, so no fixed Host Peer is pre-provisioned |
-| Multiple Peers | Each `createPeer()` returns an independent Peer; liveshare is to create one per viewer connection (wired on the #3854 side) |
+| Browser connections share `browserPeer` | Owner browser connections share one Peer, and every use site names `connection.browserPeer` explicitly; there is no fallback variable. The in-page Host (webworker-runtime) also passes `browserPeer` explicitly. Paired phones are admitted as their own `mobile-device` Peers ([mobile-device decision](2026-12-16-mobile-device-principal-and-owner-administration.md)) |
+| In-process Host automation | Code that calls Remote methods creates its own Peer with `createPeer({ principal })`. `dsh-mob` admits each paired phone through `createPeer()`; no fixed Host Peer is pre-provisioned |
+| Multiple Peers | Each `createPeer()` returns an independent Peer; liveshare creates one per viewer connection and `dsh-mob` keeps one per paired device |
 | Interaction participation | `Peer(owner, { principal, interactions? })` and `createPeer()` default omitted `interactions` to `answer`. `none` refuses `$events` and `$events/result` for every principal, even owner; this is independent of method-level RBAC. Answering owner Peers receive waterfalls, and non-owner Peers receive only RBAC-authorized broadcasts and cannot answer |
-| Exact Fetch routes | Exact routes such as file-upload, present-open, media-references, session-log-export, and inspector bypass the Gateway; the shared Fetch handler answers 403 to every non-owner Peer |
+| Exact Fetch routes | Exact routes such as file-upload, present-open, media-references, session-log-export, and inspector bypass the Gateway; a route's optional `access` predicate may admit a non-owner through `remoteAccess`, and without one the shared Fetch handler answers 403 to every non-owner Peer. File upload declares the predicate for `fileUploads/upload`. |
 
 ### Identity types
 
@@ -235,8 +235,8 @@ The table lists the endpoints #3854 viewers use and where their resources come f
 | `workspace/follow` | `global` | no resource | yes: Workspaces and Sessions |
 | `session/control` | `global` | no resource | yes: Sessions |
 | `session/list` | `global` (`_request` has no `sessionId`) | no resource | yes: Session rows |
-| `session/modelCatalog` | `global` | no resource | no |
-| `session/canOpenWorkspacePath` | `global` | no resource | no |
+| `models/catalog` | `global` | no resource | no |
+| `desktopFiles/canOpen` | `global` | no resource | no |
 | `llm/listConfigurableProviders` | `global` | no resource | no |
 | `llm/listProviders` | `global` | no resource | no |
 | `commands/list` | session: `args.agentId` (the Agent lookup's wire field) | Agent lookup `resource: 'session'` | no |
@@ -343,7 +343,7 @@ class RemoteAccessService {            // ctx.remoteAccess; Remote namespace rem
 The `share-viewer` principal that liveshare declares shows that the derivation from business state to bindings stays in the business package; `shares` in the example stands for the share state the business package holds in memory:
 
 ```text
-const globalReader    = { name: 'share:global-reader',    resource: 'global',    actions: ['session/list', 'session/control', 'workspace/follow', 'session/modelCatalog', 'llm/listProviders', 'commands/list'] }
+const globalReader    = { name: 'share:global-reader',    resource: 'global',    actions: ['session/list', 'session/control', 'workspace/follow', 'models/catalog', 'llm/listProviders', 'commands/list'] }
 const sessionReader   = { name: 'share:session-reader',   resource: 'session',   actions: ['session/page', 'session/follow', 'session/list', 'session/control', 'workspace/follow', 'commands/list', 'event:api-session/status', 'event:api-session/added'] }
 const workspaceReader = { name: 'share:workspace-reader', resource: 'workspace', actions: ['workspace/follow'] }
 const forker          = { name: 'share:forker',           resource: 'session',   actions: ['session/fork'] }
@@ -500,7 +500,7 @@ GlobalStandardProps.useWorkspaceAccess: (workspaceId: WorkspaceId, action: Remot
 |---|---|
 | Only in-process Host code supplies a principal, when it creates a Peer | `PeerScope.principal` is read-only; `createPeer()` has no route |
 | No wire field can set or override a principal | Principals never come from args, the envelope, headers, the query, or cookies. Extra top-level args fields fail `assertExactArguments`; the payload must be exactly `{ args }`; [`clientRequestSchema`](../../../../packages/client/connection/src/rpc-schema.ts) drops unknown envelope fields; a same-named field inside a request body is business data |
-| Browser network admission yields the owner | Connections that pass [browser token authentication](2026-08-24-browser-token-authentication.md) receive `browserPeer` |
+| Token browser admission yields the owner | Connections that pass [browser token authentication](../../implemented/architecture/2026-08-24-browser-token-authentication.md) receive the owner `browserPeer`; `dsh-mob`'s provider admits a paired phone as its own `mobile-device` Peer ([mobile-device decision](2026-12-16-mobile-device-principal-and-owner-administration.md)) |
 | No implicit Peer | Neither the Gateway nor Connection supplies a default Peer; required parameters expose a missing Peer at compile time |
 | A disposed Peer cannot dispatch | `gateway/peer-disposed` |
 | A non-owner cannot call without authorization | A call is allowed only when a binding's role explicitly lists the action and its resource matches; a kind without a policy is refused; the Gateway depends on `remoteAccess` and does not start without it |
@@ -559,16 +559,16 @@ The review rule's home is the "`@Remote` marks capability methods" section of [R
 - Liveshare integration (declaring `share-viewer`, one Peer per viewer connection, defining roles and registering a policy, removing `origin` / `prompt/origin` / `READ_ENDPOINTS`) happens on the #3854 side.
 - `session/cancel` ownership checks, the fork `childSessionId`, and `ToolExecutionInput.turn` do not change.
 - Precise resource recognition (for example, the Typert generator locating request fields by branded id type and writing them into descriptors): this change uses the `resource` that lookups and Contexts declare, default fields, and `resources` readers, and resource resolution can later be replaced without changing the policy interface.
-- Answering 403 to every non-owner on exact Fetch routes is temporary; each route is to declare its own access rule later.
+- Exact Fetch routes answer 403 to a non-owner by default; a route owns its `access` predicate. File upload is the current non-owner predicate; other exact routes remain owner-only.
 - The resource declaration of subagent `prompt` is open: its request fields are `parentSessionId` / `childSessionId`, so it currently resolves to `global`. The producer records `source.principal` for in-process callers; no role lists it, so non-owners cannot reach it through the Gateway.
-- Predefined and aggregate roles: when a second non-owner principal kind appears, domain packages declare the generic roles a method belongs to (such as `session:viewer`) with `@Remote({ roles })`, and each policy binds those roles; roles are currently defined by the business package as explicit action lists.
+- Predefined and aggregate roles: non-owner principal kinds are managed by their business packages (liveshare's `share-viewer` and `dsh-mob`'s `mobile-device`), so roles remain explicit action lists owned by those packages; a shared role registry would let methods a new package declares enter another principal's reach automatically.
 
 ### Relation to existing Notes
 
-- [Remote duplex stream](2026-09-19-remote-duplex-stream.md): partially superseded. The replaced parts are "the Peer records no identity or permission", "this Host has exactly one Peer, the operator", "an in-process carrier without a Peer means the operator", and its alternative stating that "the Access mechanism is business semantics"; the rest (the duplex stream, uplink, and `ctx.invocation` binding) stands. Both Notes stay active and cross-linked, and that Note's current facts are updated.
-- [Browser token authentication](2026-08-24-browser-token-authentication.md): unaffected. Its rejection of per-method privilege concerns owner authentication; an authenticated browser is still the owner and is not checked per method.
-- [Typert Remote method calls](2026-08-02-typert-remote-method-calls.md): unaffected; `@Remote` and `@RemoteScope` gain optional `resources` readers (the second argument of `@RemoteScope` may be `{ name?, resources? }`), read only by the Gateway's access check, and change neither endpoint naming, call modes, nor generated artifacts.
-- [Producer-owned message sources](2026-09-09-producer-owned-message-sources.md): unaffected; the producer that builds a source writes `principal`.
+- [Remote duplex stream](../../implemented/architecture/2026-09-19-remote-duplex-stream.md): partially superseded. The replaced parts are "the Peer records no identity or permission", "this Host has exactly one Peer, the operator", "an in-process carrier without a Peer means the operator", and its alternative stating that "the Access mechanism is business semantics"; the rest (the duplex stream, uplink, and `ctx.invocation` binding) stands. Both Notes stay active and cross-linked, and that Note's current facts are updated.
+- [Browser token authentication](../../implemented/architecture/2026-08-24-browser-token-authentication.md): unaffected. Its rejection of per-method privilege concerns owner authentication; an authenticated browser is still the owner and is not checked per method.
+- [Typert Remote method calls](../../implemented/architecture/2026-08-02-typert-remote-method-calls.md): unaffected; `@Remote` and `@RemoteScope` gain optional `resources` readers (the second argument of `@RemoteScope` may be `{ name?, resources? }`), read only by the Gateway's access check, and change neither endpoint naming, call modes, nor generated artifacts.
+- [Producer-owned message sources](../../../../docs/subsystems/session.md): unaffected; the producer that builds a source writes `principal`.
 
 ## Alternatives considered
 
@@ -596,7 +596,7 @@ The review rule's home is the "`@Remote` marks capability methods" section of [R
 
 **Resource inheritance (GCP style: a grant on `global` or on a Workspace covers lower resources).** List methods allowed by a `global` grant must decide each item, and inheritance would make any `global` grant imply every Session; without inheritance, a binding grants each resource explicitly.
 
-**A role registry and predefined aggregate roles.** The only non-owner principal today is managed by one business package, so roles can be plain values of that package; aggregate roles would let methods a new package declares enter a share viewer's reach automatically, so they wait for a second non-owner principal kind.
+**A role registry and predefined aggregate roles.** Non-owner principal kinds are managed by their business packages (`share-viewer` by liveshare, `mobile-device` by `dsh-mob`), so roles can be plain values of those packages; aggregate roles would let methods a new package declares enter another principal's reach automatically, so they wait for a shared registry.
 
 **Conditions attached to a role's actions.** A role stays reusable plain data; a refinement by business state belongs to the binding that grants the role to a principal.
 
@@ -632,7 +632,7 @@ The review rule's home is the "`@Remote` marks capability methods" section of [R
 |---|---|---|
 | The wire tries to set a principal (top-level args, a payload sibling, the envelope, inside the request body) | The first two fail argument or payload validation; the rest are dropped or treated as business data; `invocation.peer` remains the admitted Peer | Gateway host spec |
 | Every call path names its Peer | `InvokeRemoteRequest.peer`, the `wireStream.open` peer, `fetch(request, peer)`, and the `bridge` peer are required; the Gateway has no fallback; the `/api` route passes `admission.peer` | typecheck, Connection host spec |
-| Browser connections and `createPeer()` | `browserPeer` has the owner principal; each `createPeer()` returns an independent Peer released with the Context that read Connection; exact routes answer 403 to non-owners | Connection host spec |
+| Browser connections and `createPeer()` | `browserPeer` has the owner principal; each `createPeer()` returns an independent Peer released with the Context that read Connection; exact routes answer 403 to non-owners without an access predicate, and file upload admits a `mobile-device` through its predicate | Connection host spec, mob host spec |
 | Disposed Peers | Later unary, stream, and `$events` dispatches fail with `gateway/peer-disposed`, also when the wire payload is malformed; its streams end; a running unary call completes; other Peers are unaffected | Gateway host spec |
 | Check order | The owner calls any method normally without reading a policy; a method no role lists refuses non-owners with `remote-access/denied` (`no-allow`); the access check precedes lookups, so a refused call activates no Session | Gateway host spec |
 | Policy registration | One policy per non-owner principal kind, and a second registration throws; once the disposer withdraws it, that kind is refused with `no-allow`; it is withdrawn with its fiber | remote-access host spec |

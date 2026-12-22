@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Manage MCP servers in the Plugins section of Web Settings. Inspect connection status and tool availability, search the roster, and add, configure, enable, disable, or delete a server. Secret values are write-only; the Host applies accepted settings changes.
+Manage MCP servers in the MCP section of Web Settings. Inspect connection status and tool availability, search the roster, and add, configure, enable, disable, or delete a server. Secret values are write-only; the Host applies accepted settings changes.
 
 ## Table of Contents
 
@@ -54,5 +54,3 @@ None; this package neither assembles nor sends a provider request.
 ### Dev Note
 
 None.
-
-No runtime invariant companion is published. The package validates inputs at registration or writes and exposes no second authoritative state to compare against an independent event stream.

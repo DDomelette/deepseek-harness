@@ -15,11 +15,11 @@
   en: 86061e5578d06871
   zh: 08eb605fcd38329d
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/two-layers-principal-and-peer:
-  en: 6663ea33561eee82
-  zh: 722fd3b8fae0ef90
+  en: 45ad078c6df91918
+  zh: 9fa82693ad2c5144
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/peer-model:
-  en: d9ac7c94e40c2494
-  zh: fa6f5e6690b2fb90
+  en: 43023337f3fb39c6
+  zh: 538e51cd0218b99e
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/identity-types:
   en: 31430c5b95295ead
   zh: 8f4ba35b4406558d
@@ -36,8 +36,8 @@
   en: d50ae22978165c57
   zh: 8c1fcfb7dc2d3367
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/method-level-access-control/endpoint-resources:
-  en: 582f5f527ecc58c8
-  zh: 4a4b68361de2dcf0
+  en: f2af4474fc1cd37b
+  zh: 03fca2565b063c9d
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/method-level-access-control/roles-bindings-and-policies-deepseek-ai-dsh-api-remote-access:
   en: e57f396239ea9f56
   zh: ddb26278b1521ceb
@@ -60,8 +60,8 @@
   en: 7be28cd7e19e5377
   zh: 30b5aee957271d6c
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/security-invariants:
-  en: 2094587c320b6ccc
-  zh: 3a1d2a6b343500f4
+  en: 4e6661bf0a3e0df0
+  zh: 4075e4b31bbfbd9b
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/recording-the-message-source:
   en: 2ee3abed24d418f4
   zh: 25653dd24b95c220
@@ -69,20 +69,20 @@
   en: e9a2e0d1534b8fe7
   zh: 085813c0b2b3c0d8
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/out-of-scope-and-future-work:
-  en: a84e07716719e3b5
-  zh: 9649ccb4a035a1df
+  en: 26dc373c3bef2adf
+  zh: 3210f556be9cfe6f
 /agent-note-peer-principals-and-method-level-remote-access-control/decision/relation-to-existing-notes:
-  en: 305ec45a7cd85ed7
-  zh: d2cd4209a56b1d0c
+  en: ff6f78e6f521d1f1
+  zh: 8dea8a5f16a5fbd9
 /agent-note-peer-principals-and-method-level-remote-access-control/alternatives-considered:
-  en: 60da38bca6e9c3d6
-  zh: 61ea578fe8185b61
+  en: b72a288e8967ad33
+  zh: 5e7e3b8e9ac09035
 /agent-note-peer-principals-and-method-level-remote-access-control/consequences:
   en: 89452c3c3f042e75
   zh: 9bcad00a60c65303
 /agent-note-peer-principals-and-method-level-remote-access-control/consequences/verification:
-  en: d7d0909974609247
-  zh: 6ebf20714f8d545b
+  en: eb773710b277b2a0
+  zh: e26bcae0d19a39b5
 /agent-note-peer-principals-and-method-level-remote-access-control/consequences/costs-and-limits:
   en: 1e254cec680b1a37
   zh: 06a31e057ba965aa

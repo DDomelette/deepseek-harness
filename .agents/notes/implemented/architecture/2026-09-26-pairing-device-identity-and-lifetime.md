@@ -11,7 +11,7 @@ The pairing panel registered every approved phone under the label derived from i
 ## Decision
 
 - **MAC fingerprint via ARP.** The approval route reads the claiming phone's remote address from `PairingSessions.sourceOf` — recorded alongside the agent on the mandatory screen claim — and resolves it through the system ARP table (`arp -a` on Windows, `arp -n` elsewhere). The phone just talked to the Host, so its entry is fresh; a missing or stale entry, a non-IPv4 source, or a platform without `arp` stores no MAC rather than failing the approval. The resolved MAC is normalized to lowercase colon form and validated against that shape at the registry's durable-record boundary.
-- **Rename.** `renameDevice` relabels an active or binned entry through the same read-modify-write as every other registry mutation, exposed as `POST /pair/devices/label` (non-empty, at most 64 characters, same loopback-and-session guard) and an inline rename input on the device row.
+- **Rename.** `renameDevice` relabels an active or binned entry through the same read-modify-write as every other registry mutation, exposed as `POST /pair/devices/label` (non-empty, at most 64 characters, same admitted owner-principal guard) and an inline rename input on the device row.
 - **Credential lifetime dropdown.** The panel collapses presets and the arbitrary-days box into one *Credential lifetime* menu — 1/7/30/90-day presets with a pinned *Custom…* entry that unfolds the day-count row.
 - **One-day default.** `deviceLifetimeDays` defaults to 1, so a pairing the operator never revisits expires the next day instead of a month later; the 1–365 range is unchanged.
 

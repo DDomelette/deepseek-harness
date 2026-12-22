@@ -55,6 +55,7 @@ Web bundle 挂载这一行，[Session Controller](../../api/session-controller/R
 | `session-not-found` | 目标既不是 live 会话也未持久化，并且没有计划。 |
 | `session-running` | 目标或后代已附加，或在删除期间被附加；details 携带 `runningSessionIds`。 |
 | `session-has-descendants` | 未允许递归删除。 |
+| `session-deletion-unsupported` | 所挂载的持久化后端无法永久删除会话；不会开始删除计划。 |
 
 <a id="model-experience"></a>
 ## 模型体验
@@ -79,10 +80,9 @@ Web bundle 挂载这一行，[Session Controller](../../api/session-controller/R
 
 - 该服务不会取消运行中的会话；调用方需先取消。
 - 仅当未挂载 `workspaceRegistry` 时才跳过 workspace 清理。
+- 所挂载的持久化后端必须支持永久删除。SQLite 后端会以 `session-deletion-unsupported` 拒绝该操作；JSONL 是支持删除的后端。
 
 <a id="dev-note"></a>
 ### 开发备注
 
 无。
-
-不发布运行时不变量伴随插件。本包在注册或写入处验证输入，不暴露可与独立事件流比对的第二份权威状态。

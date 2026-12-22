@@ -147,5 +147,3 @@ await mock.streams.drained('session/follow')
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。mock 只应答测试注册的端点并记录观察到的调用，断言全部属于配置它的测试，因此这里没有被独立观测会分歧的关系。

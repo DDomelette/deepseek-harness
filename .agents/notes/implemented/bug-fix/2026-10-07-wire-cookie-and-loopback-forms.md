@@ -10,7 +10,7 @@ Two Tier 3 defects lived on the wire between a browser and the Host.
 
 The bridge built its response headers with `Object.fromEntries(response.headers.entries())`. `set-cookie` is the one response header that may repeat — a route that sets two cookies produced two header entries, and the object kept only the last — and `writeHead(status, headers)` then replaced whatever the request path had staged with `setHeader`, which is exactly how a device-cookie renewal is staged before the route runs. A renewal could therefore be dropped by the same response that triggered it, and a route's own cookies could lose all but one value.
 
-Loopback classification knew fewer forms than the platforms report. `isLoopbackHostname` accepted `localhost` and `[::1]` only, so `localhost.` — the absolute form of the same name, which a browser may send — and an IPv4-mapped literal such as `[::ffff:7f00:1]` were treated as remote authorities; `isLoopbackPeer` accepted `::1` only, so a dual-stack listener reporting a v4 loopback peer as `::ffff:127.0.0.1` failed the loopback check that guards pairing decisions.
+Loopback classification knew fewer forms than the platforms report. `isLoopbackHostname` accepted `localhost` and `[::1]` only, so `localhost.` — the absolute form of the same name, which a browser may send — and an IPv4-mapped literal such as `[::ffff:7f00:1]` were treated as remote authorities; `isLoopbackPeer` accepted `::1` only, so a dual-stack listener reporting a v4 loopback peer as `::ffff:127.0.0.1` failed the mapped-loopback classification.
 
 ## Decision
 
@@ -30,4 +30,4 @@ The bridge collects response headers itself: every `set-cookie` value is kept in
 
 ## Consequences
 
-A response that both renews a device cookie and sets its own reaches the client with every cookie, in a defined order. A browser that addressed the GUI as `localhost.` or through a mapped literal is recognized as local, so its pairing decisions pass the same fence a plain `127.0.0.1` does, while a mapped LAN address stays remote. Both backlog items this note owns are marked fixed in the [pairing backlog](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.md).
+A response that both renews a device cookie and sets its own reaches the client with every cookie, in a defined order. A browser that addressed the GUI as `localhost.` or through a mapped literal is recognized as local, so its pages pass the same request-source fence a plain `127.0.0.1` does, while a mapped LAN address stays remote; pairing decisions themselves are owner-principal decisions. Both backlog items this note owns are marked fixed in the [pairing backlog](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.md).

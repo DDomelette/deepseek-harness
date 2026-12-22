@@ -12,7 +12,7 @@ A bundle patch can mount its own Host runtime package. With a linked pnpm instal
 
 The [roster reader](../../../../packages/test-support/client-runtime/src/assembly/bundle-roster.ts) recognizes a bundle's own package name at its manifest anchor and uses that real manifest. Other package lookups retain the interleaved dependency-directory search: a dependency next to any bundle wins over an unrelated ancestor package. Host-only rows are filtered after manifest discovery, including a bundle's own runtime row.
 
-The [Client package topology](2026-08-15-client-shells-and-dynamic-packages.md) continues to own production loading. This decision concerns metadata discovery by the Node-only test assembly.
+The [Client package topology](../../archived/architecture/2026-08-15-client-shells-and-dynamic-packages.md) continues to own production loading. This decision concerns metadata discovery by the Node-only test assembly.
 
 ## Alternatives considered
 

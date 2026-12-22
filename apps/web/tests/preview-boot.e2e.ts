@@ -8,7 +8,8 @@
  * Two milestones prove that happened — the host's `tree active` boot line,
  * whose lowering contract must be the one this checkout's packer emits, and the
  * workspace hero, which paints only after the client tree comes up over the
- * tunnel. The same page opens the seeded Workspace and showcase Session,
+ * tunnel. A first prompt answers from the keyless mock model without an API-key
+ * prompt. The same page opens the seeded Workspace and showcase Session,
  * verifies its tool/subagent/history examples, then writes through the
  * settings and credentials providers. That keeps the upstream Chokidar
  * instances exercised over the Worker filesystem implementation. The same
@@ -43,15 +44,19 @@ import {
 import {
   VFS_EXAMPLE_SESSION_IDS,
   VFS_EXAMPLE_REASONING,
+  VFS_EXAMPLE_QUOTES_TITLE,
   VFS_EXAMPLE_SPACING_TITLE,
+  VFS_EXAMPLE_TABLES_TITLE,
   VFS_EXAMPLE_WRAPPED_COMMAND,
   buildVfsExampleFiles,
 } from '../../../packages/experimental/webworker-runtime/tests/vfs-example-fixture.ts'
 import { captureStableAria, compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, REPO_ROOT, saveFailureShot } from './support.ts'
+import {
+  expandOwningTurnProcess, hideSessionPanel, newEnglishPage, REPO_ROOT, saveFailureShot,
+  showSessionPanel,
+} from './support.ts'
 
 const DIST_ROOT = fileURLToPath(new URL('../dist', import.meta.url))
-
 /** Where the client looks for the image: the runtime's own name, beside the page. */
 const IMAGE_FILE = join(DIST_ROOT, 'preview', IMAGE_FILE_NAME)
 
@@ -74,6 +79,9 @@ const SESSION_INSPECTOR_MODULE = '@deepseek-ai/dsh-experimental-session-inspecto
 /** Package whose terminal chunk the page requests through `require.async`. */
 const TERMINAL_PACKAGE = '@deepseek-ai/dsh-client-ui-sidebar-terminal'
 const TERMINAL_CHUNK = `node_modules/${TERMINAL_PACKAGE}/lib/client.terminal.js`
+
+/** Fixed reply of the keyless mock model the preview image's profile patch selects. */
+const PREVIEW_MOCK_REPLY = 'This Preview starts on a mock model that needs no API key. To chat with a real model, add an API key in Settings → Models, then select its model.'
 
 /** Stable labels authored by the deterministic VFS example fixture. */
 const SHOWCASE_TITLE = 'WebWorker Preview Showcase'
@@ -200,6 +208,7 @@ function requireVfsAssets(): PreviewAssets {
     version: PREVIEW_FIXTURE_MANIFEST_VERSION,
     defaultFixture: fixtures[0]?.id ?? null,
     fixtures,
+    links: [],
   }
   writeAsset(`preview/${PREVIEW_FIXTURE_MANIFEST_FILE}`, `${JSON.stringify(fixtureManifest, null, 2)}\n`)
   return { overrides, manifest, cleanup: () => { rmSync(directory, { recursive: true, force: true }) } }
@@ -325,7 +334,6 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
   })
   try {
     await page.goto(`${origin}/preview.html`, { waitUntil: 'domcontentloaded' })
-    expect(await page.evaluate(() => document.baseURI)).toBe(`${origin}/`)
     await page.getByRole('heading', { name: 'Choose Preview data' }).waitFor()
     expect(await page.locator('input[name="preview-source"][value="vfs-example"]').isChecked()).toBe(true)
     expect(await page.getByText('Empty environment', { exact: true }).count()).toBe(1)
@@ -350,12 +358,16 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     const continueButton = page.getByRole('button', { name: 'Continue' })
     await continueButton.waitFor({ timeout: HERO_TIMEOUT_MS })
     await continueButton.click()
-    await page.getByRole('button', { name: 'Add API Key', exact: true }).click()
-    const configureLater = page.getByRole('button', { name: 'Configure later' })
-    await configureLater.waitFor({ timeout: 30_000 })
-    await configureLater.click()
-    await page.locator('[data-composer-input][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
-      .waitFor({ timeout: 30_000 })
+    // The image's profile patch starts new Agents on the keyless mock model and
+    // keeps the API-key prompt closed, so a first prompt answers without a key.
+    const composer = page.locator('[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
+    await composer.waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Mock model' }).waitFor({ timeout: 30_000 })
+    expect(await page.getByRole('button', { name: 'Add API Key', exact: true }).count()).toBe(0)
+    await composer.click()
+    await page.keyboard.type('hello')
+    await page.keyboard.press('Enter')
+    await page.getByText(PREVIEW_MOCK_REPLY, { exact: true }).first().waitFor({ timeout: 30_000 })
 
     const exercised = await page.evaluate(async ({ seededSessionId, seededSessionTitle }) => {
       type Result<T> = { result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } } }
@@ -472,9 +484,11 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     const sessions = page.getByRole('tree', { name: 'Sessions' })
     const showcase = sessions.getByRole('treeitem').filter({ hasText: SHOWCASE_TITLE })
     await expect.poll(() => showcase.count(), { timeout: 15_000 }).toBe(1)
-    // The current-generation spacing sample ships beside the showcase and must be listed cold.
-    const spacingSample = sessions.getByRole('treeitem').filter({ hasText: VFS_EXAMPLE_SPACING_TITLE })
-    await expect.poll(() => spacingSample.count(), { timeout: 15_000 }).toBe(1)
+    // The current-generation root samples ship beside the showcase and must be listed cold.
+    for (const title of [VFS_EXAMPLE_SPACING_TITLE, VFS_EXAMPLE_TABLES_TITLE, VFS_EXAMPLE_QUOTES_TITLE]) {
+      const sample = sessions.getByRole('treeitem').filter({ hasText: title })
+      await expect.poll(() => sample.count(), { timeout: 15_000 }).toBe(1)
+    }
     // The packed deployment ships the Schedule rows, and the preview storage
     // seeds the showcase Session with active tasks.
     expect(await showcase.locator('[data-session-schedule-mark]').count()).toBe(1)
@@ -502,7 +516,7 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     }
 
     const wrappedCall = page.locator('[data-chat-call-id="preview-wrapped-bash"]')
-    await wrappedCall.locator('[data-sample="bash"]').click()
+    await wrappedCall.locator('[data-sample="bash"] [data-disclosure-row]').click()
     const terminal = wrappedCall.locator('[data-terminal]')
     const originalWidth = await terminal.evaluate(element => element.style.width)
     try {
@@ -512,7 +526,8 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
       await commands.first().scrollIntoViewIfNeeded()
       const geometry = await commands.first().evaluate((element) => {
         const prompt = element.parentElement!
-        const header = element.closest('[class*="_header_"]')!
+        const header = element.closest('[data-terminal-banner]')
+        if (header === null) throw new Error('wrapped preview command has no terminal banner')
         header.scrollTop = 0
         const dot = prompt.querySelector('[data-state="done"]')
         if (dot === null) throw new Error('wrapped preview command has no successful status dot')
@@ -544,15 +559,19 @@ async function bootPreview(site: Site, manifest: ImageManifest, browser: Browser
     await preview.getByRole('heading', { name: 'Preview Workspace', exact: true }).waitFor({ state: 'visible' })
     expect(await preview.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['PREVIEW.md'])
 
-    const subagents = page.getByRole('button', { name: '2 subagents', exact: true })
-    await subagents.waitFor({ timeout: 15_000 })
-    await subagents.hover()
-    const catalog = page.getByRole('tree', { name: 'Subagent sessions' })
-    await catalog.getByRole('treeitem', { name: /Review preview architecture/ }).waitFor()
-    await catalog.getByRole('treeitem', { name: /Continue preview verification/ }).waitFor()
-    await catalog.press('Escape')
+    const subagents = (await showSessionPanel(page)).locator('[data-session-panel-section="subagents"]')
+    await subagents.locator('[data-activity-row]').filter({ hasText: /Review preview architecture/ }).waitFor()
+    await subagents.locator('[data-activity-row]').filter({ hasText: /Continue preview verification/ }).waitFor()
+    await hideSessionPanel(page)
 
-    await page.getByRole('button', { name: 'Load earlier', exact: true }).click()
+    // Auto-prefetch may already have published the page, and a pointer click can
+    // land on whatever moved under it; activate the control only while it still
+    // offers a page, then wait for the oldest seeded row.
+    const historyEdge = page.locator('[data-chat-history]')
+    await historyEdge.getByRole('button').evaluate((button) => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error('history control is not a button')
+      if (!button.disabled) button.click()
+    })
     await page.getByText(SHOWCASE_OLDEST, { exact: true }).waitFor({ timeout: 15_000 })
 
     await requestLazyChunk(page, site, manifest)
@@ -604,8 +623,8 @@ async function requestLazyChunk(page: Page, site: Site, manifest: ImageManifest)
 
 /**
  * Open the Plugins page, prove every optional bundle and installed plugin reads
- * its metadata, then switch each optional bundle on and off. Both changes apply
- * live; the session-titles layer applies after the base layers, and the
+ * its metadata, then switch each layerable optional bundle on and off. Both changes
+ * apply live; the session-titles layer applies after the base layers, and the
  * Inspector bundle runs Session Inspector without the NodeJS Inspector Worker.
  * @param page - Booted preview page.
  */
@@ -706,23 +725,15 @@ async function toggleOptionalBundles(page: Page): Promise<void> {
   })
   expect(result.optional.map(entry => entry.name).sort()).toEqual([...OPTIONAL_BUNDLES].sort())
   expect(result.optional.filter(entry => entry.enabled || entry.availability !== 'installation')).toEqual([])
-  expect(result.optional.filter(entry => entry.error !== null)).toEqual([
-    expect.objectContaining({ name: '@deepseek-ai/dsh-cua-bundle', error: { code: 'unsupported-platform' } }),
-  ])
+  expect(result.optional.filter(entry => entry.error !== null)).toEqual([])
   // Metadata resolves through the Worker's Node internal modules: every optional bundle shows its title and icon.
   expect(result.optional.filter(entry => entry.metaError !== null || entry.title !== 'object' || entry.icon !== 'string')).toEqual([])
   expect(result.inventoryErrors).toEqual([])
   console.info(`preview boot: optional bundle toggles ${JSON.stringify(result.toggles.map(({ name, enable, disable, error }) => ({ name, enable, disable, error })))}`)
-  expect(result.toggles.find(toggle => toggle.name === '@deepseek-ai/dsh-cua-bundle')).toMatchObject({
-    enable: 'failed', disable: 'applied', error: { code: 'unsupported-platform' },
-    changed: 0, inactive: [], restored: true,
-  })
-  // Computer Use refuses enablement on this non-macOS worker Host, as asserted above, so the generic check omits it.
-  const supported = result.toggles.filter(toggle => toggle.name !== '@deepseek-ai/dsh-cua-bundle')
-  expect(supported.filter(toggle => toggle.enable !== 'applied' || toggle.disable !== 'applied')
+  expect(result.toggles.filter(toggle => toggle.enable !== 'applied' || toggle.disable !== 'applied')
     .map(({ name, enable, disable }) => ({ name, enable, disable }))).toEqual([])
   // Each bundle changes Loader rows, every enabled row it changes runs, and switching it off restores the prior rows.
-  expect(supported.filter(toggle => toggle.changed === 0 || toggle.inactive.length > 0 || !toggle.restored)
+  expect(result.toggles.filter(toggle => toggle.changed === 0 || toggle.inactive.length > 0 || !toggle.restored)
     .map(({ name, changed, inactive, restored }) => ({ name, changed, inactive, restored }))).toEqual([])
   const pluginsWith = (bundle: string): Array<{ moduleName: string; enabled: boolean; fiberPhase: string | null }> =>
     result.toggles.find(toggle => toggle.name === bundle)?.plugins ?? []
@@ -804,7 +815,6 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
   })
   try {
     await page.goto(`${origin}/preview.html?preview-fixture=none`, { waitUntil: 'domcontentloaded' })
-    expect(await page.evaluate(() => document.baseURI)).toBe(`${origin}/`)
     expect(await page.getByRole('heading', { name: '选择 Preview 数据源' }).count()).toBe(0)
     const bootLine = await within(
       treeActive,
@@ -834,6 +844,24 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
       return body.result.value.items.length
     })
     expect(sessionCount).toBe(0)
+    const remoteStatus = await page.evaluate(async () => {
+      const transport = (globalThis as typeof globalThis & {
+        __DSH_TRANSPORT__?: { fetch(input: string, init: RequestInit): Promise<Response> }
+      }).__DSH_TRANSPORT__
+      if (transport === undefined) throw new Error('empty preview transport is absent after boot')
+      const response = await transport.fetch('/api/remoteConnection/status', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'client-request', rpcId: 'empty-preview-remote-status', method: 'remoteConnection/status',
+          payload: { args: { id: null } },
+        }),
+      })
+      return { status: response.status, body: await response.text() }
+    })
+    // D1 disables the upstream remote-connection plugin in the shipped profile;
+    // the empty preview must not expose its owner-pairing API.
+    expect(remoteStatus).toEqual({ status: 404, body: 'not found' })
     expect(pageErrors.map(error => error.message)).toEqual([])
     // One accepted static-host 404: the open-in-app availability read has no
     // host routes — the controller publishes an empty list and the header

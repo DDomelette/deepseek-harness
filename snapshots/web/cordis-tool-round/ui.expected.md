@@ -3,11 +3,11 @@
     - button "Use only Cordis tools. First" [disabled]
   - img
   - text: Standard mode
+  - button "Open the notes panel":
+    - img
   - button "More actions":
     - img
   - button "Open right sidebar":
-    - img
-  - button "Open the notes panel":
     - img
   - tablist:
     - tab "Chat" [selected]

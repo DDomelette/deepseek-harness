@@ -26,7 +26,7 @@ The group's single package carries both halves of the panel.
 
 | Package | Role |
 |---|---|
-| `notes/` | Web notes panel: collects text and screenshots from a session as notes, and has a configured model answer each one in its own conversation |
+| [`notes/`](notes/README.md) | Web notes panel: collects text and screenshots from a session as notes, and has a configured model answer each one in its own conversation |
 
 -----
 

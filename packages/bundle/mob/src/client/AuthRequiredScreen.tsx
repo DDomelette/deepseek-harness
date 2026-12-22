@@ -1,16 +1,18 @@
 /**
- * The screen a non-loopback browser sees when the Host served it the shell
- * without accepting a session — a device that was revoked, or one that never
- * paired — and the same screen when the credential lapses while the page is
- * open. Its own cookie is the only LAN credential, so the screen states that
- * the computer has to create a new pairing code.
+ * The overlay for a non-loopback browser whose device credential lapses while
+ * the application page is open. Target Hosts answer a fresh unauthenticated
+ * document with their minimal 401 instead of the shell, so the current live
+ * path is the connection failure; the boot-fact path remains for a page a
+ * future mob-owned prompt serves without an accepted session. Its own cookie
+ * is the only LAN credential, so the screen states that the computer has to
+ * create a new pairing code.
  */
 // Type-only: pulls the frame's slot declarations (shell.overlay).
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: the client Connection merge and its failure vocabulary.
 import type { ConnectionFailure } from '@deepseek-ai/dsh-client-connection/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './AuthRequiredScreen.module.css'
 
 /** Injected face: the reload that picks up a device cookie earned meanwhile. */
@@ -32,8 +34,10 @@ export type AuthRequiredScreenProps =
   & InjectFace<AuthRequiredScreenInjected>
 
 /**
- * Read the auth-required boot fact, written by `@deepseek-ai/dsh-host-frontend-static`.
- * @returns true only on a shell this Host served without accepting a session.
+ * Read the auth-required boot fact from a shell that carried it.
+ * @returns true only when a Host or mob-owned page set the global fact. The
+ * target 0.3.0 `frontend-static` does not set it; the live credential-failure
+ * overlay does not depend on it.
  */
 export function authRequiredBootFact(): boolean {
   return Reflect.get(globalThis, '__DSH_AUTH_REQUIRED__') === true

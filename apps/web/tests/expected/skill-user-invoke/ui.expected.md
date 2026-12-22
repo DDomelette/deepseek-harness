@@ -1,8 +1,9 @@
 - banner:
   - navigation "Session hierarchy": /user-invoke-demo @"meeting notes-this-i
   - text: Standard mode
-  - button "More actions"
+  - button "Session panel"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

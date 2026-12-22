@@ -87,7 +87,7 @@ kind: "package-reference"
 }
 ```
 
-`per-record` 表文档位于 `<root>/<unit>/<table>/<key>.json`，形式为 `{ "version": 1, "record": <value> }`；可选的全局值使用 `<root>/<unit>/global.json`。格式版本来自领域规范。
+`per-record` 表文档位于 `<root>/<unit>/<table>/<key>.json`，形式为 `{ "version": 1, "record": <value> }`；可选的全局值使用 `<root>/<unit>/global.json`。格式版本来自领域规范。写入产生单行紧凑 JSON，因此含数千条记录的单元打开时无需读取和解析缩进；读取也接受早期版本写入的缩进文档。
 
 ### 源码地图
 
@@ -111,7 +111,7 @@ kind: "package-reference"
 - [存储子系统](../../../docs/subsystems/storage.zh.md)——后端约定、领域语义与生成的 API。
 - [存储包映射](../README.zh.md)——家族的各包及其在仓库中的位置。
 - [SQLite 存储后端](../storage-sqlite/README.zh.md)——面向高频数据的定点更新介质。
-- [领域 KV 存储 Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)——后端家族背后的设计及其延期工作。
+- [领域 KV 存储 Agent Note](../../../.agents/notes/implemented/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)——后端家族背后的设计及其延期工作。
 
 -----
 
@@ -153,5 +153,3 @@ kind: "package-reference"
 Agent Note 把整单元重写的规模前提标记为风险：如果在被路由到 SQLite 之前，第二个消费方以千条记录规模落到本后端，重写成本会比预期更早显现。缓解办法是配置——把 `routes` 指向 SQLite 后端——而不是修改本包。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。本后端贡献配置根目录下的 `single` 与 `per-record` JSON 布局；后端注册由 storage hub 持有，写入顺序由各领域层自行持有。

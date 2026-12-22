@@ -45,7 +45,7 @@ Status: implemented
 "被引用但未定义"的差异中有三个名字不是坏引用，保持原样：
 
 - `--dsw-elevation-*` 是 `packages/client/ui-theme/src/styles/gradient-shadow-text.css` 注释里的通配写法，用来说明逐元素重新绑定；那行是散文，不是 `var()` 调用。
-- `--dsw-hovercard-bg` 是 `packages/client/ui-primitives/src/HoverCard.module.css` 既声明又读取的组件局部属性，样式归属规则允许这种用法。
+- `--dsw-hovercard-bg` 是 `packages/client/ui-primitives/src/client/HoverCard.module.css` 既声明又读取的组件局部属性，样式归属规则允许这种用法。
 - `--dsw-radius-missing` 是 `packages/client/ui-theme/tests/radius-styles.client.spec.ts` 中的夹具字符串，用来证明圆角扫描器会报告未知的圆角 token。
 
 ## 强制检查

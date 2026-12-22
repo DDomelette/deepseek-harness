@@ -47,7 +47,7 @@ The code must contain exactly eight characters from the generator's alphabet. `/
 
 ### Coming back after a revocation
 
-A phone whose device was revoked — or whose cookie expired — reaches the Host without a session until the operator restores the device from the recycle bin or pairs it again. `frontend-static` then serves it the shell as a 401 carrying the `__DSH_AUTH_REQUIRED__` boot fact, and the browser half registers a session-required screen over `shell.overlay`: it states that this device's credential expired or was revoked, names the computer setting that creates a new code, and offers a reload button, which picks up a device cookie the phone earned in another tab. The screen renders where the Host refused the document and, on a page it accepted, as soon as the connection reports that credential's lapse — the collapsed rail a phone gets hides the sidebar's connection indicator, so this screen is the surface that states the reason there. A phone holding a working session never sees it, and the computer's own loopback page keeps the Connection-owned 401 that says to reopen the printed URL.
+A phone whose device was revoked — or whose cookie expired — reaches the Host without a session until the operator restores the device from the recycle bin or pairs it again. The target Host answers that unauthenticated document with its minimal 401 response, not the shell, so a fresh page load does not mount the app or its session-required overlay. A page that was already accepted still registers the mobile client's session-required overlay over `shell.overlay`: when the live connection reports that the credential lapsed, the overlay states that the device's credential expired or was revoked and offers a reload button, which picks up any device cookie the phone earned in another tab. A phone holding a working session never sees it, and the computer's own loopback page keeps the Connection-owned 401 that says to reopen the printed URL.
 
 ### What you get
 
@@ -87,7 +87,6 @@ The page's address block writes the `dsh-web-app` startup entry's `bindMode`/`bi
 | [`src/client/PairingPanel.tsx`](src/client/PairingPanel.tsx) | The computer's pairing panel: code and countdown, decisions, device list, and the recycle bin |
 | [`src/client/pairing-api.ts`](src/client/pairing-api.ts) | The `/pair*` routes as the panel calls them, with the device-name and pairing-URL helpers |
 | [`locale/*.json`](locale/en.json), [`icon.svg`](icon.svg) | The Plugin Manager row's title, description, and icon, read from the package's exported resources without activating the plugin |
-| — | No runtime invariant companion is published; every observable effect is derived per call from the deployment's declared origin (see Invariant ownership below). |
 | [`tests/mob.spec.ts`](tests/mob.spec.ts) | Host half: namespace registration, join answer, disposal |
 | [`tests/web-profile-composition.spec.ts`](tests/web-profile-composition.spec.ts) | The real Loader-composed `web` profile: the declared origin and `mob/no-advertised-origin` |
 | [`tests/join-url.spec.ts`](tests/join-url.spec.ts) | The URL composer and the `joinUrl` Remote method: the advertised URL, the trusted host, and the no-declaration path |
@@ -98,10 +97,6 @@ The page's address block writes the `dsh-web-app` startup entry's `bindMode`/`bi
 | [`tests/pairing-api.client.spec.ts`](tests/pairing-api.client.spec.ts) | The pairing routes' client half: request shapes, answer parsing, and helpers |
 | [`tests/apply.client.spec.ts`](tests/apply.client.spec.ts) | Section registration, deferred slot declaration, injected `joinUrl` and bind writes, disposal |
 | [`tests/section.client.spec.tsx`](tests/section.client.spec.tsx) | The settings page: address state, bind-mode writes, the pairing panel, and the read-only deployment |
-
-### Invariant ownership
-
-No invariant companion is published because the plugin's observable effect — the `mob.joinUrl` answer, derived from the deployment's declared origin on each call — leaves no cached state a second observer could diverge from, and the Remote artifact wiring is validated at build time by the Typert generator.
 
 </details>
 

@@ -105,14 +105,13 @@ const ref = await ctx.spillStore.saveText({
 <a id="further-exploration"></a>
 ## 进一步探索
 
-当包级约定不够用时阅读以下页面。它们从共享词汇逐步进入已交付后端、策略与设计依据。
+当包级约定不够用时阅读以下页面。它们从共享词汇逐步进入已交付后端与策略。
 
 - [spill 子系统](../../../docs/subsystems/spill.zh.md)——穷尽式词汇、归属与后端关系。
 - [spill 包映射](../README.zh.md)——三包家族与各自职责。
 - [dsh-spill-local](../spill-local/README.zh.md)——已交付的本地文件系统后端。
 - [dsh-spill-policy](../spill-policy/README.zh.md)——决定最终结果何时过大的策略。
 - [dsh-output-retention](../../util/output-retention/README.zh.md)——策略背后的预览机制。
-- [工具输出 spill 决策](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.zh.md)——能力边界与设计依据。
 
 -----
 
@@ -145,12 +144,10 @@ spill 消费方将后端的定位信息与取回指引渲染给模型，从而�
 
 #### 未来：执行器 spill 文件集成
 
-该 seam 只有 `saveText`；为既有执行器 spill 文件提供保存文件或链接/复制路径（例如规范化 bash 临时文件），以及为 subagent 展开提供工具自有 spill，仍然延期，见[工具输出 spill 决策](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.zh.md)。
+该 seam 只有 `saveText`；为既有执行器 spill 文件提供保存文件或链接/复制路径（例如规范化 bash 临时文件），以及为 subagent 展开提供工具自有 spill，仍然延期。
 
 #### 未来：非本地后端与清理
 
 远程或数据库后端仍是开放方向。本地后端执行其[启动清理策略](../spill-local/README.zh.md#startup-cleanup)；该服务未定义按会话清理或刷新定位信息的 API。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。该服务定义仅贡献 `SpillStore` 服务、其 `saveText` 约定与共享词汇；私有的会话级写入与定位信息所指的产物由 `@deepseek-ai/dsh-spill-local` 持有。

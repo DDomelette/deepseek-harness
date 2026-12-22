@@ -6,13 +6,13 @@ Status: implemented
 
 ## 问题
 
-`scripts/verify-client-domain-graph.ts` 把守 `packages/client/*/src/client/` 的分层规则：领域目录绝不 import 兄弟领域，`contract/` 是唯一的共享层，只有 `apply.ts`/`index.ts` 可以跨领域装配（见 [Web 客户端架构笔记](../architecture/2026-07-19-gui-web-client-architecture.zh.md)）。在落地本决策的代码树上，该门禁每次运行都报告 83 个说明符并以 1 退出——其中 54 个是兄弟领域 import，26 个来自顶层非装配文件——分布在 `ui-sidebar-documentpreview`（38）、`ui-sidebar-browser`（19）、`ui-settings-account`（15）、`ui-workspace`（4）、`ui-conversation`（3）和 `ui-chat`（1）。`scripts/run-gates.ts` 只在本地 `check-all` 聚合里登记它，而没有任何 CI 作业运行该聚合，因此没有任何一条通道看到过它的退出码。无人运行的检查不携带信号：违规数量增加或减少都不会被评审者发现，而要让检查重新生效，必须先清理全部 83 处 import。
+`scripts/verify-client-domain-graph.ts` 把守 `packages/client/*/src/client/` 的分层规则：领域目录绝不 import 兄弟领域，`contract/` 是唯一的共享层，只有 `apply.ts`/`index.ts` 可以跨领域装配（见 [Web 客户端架构笔记](../../archived/architecture/2026-07-19-gui-web-client-architecture.md)）。在落地本决策的代码树上，该门禁每次运行都报告 83 个说明符并以 1 退出——其中 54 个是兄弟领域 import，26 个来自顶层非装配文件——分布在 `ui-sidebar-documentpreview`（38）、`ui-sidebar-browser`（19）、`ui-settings-account`（15）、`ui-workspace`（4）、`ui-conversation`（3）和 `ui-chat`（1）。`scripts/run-gates.ts` 只在本地 `check-all` 聚合里登记它，而没有任何 CI 作业运行该聚合，因此没有任何一条通道看到过它的退出码。无人运行的检查不携带信号：违规数量增加或减少都不会被评审者发现，而要让检查重新生效，必须先清理全部 83 处 import。
 
 这 83 个说明符对应 80 条不同的违规，因为 `ui-sidebar-documentpreview/src/client/TextPreview.tsx` 一共五次 import 了两个兄弟领域说明符：三次 `./text/lines.ts`，两次 `./document/registry.ts`。因此门禁打印的数量和它保存的基线都必须区分"出现次数"与"标识"。
 
 ## 决策
 
-门禁以"对照入库存基线"的方式收紧（棘轮），而不是要求绝对干净。`scripts/client-domain-graph.baseline.json` 记录了作出本决策时代码树中存在的每一条违规；运行时，凡是基线与本次发现无法对上的情况都判失败——出现基线之外的违规判失败，基线条目不再复现也判失败——只有完全一致才以 0 退出。于是记录集合只能被有意缩小，无法悄悄变大，这也保持了[质量门禁笔记](2026-06-11-quality-gates.zh.md)的规则：每个可机械检查的承诺都有一个以非零退出的命令。
+门禁以"对照入库存基线"的方式收紧（棘轮），而不是要求绝对干净。`scripts/client-domain-graph.baseline.json` 记录了作出本决策时代码树中存在的每一条违规；运行时，凡是基线与本次发现无法对上的情况都判失败——出现基线之外的违规判失败，基线条目不再复现也判失败——只有完全一致才以 0 退出。于是记录集合只能被有意缩小，无法悄悄变大，这也保持了[质量门禁笔记](../../archived/process/2026-06-11-quality-gates.md)的规则：每个可机械检查的承诺都有一个以非零退出的命令。
 
 发现逻辑是语法感知的。每个客户端源码都用 TypeScript 解析器解析，因此 import 声明、re-export、`import = require(...)` 和动态 `import()` 都计入，注释或字符串里的说明符绝不计入，重新格式化文件也不会改变结果。在落地本决策的代码树上，解析得到的集合与先前 `from '...'` 正则集合完全一致，零新增、零减少，因此纳入基线既没有漏掉违规，也没有多报违规。当发现的客户端源码少于 500 个文件时，发现阶段同样判失败，与相邻的客户端门禁一致，因此被裁剪过的检出无法报告一个干净的门禁。
 

@@ -15,6 +15,7 @@ import { apply, inject } from '../src/client/index.ts'
 import { NotesButton } from '../src/client/NotesButton.tsx'
 import { NotesPanel } from '../src/client/NotesPanel.tsx'
 import { SelectionBubble } from '../src/client/SelectionBubble.tsx'
+import { NotesSelectionAction } from '../src/client/SelectionAction.tsx'
 import type { NotesButtonInjected } from '../src/client/NotesButton.tsx'
 import type { NotesPanelInjected } from '../src/client/face.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
@@ -65,13 +66,13 @@ async function boot() {
     pick: vi.fn(async () => ({ ok: true, value: '/work/chosen' })),
     list: vi.fn(async () => ({ ok: true, value: directoryListing() })),
   }
-  const session = { modelCatalog: vi.fn(async () => modelCatalog()) }
+  const models = { catalog: vi.fn(async () => modelCatalog()) }
   // Forwarded Host events this plugin follows, with the disposer each returns.
   const listeners = new Map<string, () => void>()
   const remote = {
     notes,
     directoryPicker,
-    session,
+    models,
     $on: vi.fn((event: string, listener: () => void) => {
       listeners.set(event, listener)
       return () => { listeners.delete(event) }
@@ -83,7 +84,7 @@ async function boot() {
   ctx.provide('remote', remote as never)
   ctx.provide('remote.notes', notes as never)
   ctx.provide('remote.directoryPicker', directoryPicker as never)
-  ctx.provide('remote.session', session as never)
+  ctx.provide('remote.models', models as never)
   ctx.provide('sidebarRight', sidebarRight as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   onTestFinished(async () => { await fiber.dispose() })
@@ -108,6 +109,7 @@ describe('notes browser half', () => {
       ['sidebar.right.pane.tab', NOTES_ID, 'notes', NotesPanel],
       ['conversation.session.header.utilities', undefined, 'notes', NotesButton],
       ['conversation.session.overlay', undefined, 'notes', SelectionBubble],
+      ['conversation.chat.selection-actions', undefined, 'notes', NotesSelectionAction],
     ])
     const panel = registered[0]
     expect(panel?.store).toBeDefined()

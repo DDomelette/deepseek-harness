@@ -79,7 +79,6 @@ OpenSSH 主连接承载私有管理 RPC。每条程序流使用独立转发的 U
 ## 进一步探索
 
 - [SSH 子系统](../../../docs/subsystems/ssh.zh.md) — 执行坐标、传输语义及生命周期归属。
-- [POSIX SSH 决策](../../../.agents/notes/implemented/architecture/2026-09-11-posix-ssh-runtime.zh.md) — 理由、替代方案及必要验证。
 
 -----
 
@@ -109,5 +108,3 @@ OpenSSH 主连接承载私有管理 RPC。每条程序流使用独立转发的 U
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。这个所有者维护一条已认证的 OpenSSH 连接、已安装的 helper 身份与独立程序流；进入 Session 日志的每个操作结果由配套的文件系统、子进程与沙箱提供方持有，因此这里没有可独立观察而发散的关系。

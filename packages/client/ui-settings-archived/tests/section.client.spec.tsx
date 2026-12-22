@@ -1,4 +1,4 @@
-import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { allowAllAccess, contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 // @vitest-environment jsdom
 /** Archived settings section: grouping, archive dates, details, restore, and delete. */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionId, WorkspaceId } from '@deepseek-ai/dsh-api-remotes/client'
 import { type SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import { type WorkspaceSnapshot as WorkspaceListState } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import { ArchivedSection, type ArchivedSectionInjected, type ArchivedSectionProps } from '../src/client/ArchivedSection.tsx'
 import { zh, type ArchivedSettingsKey } from '../src/client/locales.ts'
@@ -96,7 +96,7 @@ function mount(
     refresh: vi.fn(async () => {}),
     ...injected,
   }
-  render(<ArchivedSection {...allowAllAccess} useContextMenu={contextMenuHook()}
+  render(<ArchivedSection {...allowAllAccess} useContextMenu={contextMenuHook()} {...responsiveHooks()} {...themeHooks()}
     usePanelInfo={() => { throw new Error('unused by ArchivedSection') }}
     useResource={() => { throw new Error('unused by ArchivedSection') }}
     useSessionStatus={() => { throw new Error('unused by ArchivedSection') }}

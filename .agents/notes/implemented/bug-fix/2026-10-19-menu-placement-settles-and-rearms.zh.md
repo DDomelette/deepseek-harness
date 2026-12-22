@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决策
 
-`packages/client/ui-primitives/src/Menu.tsx` 在列表打开时于绘制前定位一次，之后在帧循环里测量，连续 `SETTLE_FRAMES = 2` 次测量都没有变化就停下。一次测量覆盖锚点四边（`left`、`top`、`right`、`bottom`）与列表尺寸（`offsetWidth`、`offsetHeight`）；与上一次测量有任何差异都会把计数归零，因此锚点或列表仍在移动时循环继续跑。
+`packages/client/ui-primitives/src/client/Menu.tsx` 在列表打开时于绘制前定位一次，之后在帧循环里测量，连续 `SETTLE_FRAMES = 2` 次测量都没有变化就停下。一次测量覆盖锚点四边（`left`、`top`、`right`、`bottom`）与列表尺寸（`offsetWidth`、`offsetHeight`）；与上一次测量有任何差异都会把计数归零，因此锚点或列表仍在移动时循环继续跑。
 
 六个信号会重新武装它：捕获阶段的 `scroll`（嵌套面板的滚动因此也算）、`resize`、按住指针按键时的 `pointermove`、`transitionrun`、`animationstart`，以及列表的重新渲染。scroll 与 resize 监听器立即定位、再跟踪该运动之后的若干帧，打开时的那次测量同样如此，因为列表挂载后的头几帧里还可能自行稳定尺寸。指针、transition 与 animation 监听器则为下一帧启动循环。重新渲染经定位 ref 在绘制前再定位一次——循环已停时若不再定位，新尺寸就不会被夹取。
 

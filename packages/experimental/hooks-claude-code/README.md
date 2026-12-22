@@ -155,7 +155,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-Provider-supplied reasons pass through verbatim. When absent, a denied tool becomes `Error: blocked by PreToolUse hook`, blocked post-tool feedback is exactly `blocked by PostToolUse hook`, and a blocking stop adds steering exactly `continue: blocked by Stop hook`; a blocked prompt is discarded with no model-visible message, ending the turn as `blocked`. `systemMessage` and `updatedInput` are logged or warned but are not model-visible in this implementation.
+Provider-supplied reasons pass through verbatim. When absent, a denied tool becomes `Error: blocked by PreToolUse hook`, blocked post-tool feedback is exactly `blocked by PostToolUse hook`, and a blocking stop adds steering exactly `continue: blocked by Stop hook`; a blocked prompt is discarded with no model-visible message, ending the turn as `blocked`. Denied tool calls record `HookError` with `HOOK_DENIED` on `tool/result`, and blocked post-tool results record `HookError` with `HOOK_BLOCKED`. `systemMessage` and `updatedInput` are logged or warned but are not model-visible in this implementation.
 
 #### Token effect
 
@@ -193,5 +193,3 @@ This Dev Note is working context for maintainers: open questions and directions 
 The deferred gaps above are the working queue: per-session hook-config discovery, a session-start delivery gate, a stop loop-guard, and a run-level halt for `continue: false`. None has a design yet; the official Claude Code reference is the baseline for closing any of them.
 
 </details>
-
-**Runtime invariant:** No companion is published. The bridge maps Claude Code command hooks onto harness interception points, while shared hook execution, parsing, and shell invocation stay owned by `dsh-hook-protocol` and `ctx.shell`.

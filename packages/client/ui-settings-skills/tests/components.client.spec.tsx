@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteResult, SkillCatalogEntry } from '@deepseek-ai/dsh-api-remotes/client'
-import { allowAllAccess, contextMenuHook, bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { allowAllAccess, contextMenuHook, bindSnapshotSelector, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SkillsSection, type SkillsSectionInjected } from '../src/client/SkillsSection.tsx'
 import { SkillsSettingsStore } from '../src/client/store.ts'
 import { en, zh, type SkillsKey } from '../src/client/locales.ts'
@@ -30,7 +30,7 @@ const enT: TranslateNS<'settings.skills'> = (key): string => {
 // Global standard kit stubs: this component does not consume these hooks.
 const unusedHook = (() => { throw new Error('unused by SkillsSection') }) as never
 const kit = {
-  ...allowAllAccess, useContextMenu: contextMenuHook(),
+  ...allowAllAccess, useContextMenu: contextMenuHook(), ...responsiveHooks(), ...themeHooks(),
   usePanelInfo: unusedHook, useResource: unusedHook,
   useSessions: unusedHook, useWorkspaces: unusedHook,
   useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook,

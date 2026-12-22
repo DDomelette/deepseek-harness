@@ -1,8 +1,9 @@
 - banner:
   - navigation "Session hierarchy": workspace
   - text: Standard mode
-  - button "More actions"
+  - button "Session panel"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
@@ -14,6 +15,7 @@
   - text: Continuing goal
   - time: {{clock}}
 - button "Context injection runtime-context"
+- button "Context injection skill-catalog"
 - button "Context injection time-context"
 - paragraph: partial
 - status: Deep diving
@@ -21,9 +23,9 @@
 - region "To-dos":
   - button "To-dos 1 completed · 1 in progress"
 - text: Ongoing Goal Keep the composer context panels aligned
-- button "Pause goal"
 - button "Edit goal"
 - button "Clear goal"
+- button "Pause goal"
 - button "2 queued messages"
 - textbox "Cmd/Ctrl+Enter steers all queued messages"
 - button "Add files or run commands"

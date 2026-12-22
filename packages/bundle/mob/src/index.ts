@@ -1,35 +1,45 @@
 /**
- * The host half of the phone-access layer: mounting it registers the `mob`
- * Remote namespace whose `joinUrl` method hands an authenticated client the LAN
- * origin the settings panel builds a pairing link on, and the `/pair*` routes
- * that pair a phone through a one-time code. Serving on an explicitly named
- * network interface belongs to `dsh-web-app`; this
- * plugin rebinds nothing and writes no terminal output.
+ * The host half of the phone-access layer: paired-phone authentication and
+ * management, the `mob` join-URL namespace, and the `/pair*` handshake routes.
+ * Serving on an explicitly named network interface belongs to `dsh-web-app`;
+ * this plugin rebinds nothing and writes no terminal output.
  * @module @deepseek-ai/dsh-mob
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
 import { MobJoinController } from './controller.ts'
+import { MobileDevices } from './mobile-devices.ts'
 import { PairingSessions } from './pairing.ts'
 import { registerPairingRoutes } from './routes.ts'
 
-export { MobJoinController } from './controller.ts'
-export { PairingSessions } from './pairing.ts'
-export { PAIR_PATHS, registerPairingRoutes } from './routes.ts'
+/** Configuration for the paired-phone bundle. */
+export interface Config {
+  /** Default delivery window in days for a newly paired or legacy device. */
+  readonly deviceLifetimeDays: number
+}
+
+/** Validated default device lifetime for the paired-phone service. */
+export const Config: z<Partial<Config>, Config> = z.object({
+  deviceLifetimeDays: z.natural().min(1).max(365).default(1),
+})
 
 /** Stable Cordis plugin name. */
 export const name = 'mob-join'
 
-/** Services the Remote namespace and the pairing routes read. */
+/** Services the phone routes read directly; the device service waits for its own dependencies. */
 export const inject = ['webServer', 'connection']
 
 /**
- * Mount the Remote namespace the settings entry reads and the pairing routes
- * the phone handshake uses.
+ * Mount the paired-phone service, the join-URL namespace, and the handshake routes.
  * @param ctx - plugin context.
+ * @param config - validated default device lifetime.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: Context, config: Config = Config({})): void {
   ctx.plugin(MobJoinController)
+  ctx.plugin(MobileDevices, { deviceLifetimeDays: config.deviceLifetimeDays })
   const pairing = new PairingSessions()
-  ctx.effect(() => registerPairingRoutes(ctx, pairing))
+  ctx.inject(['mobileDevices'], (scope) => {
+    scope.effect(() => registerPairingRoutes(scope, pairing))
+  })
 }

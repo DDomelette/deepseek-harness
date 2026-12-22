@@ -88,6 +88,7 @@ The [hook-protocol-lib Agent Note](../../../.agents/notes/archived/feature/2026-
 | [`src/runner.ts`](src/runner.ts) | `runHook` execution through `ctx.shell` and `DEFAULT_HOOK_TIMEOUT_MS` |
 | [`src/codec.ts`](src/codec.ts) | Exit-code and structured-stdout decoding into `HookOutput` |
 | [`src/merge.ts`](src/merge.ts) | Most-restrictive merge and the `MergedHookOutcome` type |
+| [`src/errors.ts`](src/errors.ts) | `HookError` name with `HOOK_DENIED` and `HOOK_BLOCKED` codes recorded on denied and blocked tool calls |
 | [`src/events.ts`](src/events.ts) | `hook/*` event declaration, append helpers, stderr summary |
 | [`src/detached.ts`](src/detached.ts) | Detached-run quiescence tracking |
 | [`src/types.ts`](src/types.ts) | `HookOutput`, `MatcherGroup`, `CommandHook`, and the `hook/*` payload types |
@@ -142,5 +143,3 @@ This Dev Note is working context for maintainers: open questions and directions 
 A hook that asks to halt the whole run (`continue: false`) is folded into `MergedHookOutcome.stop` but not applied anywhere: the interception points lack a hard-halt primitive, and mid-turn requests record the halt in `hook/result` instead. A run-level halt mechanism would let the bridges honor it; no design exists yet.
 
 </details>
-
-**Runtime invariant:** No companion is published. This non-plugin library contributes matcher selection, `ctx.shell`-backed hook execution, exit-code/stdout decoding, most-restrictive merging, and `hook/*` event helpers, while the `dsh-hooks-claude-code` and `dsh-hooks-codex` bridges own every registration, dialect payload, and context injection.

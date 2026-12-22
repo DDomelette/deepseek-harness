@@ -1,9 +1,9 @@
 /** Optional settings-header action for opening a file-backed Host document. */
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconCodeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconCodeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SettingsDocumentStore } from './settings-document-store.ts'
 import css from './SettingsDocumentAction.module.css'
 
@@ -33,6 +33,8 @@ export function SettingsDocumentAction({ controller, useSnapshot, t }: SettingsD
     void controller.load()
   }, [controller])
 
+  const openDocument = useCallback((): void => { void controller.open() }, [controller])
+
   if (state.status !== 'ready') return null
 
   return (
@@ -43,7 +45,7 @@ export function SettingsDocumentAction({ controller, useSnapshot, t }: SettingsD
         size="sm"
         aria-label={t('openDocument')}
         disabled={state.opening}
-        onClick={() => { void controller.open() }}
+        onClick={openDocument}
       >
         {/* Single-pane handsets swap the label for the glyph, so the header bar
             holds back, the section name, this action, and close; the accessible

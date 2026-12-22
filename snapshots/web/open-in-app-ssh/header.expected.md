@@ -1,7 +1,8 @@
 - banner:
   - navigation "Session hierarchy": Use the read tool twice
-  - button "More actions"
+  - button "Session panel"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]

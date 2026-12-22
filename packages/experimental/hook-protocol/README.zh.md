@@ -88,6 +88,7 @@ kind: "package-library"
 | [`src/runner.ts`](src/runner.ts) | 通过 `ctx.shell` 的 `runHook` 执行与 `DEFAULT_HOOK_TIMEOUT_MS` |
 | [`src/codec.ts`](src/codec.ts) | 退出码与结构化 stdout 解码为 `HookOutput` |
 | [`src/merge.ts`](src/merge.ts) | 最严格合并与 `MergedHookOutcome` 类型 |
+| [`src/errors.ts`](src/errors.ts) | 被拒绝和被阻塞的工具调用所记录的 `HookError` 名称及 `HOOK_DENIED`、`HOOK_BLOCKED` code |
 | [`src/events.ts`](src/events.ts) | `hook/*` 事件声明、追加辅助函数、stderr 摘要 |
 | [`src/detached.ts`](src/detached.ts) | 脱离运行的完全停稳跟踪 |
 | [`src/types.ts`](src/types.ts) | `HookOutput`、`MatcherGroup`、`CommandHook` 与 `hook/*` 载荷类型 |
@@ -142,5 +143,3 @@ kind: "package-library"
 请求停止整个运行的 hook（`continue: false`）会被折叠进 `MergedHookOutcome.stop`，但不会在任何地方生效：拦截点缺少硬停止原语，轮次中途的请求改为在 `hook/result` 中记录该停止。运行级停止机制可以让桥接真正应用它；目前尚无设计。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。本库不是 Cordis 插件，仅贡献 matcher 选择、经 `ctx.shell` 执行器运行钩子的 `runHook`、退出码与 stdout 解码、最严格合并，以及 `hook/*` 事件辅助函数；全部注册、方言载荷与上下文注入均由 `dsh-hooks-claude-code` 与 `dsh-hooks-codex` 桥接持有。

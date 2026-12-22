@@ -105,14 +105,13 @@ A backend subclasses `SpillStore` and loads as a plugin, registering as `ctx.spi
 <a id="further-exploration"></a>
 ## Further Exploration
 
-Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the shipped backend, the policy, and the design rationale.
+Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the shipped backend and the policy.
 
 - [Spill subsystem](../../../docs/subsystems/spill.md) — the exhaustive vocabulary, ownership, and backend relationships.
 - [Spill package map](../README.md) — the three-package family and each role.
 - [dsh-spill-local](../spill-local/README.md) — the shipped local filesystem backend.
 - [dsh-spill-policy](../spill-policy/README.md) — the policy that decides when a final result is too large.
 - [dsh-output-retention](../../util/output-retention/README.md) — the preview mechanics behind the policy.
-- [Tool output spill decision](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.md) — the capability boundary and design rationale.
 
 -----
 
@@ -145,12 +144,10 @@ This Dev Note is working context for maintainers: undecided directions and open 
 
 #### Future: executor spill-file integration
 
-The seam has only `saveText`; a save-file or link/copy path for existing executor spill files (for example normalizing bash temp files) and tool-owned spill for subagent rollouts remain deferred, per the [tool output spill decision](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.md).
+The seam has only `saveText`; a save-file or link/copy path for existing executor spill files (for example normalizing bash temp files) and tool-owned spill for subagent rollouts remain deferred.
 
 #### Future: non-local backends and cleanup
 
 Remote or database backends remain open. The local backend applies its [startup-cleanup policy](../spill-local/README.md#startup-cleanup); the service defines no per-session cleanup or locator-refresh API.
 
 </details>
-
-**Runtime invariant:** No companion is published. This Service Definition contributes the `SpillStore` service, its `saveText` contract, and the shared vocabulary, while `@deepseek-ai/dsh-spill-local` owns the private session-scoped writes and the artifacts its locators name.

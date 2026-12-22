@@ -103,7 +103,6 @@ Read these pages when the package-level contract is not enough.
 - [Spill package map](../README.md) — the three-package family and each role.
 - [dsh-spill-policy](../spill-policy/README.md) — the policy that calls this backend when a result is too large.
 - [Spill subsystem](../../../docs/subsystems/spill.md) — the exhaustive vocabulary and ownership.
-- [Tool output spill decision](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.md) — the capability boundary and design rationale.
 
 -----
 
@@ -139,5 +138,3 @@ This Dev Note is working context for maintainers: open directions. It is explici
 The retrieval model assumes the model's `read`/`grep` tools can inspect the returned path even when the spill directory is outside the session working directory. A future workspace-confinement policy must either allow local spill paths explicitly or use a non-file spill backend.
 
 </details>
-
-**Runtime invariant:** No companion is published. This backend contributes the `ctx.spillStore` implementation that writes oversized text to private session-scoped files and runs the startup sweep, while the spill decision and previews stay owned by `@deepseek-ai/dsh-spill-policy` and the seam contract by `@deepseek-ai/dsh-spill`.

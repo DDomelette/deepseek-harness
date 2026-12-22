@@ -1,7 +1,8 @@
 /** Transport, timeout, reconnect, and error fields shared by MCP server forms. */
 import clsx from 'clsx'
+import { useCallback } from 'react'
 import type { ChangeEvent, Dispatch, ReactNode, SetStateAction } from 'react'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpLocaleKey } from './locales.ts'
 import { ReconnectFields, type ReconnectFormState } from './ReconnectFields.tsx'
 import css from './AddServerForm.module.css'
@@ -41,6 +42,9 @@ export function ServerFormFields<State extends ServerFormState>(
     const value = event.currentTarget.value
     setState(prev => ({ ...prev, [field]: value }))
   }
+  const setReconnect = useCallback((reconnect: ReconnectFormState): void => {
+    setState(prev => ({ ...prev, reconnect }))
+  }, [setState])
 
   return (
     <>
@@ -82,7 +86,7 @@ export function ServerFormFields<State extends ServerFormState>(
       <ReconnectFields
         idPrefix={serverName === undefined ? 'mcp-add' : `mcp-edit-${serverName}`}
         state={state.reconnect}
-        setState={(reconnect) => { setState(prev => ({ ...prev, reconnect })) }}
+        setState={setReconnect}
         t={t}
       />
       {error !== null ? <p role="alert" className={css.error}>{t(error)}</p> : null}

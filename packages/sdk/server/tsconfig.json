@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../../fs/fs"
+    },
+    {
       "path": "../../../vendor/cordis"
     },
     {
@@ -30,10 +33,16 @@
       "path": "../../core/session"
     },
     {
+      "path": "../../core/session-store"
+    },
+    {
       "path": "../protocol"
     },
     {
       "path": "../../subagent/subagent"
+    },
+    {
+      "path": "../../session/working-directory"
     },
     {
       "path": "../../schedule/schedule"
@@ -51,10 +60,22 @@
       "path": "../../goal/goal"
     },
     {
-      "path": "../../llm/llm-deepseek"
+      "path": "../../interaction/permission-presets"
     },
     {
-      "path": "../../boot/cmdline"
+      "path": "../../account/deepseek-auth"
+    },
+    {
+      "path": "../../util/time"
+    },
+    {
+      "path": "../../mcp/mcp-manager"
+    },
+    {
+      "path": "../../preset/agent-preset-registry"
+    },
+    {
+      "path": "../../util/timeout"
     }
   ]
 }

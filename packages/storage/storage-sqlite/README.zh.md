@@ -99,7 +99,7 @@ kind: "package-reference"
 - [存储子系统](../../../docs/subsystems/storage.zh.md)——后端约定、领域语义与生成的 API。
 - [存储包映射](../README.zh.md)——家族的各包及其在仓库中的位置。
 - [JSON 存储后端](../storage-json/README.zh.md)——面向小而可检查数据的人类可读介质。
-- [领域 KV 存储 Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)——后端家族背后的设计与被推迟的会话后端迁移。
+- [领域 KV 存储 Agent Note](../../../.agents/notes/implemented/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)——用于领域数据的 JSON 和 SQLite 后端之间的取舍。
 
 -----
 
@@ -142,5 +142,3 @@ kind: "package-reference"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。插件只注册 `sqlite` 后端，并持有其 schema 版本与各单元数据表；后端名称唯一性与解析由 `ctx.storage` 后端注册表持有，路由与写入顺序由 `dsh-storage-domain` 持有。

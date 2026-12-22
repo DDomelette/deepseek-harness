@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-用量导出器、Notes 域拥有方和 Session Pins 在开始初始化前注册异步 Cordis effect。这些 effect 按照[运行时所有权规则](../architecture/2026-07-12-agent-scope-runtime-design.zh.md)，负责清理直至初始化和卸载完成。存储获取通过已有 effect 返回关闭用的 disposer，包括打开操作尚未完成时拥有方已被卸载的情况。域设施保持句柄由调用方拥有的策略。
+用量导出器、Notes 域拥有方和 Session Pins 在开始初始化前注册异步 Cordis effect。这些 effect 按照[运行时所有权规则](../../archived/architecture/2026-07-12-agent-scope-runtime-design.md)，负责清理直至初始化和卸载完成。存储获取通过已有 effect 返回关闭用的 disposer，包括打开操作尚未完成时拥有方已被卸载的情况。域设施保持句柄由调用方拥有的策略。
 
 导出器在加载游标后检查其 fiber；如果 fiber 已卸载，就不启动定时器或请求。其 effect 先停止两个定时器，再等待批次和心跳任务完成。Session Pins 只在其 fiber 仍挂载时发布 global 和标记 provider，并在关闭域时清除就绪状态。
 

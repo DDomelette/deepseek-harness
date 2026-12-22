@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-session-pins",
   "description": "Pinned-sessions persistence and Remote API for the DeepSeek Harness",
-  "version": "0.2.2-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
@@ -42,7 +42,8 @@
     "lib/typert.host.js",
     "lib/typert.host.d.ts",
     "lib/typert.remote-client.js",
-    "lib/typert.remote-client.d.ts"
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map"
   ],
   "license": "MIT",
   "dependencies": {

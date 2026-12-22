@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在提供 subagent、沙箱策略和 [Node PTC 运行时](../../ptc-runtime/ptc-runtime-node/README.zh.md)的组合中挂载本引擎。它为 `dsh-tool-workflow` 及显式启用时的 `dsh-tool-ralph` 提供工作流执行。Ralph 在已发布默认组合中保持禁用。引擎在加载时拒绝非 TypeScript 的 PTC 提供方。Python PTC 组合必须禁用 `workflow-ptc`、`tool-workflow` 以及任何已启用的 `tool-ralph` 条目。
+在提供 subagent、沙箱策略和 [Node PTC 运行时](../../ptc-runtime/ptc-runtime-node/README.zh.md)的组合中挂载本引擎。它为 `dsh-tool-workflow` 及显式启用时的 `dsh-tool-ralph` 提供工作流执行。Ralph 在已发布默认组合中保持禁用。引擎在加载时拒绝非 TypeScript 的 PTC 提供方。
 
 ### 最小配置
 
@@ -166,5 +166,3 @@ Host 分别跟踪待完成的启动与已接受的 Activation。取消会中止�
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。本引擎仅贡献 `WorkflowEngine` 实现，在共享的 Node PTC 进程中运行带 `agent()` 钩子的工作流脚本，并捕获 Session 的目录与文件策略；进程强制能力与 subagent 路由分别由 PTC 运行时和 `ctx.subagents` 持有。

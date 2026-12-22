@@ -6,7 +6,8 @@ import { es, fr, de, ru, pt } from '../src/client/locales.ts'
  * the source behavior contract driven directly on the captured source with
  * real ClientSessionContext projections — sessionId addressing, the
  * session-keyed catalog cache (single-flight per key, scope-birth warm
- * prewarm, plugin-manager/changed and connection/reset clears), shared fuzzy
+ * prewarm, and clears from agent-preset/selected, plugin-manager/changed,
+ * skills/change, and connection/reset), shared fuzzy
  * name ranking, RPC-failure
  * rejection, pick → plain-text outcome (the plain-text-reference decision:
  * .agents/notes/archived/architecture/2026-07-25-web-input-machine-and-slash-pipeline.md),
@@ -22,7 +23,7 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { InputTriggerService } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { RemoteError, TestRemote, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionFixture } from '@deepseek-ai/dsh-client-test-runtime'
-import type { InjectParams } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectParams } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ClientSessionContext, InputTriggerSource } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { apply, inject } from '../src/client/index.ts'
@@ -170,7 +171,7 @@ describe('apply', () => {
           'row.failed': 'スキルの読み込みに失敗しました',
           'row.stopped': 'スキルの読み込みが停止しました',
           'row.instructions': '手順',
-          'row.inspect': '詳細を確認',
+          'row.inspect': '検査',
           'menu.userOnly': 'ユーザー専用',
         },
       },
@@ -260,7 +261,7 @@ describe('candidates: sessionId addressing', () => {
     }
   })
 
-  it('lists via {sessionId} and ranks case-insensitive subsequence matches with prefixes first', async () => {
+  it('lists via {sessionId} and ranks prefix, substring, then fuzzy name matches', async () => {
     const { list, payloads } = countingList()
     const { source } = await bench(list)
     const items = await source.candidates(proj('s1'), req('co'))
@@ -271,10 +272,12 @@ describe('candidates: sessionId addressing', () => {
       { name: 'code-review', description: 'review flow' },
     ])
     const names = async (query: string) => (await source.candidates(proj('s1'), req(query))).map(c => c.name)
-    // 'de' prefixes deploy and is a subsequence of code-review: the prefix ranks first.
+    // 'de' prefixes deploy and occurs inside code-review: the prefix ranks first.
     await expect(names('de')).resolves.toEqual(['deploy', 'code-review'])
     await expect(names('REV')).resolves.toEqual(['code-review'])
     await expect(names('zzz')).resolves.toEqual([])
+    // Descriptions do not match: 'flow' appears only in descriptions.
+    await expect(names('flow')).resolves.toEqual([])
   })
 
   it('rejects on a failed result (the slash shell owns the menu-side fold)', async () => {
@@ -397,6 +400,19 @@ describe('catalog cache', () => {
     expect(payloads).toHaveLength(2)
     // A switched plugin may register into the global layer every session reads.
     remote.emit('plugin-manager/changed', [{ reason: 'bundle' }])
+    await source.candidates(proj('s1'), req(''))
+    await source.candidates(proj('s2'), req(''))
+    expect(payloads).toHaveLength(4)
+  })
+
+  it('skills/change clears every cached session', async () => {
+    const { list, payloads } = countingList()
+    const { source, remote } = await bench(list)
+    await source.candidates(proj('s1'), req(''))
+    await source.candidates(proj('s2'), req(''))
+    expect(payloads).toHaveLength(2)
+    // A settings or provider change can alter the invocation policy for every session.
+    remote.emit('skills/change', [])
     await source.candidates(proj('s1'), req(''))
     await source.candidates(proj('s2'), req(''))
     expect(payloads).toHaveLength(4)

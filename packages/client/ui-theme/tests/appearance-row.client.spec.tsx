@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -53,6 +55,7 @@ function mount(preference: ThemePreference = 'system') {
     useWorkspaces: emptyWorkspaces(),
     ...allowAllAccess,
     useContextMenu: contextMenuHook(),
+    ...responsiveHooks(), ...themeHooks(),
     useStore: bindSnapshotSelector(store),
     actions: store.actions,
     t: (key: string) => COPY[key] ?? key,
@@ -84,4 +87,12 @@ describe('AppearanceRow', () => {
     expect(pressed(/Light/)).toBe('true')
     expect(pressed(/Dark/)).toBe('false')
   })
+})
+
+it('keeps the three cubes on one compact row at the handset breakpoint without removing the narrow container stack', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/client/AppearanceRow.module.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\s+/g, ' ')
+  expect(css).toContain('@container appearance (max-width: 359px) { .cubeRow { grid-template-columns: minmax(0, 1fr); } }')
+  expect(css).toContain('@media (max-width: 767px) { .cubeRow { grid-template-columns: repeat(3, minmax(0, 1fr)); } .themeCube { padding: 12px 6px; } }')
 })

@@ -5,15 +5,15 @@
  * mount is not a proven live connection.
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
   McpServerListEntry, McpServerStatus,
 } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import {
   Button, IconPlusOutlineMedium, IconSearchOutlineMedium, IconSettingsOutlineMedium,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { AddServerForm, type NewServerDraft } from './AddServerForm.tsx'
 import { EditServerForm, type ServerPatch } from './EditServerForm.tsx'
 import type { McpRosterState, McpServerSettingsEntry } from './mcp-tab-controller.ts'
@@ -121,10 +121,36 @@ export function McpSettingsTab({
     void load(true)
   }
 
+  const startAdding = useCallback((): void => {
+    setAdding(true)
+  }, [])
+
+  const cancelAdding = useCallback((): void => {
+    setAdding(false)
+  }, [])
+
+  const finishAdding = useCallback((): void => {
+    setAdding(false)
+    void load()
+  }, [load])
+
+  const startEditing = useCallback((serverName: string): void => {
+    setEditing({ serverName, entry: readEntry(serverName) })
+  }, [readEntry])
+
+  const finishEditing = useCallback((): void => {
+    setEditing(null)
+    void load()
+  }, [load])
+
+  const cancelEditing = useCallback((): void => {
+    setEditing(null)
+  }, [])
+
   // Flip a row, then re-read the roster either way: the Host answers the new
   // mount lifecycle asynchronously, and the roster is the authority even for
   // a refused write. A failed refresh falls back to the retryable error state.
-  const toggle = (entry: McpServerListEntry): void => {
+  const toggle = useCallback((entry: McpServerListEntry): void => {
     setPending(entry.serverName)
     let write: Promise<void>
     try {
@@ -135,7 +161,7 @@ export function McpSettingsTab({
     void write
       .then(() => load(), () => load())
       .then(() => { if (active.current) setPending(null) })
-  }
+  }, [load, setEnabled])
 
   return (
     <div className={css.section} aria-busy={state.status === 'loading'}>
@@ -144,11 +170,8 @@ export function McpSettingsTab({
           existingNames={state.snapshot.entries.map(entry => entry.serverName)}
           addServer={addServer}
           t={t}
-          onDone={() => {
-            setAdding(false)
-            void load()
-          }}
-          onCancel={() => { setAdding(false) }}
+          onDone={finishAdding}
+          onCancel={cancelAdding}
         />
       ) : null}
       {!adding && state.status === 'loading' ? <p className={css.status}>{t('loading')}</p> : null}
@@ -180,7 +203,7 @@ export function McpSettingsTab({
               className={css.addButton}
               icon={<IconPlusOutlineMedium aria-hidden="true" />}
               aria-label={t('addServer')}
-              onClick={() => { setAdding(true) }}
+              onClick={startAdding}
             />
           </div>
           <div className={css.catalogHeading}>
@@ -194,78 +217,22 @@ export function McpSettingsTab({
           {filteredEntries.length > 0 ? (
             <ul className={css.cards}>
               {filteredEntries.map((row) => {
-                const declarative = row.source === 'declarative'
-                const status = row.status
-                const statusLabel = status === null ? null : t(STATUS_KEYS[status])
                 const isEditing = editing?.serverName === row.serverName
-                const current = isEditing ? editing.entry : undefined
                 return (
-                  <li className={css.card} key={row.serverName} data-server-name={row.serverName}>
-                    <div className={css.cardContent}>
-                      <div className={css.cardMain}>
-                        <strong className={css.cardTitle} title={row.serverName}>{row.serverName}</strong>
-                        {status === 'failed' && row.error !== undefined ? (
-                          <p className={css.errorText}>{row.error}</p>
-                        ) : null}
-                      </div>
-                      <span className={css.cardTrailing}>
-                        {declarative ? (
-                          <span className={css.managedTag}>{t('declarativeTag')}</span>
-                        ) : null}
-                        {declarative ? (
-                          <span className={css.configTag} data-enabled={row.enabled ? 'true' : 'false'}>
-                            {t(row.enabled ? 'enabledTag' : 'disabledTag')}
-                          </span>
-                        ) : null}
-                        {statusLabel !== null ? (
-                          <span
-                            className={css.statusDot}
-                            data-status={status}
-                            role="img"
-                            aria-label={statusLabel}
-                            title={statusLabel}
-                          />
-                        ) : null}
-                        <button
-                          type="button"
-                          className={css.gearButton}
-                          aria-label={t('settings')}
-                          disabled={declarative}
-                          {...(declarative ? { title: t('declarativeTag') } : {})}
-                          onClick={() => { setEditing({ serverName: row.serverName, entry: readEntry(row.serverName) }) }}
-                        >
-                          <IconSettingsOutlineMedium aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={css.switch}
-                          role="switch"
-                          aria-checked={row.enabled}
-                          aria-label={row.serverName}
-                          disabled={declarative || pending === row.serverName}
-                          {...(declarative ? { title: t('declarativeTag') } : {})}
-                          onClick={() => { toggle(row) }}
-                        />
-                      </span>
-                    </div>
-                    {isEditing && current === undefined ? <p className={css.editFailure}>{t('loadFailed')}</p> : null}
-                    {isEditing && current !== undefined ? (
-                      <div className={css.editArea}>
-                        <EditServerForm
-                          serverName={row.serverName}
-                          entry={current}
-                          updateServer={patch => updateServer(row.serverName, patch)}
-                          removeServer={() => removeServer(row.serverName)}
-                          t={t}
-                          onDone={() => {
-                            setEditing(null)
-                            void load()
-                          }}
-                          onCancel={() => { setEditing(null) }}
-                        />
-                      </div>
-                    ) : null}
-                  </li>
+                  <ServerRow
+                    key={row.serverName}
+                    row={row}
+                    isEditing={isEditing}
+                    current={isEditing ? editing?.entry : undefined}
+                    pending={pending === row.serverName}
+                    t={t}
+                    updateServer={updateServer}
+                    removeServer={removeServer}
+                    onStartEdit={startEditing}
+                    onToggle={toggle}
+                    onEditDone={finishEditing}
+                    onEditCancel={cancelEditing}
+                  />
                 )
               })}
             </ul>
@@ -273,5 +240,101 @@ export function McpSettingsTab({
         </div>
       ) : null}
     </div>
+  )
+}
+
+interface ServerRowProps {
+  row: McpServerListEntry
+  isEditing: boolean
+  current: McpServerSettingsEntry | undefined
+  pending: boolean
+  t: (key: McpLocaleKey) => string
+  updateServer: McpSettingsTabInjected['updateServer']
+  removeServer: McpSettingsTabInjected['removeServer']
+  onStartEdit: (serverName: string) => void
+  onToggle: (entry: McpServerListEntry) => void
+  onEditDone: () => void
+  onEditCancel: () => void
+}
+
+function ServerRow({
+  row, isEditing, current, pending, t, updateServer, removeServer, onStartEdit, onToggle, onEditDone, onEditCancel,
+}: ServerRowProps): ReactNode {
+  const declarative = row.source === 'declarative'
+  const status = row.status
+  const statusLabel = status === null ? null : t(STATUS_KEYS[status])
+  const handleUpdate = useCallback(
+    (patch: ServerPatch) => updateServer(row.serverName, patch),
+    [row.serverName, updateServer],
+  )
+  const handleRemove = useCallback(
+    () => removeServer(row.serverName),
+    [row.serverName, removeServer],
+  )
+
+  return (
+    <li className={css.card} data-server-name={row.serverName}>
+      <div className={css.cardContent}>
+        <div className={css.cardMain}>
+          <strong className={css.cardTitle} title={row.serverName}>{row.serverName}</strong>
+          {status === 'failed' && row.error !== undefined ? (
+            <p className={css.errorText}>{row.error}</p>
+          ) : null}
+        </div>
+        <span className={css.cardTrailing}>
+          {declarative ? (
+            <span className={css.managedTag}>{t('declarativeTag')}</span>
+          ) : null}
+          {declarative ? (
+            <span className={css.configTag} data-enabled={row.enabled ? 'true' : 'false'}>
+              {t(row.enabled ? 'enabledTag' : 'disabledTag')}
+            </span>
+          ) : null}
+          {statusLabel !== null ? (
+            <span
+              className={css.statusDot}
+              data-status={status}
+              role="img"
+              aria-label={statusLabel}
+              title={statusLabel}
+            />
+          ) : null}
+          <button
+            type="button"
+            className={css.gearButton}
+            aria-label={t('settings')}
+            disabled={declarative}
+            {...(declarative ? { title: t('declarativeTag') } : {})}
+            onClick={() => { onStartEdit(row.serverName) }}
+          >
+            <IconSettingsOutlineMedium aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={css.switch}
+            role="switch"
+            aria-checked={row.enabled}
+            aria-label={row.serverName}
+            disabled={declarative || pending}
+            {...(declarative ? { title: t('declarativeTag') } : {})}
+            onClick={() => { onToggle(row) }}
+          />
+        </span>
+      </div>
+      {isEditing && current === undefined ? <p className={css.editFailure}>{t('loadFailed')}</p> : null}
+      {isEditing && current !== undefined ? (
+        <div className={css.editArea}>
+          <EditServerForm
+            serverName={row.serverName}
+            entry={current}
+            updateServer={handleUpdate}
+            removeServer={handleRemove}
+            t={t}
+            onDone={onEditDone}
+            onCancel={onEditCancel}
+          />
+        </div>
+      ) : null}
+    </li>
   )
 }

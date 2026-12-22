@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/archived/simplification/2026-09-11-remove-e2b-providers.md
+2026-09-11-remove-e2b-providers.md: 3319de0b25bac9a6ce8256fb1bfccd5da7bc3f2a
+2026-09-11-remove-e2b-providers.zh.md: 9a5b253e8a84049c39ae4f1c7e4cadbd389a96f1

@@ -8,7 +8,7 @@ import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
 import { newEnglishPage, revealNavigationDrawer, saveFailureShot } from './support.ts'
 
-const FIXTURE = createChatScrollFixture({
+const FIXTURE = await createChatScrollFixture({
   markerPrefix: 'VIEW_TABS',
   title: 'VIEW_TABS short session',
   turns: 4,
@@ -117,8 +117,11 @@ describe('web e2e: conversation view tabs', () => {
       await phone.waitForSelector('[class*="frame"]', { timeout: 30_000 })
       await revealNavigationDrawer(phone, 'en')
       await openSeededSession(phone)
-      const scrim = phone.locator('[data-drawer-scrim]')
-      if (await scrim.count() > 0) await scrim.waitFor({ state: 'detached' })
+      const drawer = phone.locator('[data-sidebar-drawer]')
+      if (await drawer.count() > 0) {
+        await expect.poll(() => drawer.getAttribute('data-sidebar-collapsed')).toBe('true')
+        await expect.poll(() => phone.locator('[data-sidebar-mask]').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none')
+      }
       await phone.getByRole('tab', { name: 'Trajectory', exact: true }).click()
       const search = phone.getByRole('searchbox', { name: 'Search trajectory', exact: true })
       await search.waitFor({ timeout: 30_000 })

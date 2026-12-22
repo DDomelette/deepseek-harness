@@ -93,8 +93,6 @@ None.
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because package files and metadata are read on demand; this utility owns no independent installation state.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

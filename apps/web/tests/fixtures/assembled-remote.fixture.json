@@ -4112,7 +4112,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Found 9 of 42 matches\n\npackages/client/ui-primitives/src/SearchBlock.tsx\nLine 16: export const DEFAULT_SEARCH_MAX_LINES = 16\nLine 138: export function SearchBlock(props: SearchBlockProps) {\nLine 141:   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => new Set())\npackages/client/ui-tool/src/client/tool/models/search-card-model.ts\nLine 45: export const CHAT_SEARCH_MAX_LINES = 8\nLine 130: export function searchCardModel(block: ToolCallBlock): SearchCardModel | null {\npackages/client/ui-tool/src/client/tool/toolviews/search-row.tsx\nLine 34: export function SearchRow({ toolName, block, inspect, t }: SearchRowProps) {\nLine 36:   const search = searchCardModel(block)\nLine 56:       search={search}\nLine 78:       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'grep', locale: NS }, SearchRow)\n\n(Full grep result stored at: fixture://spill/grep-66. Read it to see every match.)"
+                  "text": "Found 9 of 42 matches\n\npackages/client/ui-primitives/src/client/SearchBlock.tsx\nLine 16: export const DEFAULT_SEARCH_MAX_LINES = 16\nLine 138: export function SearchBlock(props: SearchBlockProps) {\nLine 141:   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => new Set())\npackages/client/ui-tool/src/client/tool/models/search-card-model.ts\nLine 45: export const CHAT_SEARCH_MAX_LINES = 8\nLine 130: export function searchCardModel(block: ToolCallBlock): SearchCardModel | null {\npackages/client/ui-tool/src/client/tool/toolviews/search-row.tsx\nLine 34: export function SearchRow({ toolName, block, inspect, t }: SearchRowProps) {\nLine 36:   const search = searchCardModel(block)\nLine 56:       search={search}\nLine 78:       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'grep', locale: NS }, SearchRow)\n\n(Full grep result stored at: fixture://spill/grep-66. Read it to see every match.)"
                 }
               ],
               "isError": false
@@ -4121,7 +4121,7 @@
               "shape": "matches",
               "files": [
                 {
-                  "path": "packages/client/ui-primitives/src/SearchBlock.tsx",
+                  "path": "packages/client/ui-primitives/src/client/SearchBlock.tsx",
                   "matches": [
                     {
                       "lineNumber": 16,
@@ -4369,7 +4369,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "packages/client/ui-primitives/src/SearchBlock.tsx\npackages/client/ui-primitives/src/SearchBlock.module.css\npackages/client/ui-tool/src/client/tool/models/search-card-model.ts\npackages/client/ui-tool/src/client/tool/toolviews/search-row.tsx\npackages/client/ui-tool/tests/search-card.client.spec.tsx\n\n(Showing 5 of 23 paths. Full sorted result stored at: fixture://spill/glob-67. Read it to see every path.)"
+                  "text": "packages/client/ui-primitives/src/client/SearchBlock.tsx\npackages/client/ui-primitives/src/client/SearchBlock.module.css\npackages/client/ui-tool/src/client/tool/models/search-card-model.ts\npackages/client/ui-tool/src/client/tool/toolviews/search-row.tsx\npackages/client/ui-tool/tests/search-card.client.spec.tsx\n\n(Showing 5 of 23 paths. Full sorted result stored at: fixture://spill/glob-67. Read it to see every path.)"
                 }
               ],
               "isError": false
@@ -4377,8 +4377,8 @@
             "meta": {
               "shape": "paths",
               "paths": [
-                "packages/client/ui-primitives/src/SearchBlock.tsx",
-                "packages/client/ui-primitives/src/SearchBlock.module.css",
+                "packages/client/ui-primitives/src/client/SearchBlock.tsx",
+                "packages/client/ui-primitives/src/client/SearchBlock.module.css",
                 "packages/client/ui-tool/src/client/tool/models/search-card-model.ts",
                 "packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx",
                 "packages/client/ui-tool/tests/search-card.client.spec.tsx"
@@ -4477,7 +4477,7 @@
                   "type": "tool-call",
                   "id": "fx-call-69",
                   "name": "read",
-                  "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/ReadBlock.tsx\",\"offset\":41}"
+                  "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/client/ReadBlock.tsx\",\"offset\":41}"
                 }
               ],
               "source": {
@@ -4513,7 +4513,7 @@
                     "type": "tool-call",
                     "id": "fx-call-69",
                     "name": "read",
-                    "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/ReadBlock.tsx\",\"offset\":41}"
+                    "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/client/ReadBlock.tsx\",\"offset\":41}"
                   }
                 }
               },
@@ -4555,7 +4555,7 @@
             "step": 0,
             "callId": "fx-call-69",
             "name": "read",
-            "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/ReadBlock.tsx\",\"offset\":41}"
+            "arguments": "{\"file_path\":\"packages/client/ui-primitives/src/client/ReadBlock.tsx\",\"offset\":41}"
           }
         }
       },
@@ -4580,13 +4580,13 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "<path>packages/client/ui-primitives/src/ReadBlock.tsx</path>\n<type>file</type>\n<content>\n41: export interface ReadBlockProps {\n42:   label?: string | undefined\n43:   lines: readonly ReadBlockLine[]\n44:   totalLines: number\n45:   lang?: string | undefined\n46:   maxLines?: number | undefined\n47:   className?: string | undefined\n48: }\n49: \n50: // A windowed read keeps the file line numbers in the gutter.\n51: const marker = \"fixture read sample\"\n\n(Showing lines 41-51 of 180. Use offset=52 to continue.)\n</content>"
+                  "text": "<path>packages/client/ui-primitives/src/client/ReadBlock.tsx</path>\n<type>file</type>\n<content>\n41: export interface ReadBlockProps {\n42:   label?: string | undefined\n43:   lines: readonly ReadBlockLine[]\n44:   totalLines: number\n45:   lang?: string | undefined\n46:   maxLines?: number | undefined\n47:   className?: string | undefined\n48: }\n49: \n50: // A windowed read keeps the file line numbers in the gutter.\n51: const marker = \"fixture read sample\"\n\n(Showing lines 41-51 of 180. Use offset=52 to continue.)\n</content>"
                 }
               ],
               "isError": false
             },
             "meta": {
-              "path": "packages/client/ui-primitives/src/ReadBlock.tsx",
+              "path": "packages/client/ui-primitives/src/client/ReadBlock.tsx",
               "offset": 41,
               "lines": [
                 {

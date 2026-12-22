@@ -9,8 +9,8 @@
  * rest of the panel earlier would only invite the `workspace-missing` refusal.
  */
 import type { ReactNode } from 'react'
-import { IconFolderOpenOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconFolderOpenOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NotesInjected } from './face.ts'
 import { WorkspaceField } from './WorkspaceField.tsx'
 import css from './WorkspaceGate.module.css'

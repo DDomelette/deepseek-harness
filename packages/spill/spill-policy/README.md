@@ -115,7 +115,7 @@ Read these pages when the package-level contract is not enough.
 - [Spill storage service](../spill/README.md) — the `saveText` contract behind the policy's replacement.
 - [dsh-spill-local](../spill-local/README.md) — the local backend that stores the spilled text.
 - [Token meter](../../llm/token-meter/README.md) — shared text estimates and route image accounting.
-- [Tool output spill decision](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.md) — the capability boundary and design rationale.
+- [Spill subsystem](../../../docs/subsystems/spill.md) — the shared vocabulary, ownership, and backend relationships.
 
 -----
 
@@ -164,5 +164,3 @@ Per-tool opt-out or per-tool policy declarations remain deferred; the built-in `
 The policy only sees final accepted content. Earlier provider truncation and tool-owned output limits remain outside its scope.
 
 </details>
-
-**Runtime invariant:** No companion is published. The policy rewrites accepted `tools/post-execute` content in place and stores the full result; the spill backend owns recovery files and the ToolRuntime owns canonical program values.

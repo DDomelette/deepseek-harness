@@ -43,7 +43,7 @@ export type {
   PairedDeviceView, PairingApi, PairingFailureKind, PairingResult, PairingSessionView, PendingPairingView,
 } from './pairing-api.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Connect-phone page, address block, and pairing panel copy. */
     'settings.mobile': MobileSettingsKey

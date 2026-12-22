@@ -8,9 +8,11 @@ import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { RegisterDeviceRequest } from '@deepseek-ai/dsh-client-connection'
+import { Peer } from '@deepseek-ai/dsh-client-connection'
 import type { WebRoute, WebServer } from '@deepseek-ai/dsh-host-webserver'
-import { apply, name } from '../src/index.ts'
+import { PairedDeviceId } from '../src/device-brand.ts'
+import type { RegisterDeviceRequest } from '../src/device-types.ts'
+import type {} from '../src/device-types.ts'
 import { PairingSessions } from '../src/pairing.ts'
 import { PAIR_PATHS, registerPairingRoutes } from '../src/routes.ts'
 
@@ -62,6 +64,8 @@ interface Bench {
   readonly bindWrites: { readonly ns: string; readonly patch: Record<string, unknown> }[]
   /** Per-device windows the route tests set through `/pair/devices/lifetime`. */
   readonly windows: ReadonlyMap<string, { readonly lifetimeDays: number; readonly expiresAt: number }>
+  /** Withdraw every route this bench registered. */
+  dispose(): void
   /** Serve one route call and decode the recorded response. */
   call(path: string, init?: {
     method?: string
@@ -102,73 +106,81 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
   const binned = new Set<string>()
   const windows = new Map<string, { lifetimeDays: number; expiresAt: number }>()
   const idAt = (position: number): string => `device-${String(position + 1)}`
-  ctx.provide('webServer', {
+  const ownerPeer = new Peer(ctx, { principal: { kind: 'owner' } })
+  const mobilePeer = new Peer(ctx, {
+    principal: { kind: 'mobile-device', deviceId: PairedDeviceId('phone-1') },
+  })
+  const webServer: Pick<WebServer, 'register' | 'readResource'> = {
     register(route: WebRoute) {
       routes.set(route.path, route)
       return () => { routes.delete(route.path) }
     },
-  } as unknown as WebServer)
-  ctx.provide('connection', {
-    requestRejection: () => options.rejection,
-    isLocalOperatorRequest: () => options.operator ?? true,
-    devices: {
-      list: async () => registered.map((request, index) => {
-        const id = idAt(index)
-        return {
-          id,
-          label: request.label,
-          registeredAt: 1,
-          lastSeenAt: 1,
-          ...windows.get(id) ?? {},
-          ...binned.has(id) ? { revokedAt: 2 } : {},
-        }
-      }),
-      setLifetime: async (deviceId: string, days: number) => {
-        const known = registered.some((_request, index) => idAt(index) === deviceId)
-        if (!known) return false
-        windows.set(deviceId, { lifetimeDays: days, expiresAt: days * 86_400_000 })
-        return true
-      },
-      register: async (request: RegisterDeviceRequest) => {
-        if (options.registerFails === true) throw new Error('credential write failed')
-        options.duringRegister?.()
-        registered.push(request)
-        return { id: idAt(registered.length - 1), label: request.label, registeredAt: 1, lastSeenAt: 1 }
-      },
-      revoke: async (deviceId: string) => {
-        revoked.push(deviceId)
-        if (options.revokeFails === true) throw new Error('credential write failed')
-        // The real registry bins the row; the list route must observe that.
-        if (!registered.some((_request, index) => idAt(index) === deviceId) || binned.has(deviceId)) return false
-        binned.add(deviceId)
-        return true
-      },
-      restore: async (deviceId: string) => {
-        restored.push(deviceId)
-        return binned.delete(deviceId)
-      },
-      purge: async (deviceId: string) => {
-        // The real registry deletes from the bin only.
-        if (!binned.delete(deviceId)) return false
-        purged.push(deviceId)
-        const index = registered.findIndex((_request, position) => idAt(position) === deviceId)
-        registered.splice(index, 1)
-        return true
-      },
-      rename: async (deviceId: string, label: string) => {
-        const index = registered.findIndex((_request, position) => idAt(position) === deviceId)
-        const target = registered[index]
-        if (target === undefined) return false
-        registered[index] = { ...target, label }
-        return true
-      },
-      touch: async (deviceId: string) => {
-        touched.push(deviceId)
-        if (options.touchFails === true) throw new Error('credential write failed')
-        return true
-      },
-      issueCookie: () => (options.noCookie === true ? undefined : COOKIE),
+    async readResource() {
+      if (options.noShell === true || options.unbuiltShell === true) return new Response(null, { status: 404 })
+      return new Response(SHELL, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
     },
+  }
+  ctx.provide('webServer', webServer as WebServer)
+  ctx.provide('connection', {
+    createPeer: (request: ConstructorParameters<typeof Peer>[1]) => new Peer(ctx, request),
+  } as never)
+  ctx.provide('mobileDevices', {
+    list: async () => registered.map((request, index) => {
+      const id = idAt(index)
+      return {
+        id,
+        label: request.label,
+        registeredAt: 1,
+        lastSeenAt: 1,
+        ...windows.get(id) ?? {},
+        ...binned.has(id) ? { revokedAt: 2 } : {},
+      }
+    }),
+    setLifetime: async (deviceId: string, days: number) => {
+      const known = registered.some((_request, index) => idAt(index) === deviceId)
+      if (!known) return false
+      windows.set(deviceId, { lifetimeDays: days, expiresAt: days * 86_400_000 })
+      return true
+    },
+    register: async (request: RegisterDeviceRequest) => {
+      if (options.registerFails === true) throw new Error('credential write failed')
+      options.duringRegister?.()
+      registered.push(request)
+      return { id: idAt(registered.length - 1), label: request.label, registeredAt: 1, lastSeenAt: 1 }
+    },
+    revoke: async (deviceId: string) => {
+      revoked.push(deviceId)
+      if (options.revokeFails === true) throw new Error('credential write failed')
+      // The real registry bins the row; the list route must observe that.
+      if (!registered.some((_request, index) => idAt(index) === deviceId) || binned.has(deviceId)) return false
+      binned.add(deviceId)
+      return true
+    },
+    restore: async (deviceId: string) => {
+      restored.push(deviceId)
+      return binned.delete(deviceId)
+    },
+    purge: async (deviceId: string) => {
+      // The real registry deletes from the bin only.
+      if (!binned.delete(deviceId)) return false
+      purged.push(deviceId)
+      const index = registered.findIndex((_request, position) => idAt(position) === deviceId)
+      registered.splice(index, 1)
+      return true
+    },
+    rename: async (deviceId: string, label: string) => {
+      const index = registered.findIndex((_request, position) => idAt(position) === deviceId)
+      const target = registered[index]
+      if (target === undefined) return false
+      registered[index] = { ...target, label }
+      return true
+    },
+    touch: async (deviceId: string) => {
+      touched.push(deviceId)
+      if (options.touchFails === true) throw new Error('credential write failed')
+      return true
+    },
+    issueCookie: () => (options.noCookie === true ? undefined : COOKIE),
   } as never)
 
   const pairing = new PairingSessions()
@@ -193,12 +205,7 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
       },
     } as never)
   }
-  if (options.noShell !== true) {
-    ctx.provide('frontend', {
-      renderIndex: async () => options.unbuiltShell === true ? undefined : SHELL,
-    } as never)
-  }
-  registerPairingRoutes(ctx, pairing, async () => options.arp ?? '')
+  const disposeRoutes = registerPairingRoutes(ctx, pairing, async () => options.arp ?? '')
 
   return {
     ctx,
@@ -211,6 +218,7 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
     touched,
     bindWrites,
     windows,
+    dispose: disposeRoutes,
     async call(path, init = {}) {
       const route = routes.get(path)
       if (route === undefined) throw new Error(`no route registered for ${path}`)
@@ -218,7 +226,7 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
       const body = init.rawBody ?? (init.body === undefined ? undefined : JSON.stringify(init.body))
       const request = Readable.from(
         body === undefined ? [] : [init.bufferChunks === true ? Buffer.from(body) : body],
-      ) as unknown as IncomingMessage
+      ) as IncomingMessage
       Object.assign(request, {
         url: `${path}${query}`,
         method: init.method ?? 'GET',
@@ -248,8 +256,12 @@ function bench(options: ConnectionOptions = {}, settings: SettingsFixture = {}):
           this.writableEnded = true
           return this
         },
-      }) as unknown as ServerResponse
-      await route.handler(request, response)
+      }) as ServerResponse
+      if (options.rejection === 403) return { status: 403, headers: {}, body: '' }
+      const anonymous = route.auth === 'anonymous'
+      if (!anonymous && options.rejection === 401) return { status: 401, headers: {}, body: '' }
+      const peer = anonymous ? undefined : options.operator === false ? mobilePeer : ownerPeer
+      await route.handler(request, response, peer)
       return { status: state.status, headers: state.headers, body: Buffer.concat(chunks).toString('utf8') }
     },
   }
@@ -301,37 +313,11 @@ describe('pairing routes', () => {
     expect(subject.registered).toEqual([])
   })
 
-  it('registers one route per handshake step and withdraws them with the fiber', async () => {
-    const ctx = new Context()
-    contexts.push(ctx)
-    const routes = new Map<string, WebRoute>()
-    ctx.provide('webServer', {
-      register(route: WebRoute) {
-        routes.set(route.path, route)
-        return () => { routes.delete(route.path) }
-      },
-    } as unknown as WebServer)
-    ctx.provide('connection', {
-      requestRejection: () => undefined,
-      isLocalOperatorRequest: () => true,
-      devices: {
-        list: async () => [],
-        register: async () => ({ id: 'device-1', label: 'phone', registeredAt: 1, lastSeenAt: 1 }),
-        revoke: async () => true,
-        restore: async () => true,
-        purge: async () => true,
-        setLifetime: async () => true,
-        touch: async () => true,
-        issueCookie: () => COOKIE,
-      },
-    } as never)
-
-    const fiber = ctx.plugin({ name, apply })
-    await fiber
-    expect([...routes.keys()].sort()).toEqual(Object.values(PAIR_PATHS).sort())
-
-    await fiber.dispose()
-    expect([...routes.keys()]).toEqual([])
+  it('registers one route per handshake step and withdraws them with its disposer', async () => {
+    const subject = bench()
+    expect([...subject.routes.keys()].sort()).toEqual(Object.values(PAIR_PATHS).sort())
+    subject.dispose()
+    expect([...subject.routes.keys()]).toEqual([])
   })
 
   it('serves the phone screen without a cookie and refuses a fenced request', async () => {

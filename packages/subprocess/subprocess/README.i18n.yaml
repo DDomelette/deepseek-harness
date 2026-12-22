@@ -28,19 +28,19 @@
   zh: 1d31096e31e1feee
 /deepseek-ai-dsh-subprocess/use-this-package/using-a-control-pipe:
   en: 0d1d6d55cd5f7ec4
-  zh: 13a58efed551f1c4
+  zh: bab0c3f51ed743cb
 /deepseek-ai-dsh-subprocess/use-this-package/managing-process-lifetime:
   en: 83d662d278184411
   zh: 2c4e7fbe76823fa8
 /deepseek-ai-dsh-subprocess/use-this-package/running-a-terminal-session:
-  en: 025db23b441affa4
-  zh: e3005ef65af5336b
+  en: e3631497344c2ebd
+  zh: c4ebc7b08f0a316e
 /deepseek-ai-dsh-subprocess/use-this-package/environment-every-child-starts-from:
   en: 4d4cbb311575d071
   zh: 7be2d265adb661bc
 /deepseek-ai-dsh-subprocess/use-this-package/what-can-go-wrong:
-  en: 21c526c761109958
-  zh: c8eb7f8ed5c5ba94
+  en: 819a0d9b6ac823ab
+  zh: 57be33bc8204dd3e
 /deepseek-ai-dsh-subprocess/understand-the-implementation:
   en: 25cd344c959cfd9e
   zh: 045880776ab82d1e
@@ -48,17 +48,17 @@
   en: 07201ec2256c25f6
   zh: 046109cfa92194f3
 /deepseek-ai-dsh-subprocess/understand-the-implementation/source-map:
-  en: f95d6c4dedda76d5
-  zh: 9c150f61956c9d62
+  en: e56d6825d1b990a5
+  zh: c70cabda3bfcd2ab
 /deepseek-ai-dsh-subprocess/understand-the-implementation/data-model-and-flow:
-  en: b2829fc13dd30b04
-  zh: 4508ec6424d43d3a
+  en: 9998dc0a990fbcf1
+  zh: ba179617f60cb9bc
 /deepseek-ai-dsh-subprocess/understand-the-implementation/lifecycle-and-invariants:
   en: a132325eea7cadb4
   zh: 434cbbc61ff9cd0e
 /deepseek-ai-dsh-subprocess/further-exploration:
-  en: 762ea84ef138294c
-  zh: bca5dc8be8e5b9e6
+  en: f560a70ff8ad00db
+  zh: 1a51eca4b30055cb
 /deepseek-ai-dsh-subprocess/model-experience:
   en: 36d8f1820f81de29
   zh: da18a4123bdd28b7

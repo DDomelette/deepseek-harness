@@ -19,10 +19,7 @@
       "path": "../../util/brand"
     },
     {
-      "path": "../../llm/llm"
-    },
-    {
-      "path": "../../runtime-diagnostics/invariants"
+      "path": "../../util/error"
     },
     {
       "path": "../../sandbox/sandbox"

@@ -65,5 +65,4 @@ Client 入口安装 `ctx.jobs`（`IJobs`），由包内部的 `ClientJobsModel` 
 
 无。
 
-**运行时不变式：** 不发布伴生入口；任务状态由 `ctx.jobs` 持有，本控制器每次调用都只做投影，从不镜像。
 </details>

@@ -3,6 +3,7 @@
 
 import { boot, resolveConfigPath } from '@deepseek-ai/dsh-app-boot'
 import { SessionId } from '@deepseek-ai/dsh-session'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type {} from '@deepseek-ai/dsh-llm'
 
 const configPath = process.argv[2]
@@ -11,7 +12,7 @@ if (configPath === undefined) throw new Error('usage telemetry driver requires a
 const ctx = await boot('usage-telemetry-loader', resolveConfigPath(configPath, undefined))
 try {
   const id = SessionId('usage-telemetry-loader-session')
-  ctx.sessions.create(id, { meta: { cwd: process.cwd() } })
+  await createLiveSession(ctx, { id, meta: { cwd: process.cwd() } })
   for await (const chunk of ctx.llm.stream({
     sessionId: id, provider: 'usage-telemetry-mock', model: 'usage-telemetry-mock-model', messages: [],
   })) {

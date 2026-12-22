@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决策
 
-`packages/client/ui-primitives/src/useModalLayer.ts` 保留可聚焦查询与 `[inert]`/`[hidden]` 过滤，并在 Tab 候选过滤中加上 `rendered(element)`。只有控件本身及其祖先都会渲染时才计数：
+`packages/client/ui-primitives/src/client/useModalLayer.ts` 保留可聚焦查询与 `[inert]`/`[hidden]` 过滤，并在 Tab 候选过滤中加上 `rendered(element)`。只有控件本身及其祖先都会渲染时才计数：
 
 - `visibility: hidden` 排除该控件本身；隐藏祖先内部的 `visibility: visible` 仍然可达，因为控件解析的是自己继承后的值。
 - `display: none` 与 `content-visibility: hidden` 排除该控件以及声明它们的祖先之下的整棵子树；两者都无法被后代覆盖，因此祖先遍历在第一个声明处即停止。

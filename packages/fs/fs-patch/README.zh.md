@@ -81,8 +81,6 @@ if (operation?.kind === 'update') {
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为补丁块应用于调用者提供的文本，本库不拥有可与写入结果比较的文件系统状态。
-
 <details>
 <summary>实现内部机制——点击展开</summary>
 
@@ -94,7 +92,6 @@ if (operation?.kind === 'update') {
 ## 进一步探索
 
 - [文件系统包组](../README.zh.md)——提供方、策略和文件工具。
-- [Apply patch 文件编辑](../../../.agents/notes/implemented/feature/2026-09-28-apply-patch-file-editing.zh.md)——决策记录。
 
 ## 已知限制与后续工作
 

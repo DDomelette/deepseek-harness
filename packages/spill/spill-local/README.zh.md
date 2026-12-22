@@ -103,7 +103,6 @@ kind: "package-reference"
 - [spill 包映射](../README.zh.md)——三包家族与各自职责。
 - [dsh-spill-policy](../spill-policy/README.zh.md)——结果过大时调用此后端的策略。
 - [spill 子系统](../../../docs/subsystems/spill.zh.md)——穷尽式词汇与归属。
-- [工具输出 spill 决策](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.zh.md)——能力边界与设计依据。
 
 -----
 
@@ -139,5 +138,3 @@ kind: "package-reference"
 取回模型假定模型的 `read`/`grep` 工具可以检查返回的路径，即使 spill 目录在会话工作目录之外。未来的工作区隔离策略必须显式允许本地 spill 路径，或者改用非文件 spill 后端。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。此后端仅贡献 `ctx.spillStore` 实现，把超大文本写入私有的会话级文件并运行启动清理；spill 决策与预览由 `@deepseek-ai/dsh-spill-policy` 持有，seam 契约由 `@deepseek-ai/dsh-spill` 持有。

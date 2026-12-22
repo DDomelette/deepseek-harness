@@ -10,16 +10,16 @@
  * the conversation trigger keeps a floor of readable title before it
  * ellipsizes.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ClipboardEvent, ReactNode } from 'react'
 import {
   Button, IconArchiveOutlineMedium, IconFullscreenOutlineMedium, IconListPenOutlineMedium,
   IconPanelLeftOutlineMedium, IconPaperclipOutlineMedium, IconPlusOutlineMedium, IconRefreshOutlineMedium,
   IconSettingsOutlineMedium, Menu, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   InjectFace, PropsLocale, PropsRuntime, PropsStore,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { NotesSessionSummary, NoteSessionId, MaterialSource } from '../types.ts'
 import { failureLine } from './failure-line.ts'
@@ -117,6 +117,16 @@ export function NotesPanel({
     ...state.sessions.map(session => ({ session, archived: false })),
     ...state.archived.map(session => ({ session, archived: true })),
   ]
+  const selectSession = useCallback((id: string): void => {
+    setHistoryOpen(false)
+    const intent = sessionIntent(id, state.sessions, state.archived)
+    /* v8 ignore next -- the menu offers the ids this listing just built. */
+    if (intent === null) return
+    if (intent.kind === 'restore') restoreSession(intent.id)
+    else openSession(intent.id)
+  }, [openSession, restoreSession, state.archived, state.sessions])
+  const closeHistory = useCallback((): void => { setHistoryOpen(false) }, [])
+  const closeSettings = useCallback((): void => { setSettingsOpen(false) }, [])
   /** The source stamp a screenshot collected in the panel carries: no row. */
   const panelImageSource = (): MaterialSource => ({
     sessionId,
@@ -202,15 +212,8 @@ export function NotesPanel({
               label: archived ? t('panel.archivedItem', { title: session.title }) : session.title,
             }))}
             selectedId={active.id}
-            onSelect={(id) => {
-              setHistoryOpen(false)
-              const intent = sessionIntent(id, state.sessions, state.archived)
-              /* v8 ignore next -- the menu offers the ids this listing just built. */
-              if (intent === null) return
-              if (intent.kind === 'restore') restoreSession(intent.id)
-              else openSession(intent.id)
-            }}
-            onClose={() => { setHistoryOpen(false) }}
+            onSelect={selectSession}
+            onClose={closeHistory}
             align="start"
             dense
           />
@@ -366,7 +369,7 @@ export function NotesPanel({
           failure={state.settingsFailure}
           commands={commands}
           t={t}
-          close={() => { setSettingsOpen(false) }}
+          close={closeSettings}
         />
       )}
       {active !== undefined && selected === undefined && (

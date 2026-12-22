@@ -81,8 +81,6 @@ The intentional differences from Codex are ownership and result reporting: the D
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-No invariant companion is published because hunks are applied to caller-supplied text; this library owns no filesystem state to compare with a write.
-
 <details>
 <summary>Implementation internals — click to expand</summary>
 
@@ -94,7 +92,6 @@ The [parser](src/parse.ts) builds syntax records without a Session or provider d
 ## Further Exploration
 
 - [Filesystem package group](../README.md) — providers, policies, and file tools.
-- [Apply patch file editing](../../../.agents/notes/implemented/feature/2026-09-28-apply-patch-file-editing.md) — decision record.
 
 ## Known Limitations and Deferred Work
 

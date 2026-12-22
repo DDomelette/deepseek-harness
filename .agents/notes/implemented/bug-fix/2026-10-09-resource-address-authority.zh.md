@@ -14,7 +14,7 @@ Status: implemented
 
 `protocolOf` 从地址文本里读 authority：要求大小写不敏感的 `dsh-resource://` 前缀，取到第一个 `/`、`?` 或 `#` 之前为止，返回小写形式；没有 authority、或地址不是资源地址时返回 `undefined`。`new URL` 不再参与，因此"地址是否命名了协议"不再由任何引擎的解析器决定。
 
-客户端代码不得用 `new URL` 读取 `dsh-resource://` 地址。URL 规范把非特殊 scheme 的 authority 留给实现，而实现之间并不一致，资源模型的键不能随之漂移。[`packages/client/resources`](../../../../packages/client/resources/README.zh.md) 拥有该语法；[客户端资源模型](../architecture/2026-09-05-client-resource-model.zh.md)记录这个键所属的模型。
+客户端代码不得用 `new URL` 读取 `dsh-resource://` 地址。URL 规范把非特殊 scheme 的 authority 留给实现，而实现之间并不一致，资源模型的键不能随之漂移。[`packages/client/resources`](../../../../packages/client/resources/README.zh.md) 拥有该语法；[客户端资源模型](../../archived/architecture/2026-09-05-client-resource-model.md)记录这个键所属的模型。
 
 ## 考虑过的替代方案
 

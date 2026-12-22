@@ -80,8 +80,6 @@ kind: "package-reference"
 <a id="dev-note"></a>
 ### 开发备注
 
-不发布不变量伴随模块，因为入口分派将会话与智能体的所有权交给对应服务，适配器不维护第二份持久会话注册表。
-
 <details>
 <summary>维护者工作上下文——点击展开</summary>
 

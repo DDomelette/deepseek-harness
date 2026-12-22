@@ -1,0 +1,3 @@
+# Test-only: the shipped Web profile disables the upstream remote-connection plugin.
+- id: remote-connection
+  disabled: false

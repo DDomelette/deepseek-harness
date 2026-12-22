@@ -1,5 +1,5 @@
 ---
-description: "The preset group map: per-session agent composition from preset files, for users and maintainers navigating the group."
+description: "This group declares Agent capabilities through ordinary Cordis configuration and manages selection and runtime revisions. The Host shares the Agent loop; each Agent sees the tools, prompts and skills of its selected revision."
 kind: "package-group"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The preset group provides per-session agent composition: an agent preset is one `@deepseek-ai/dsh-agent-preset` row whose `plugins` list is an ordinary Cordis entry list, and a session composed from a preset runs that preset's tools, prompt sections, and skills while every other session keeps its own. `agent-preset-registry` owns the roster and revision retention, `agent-preset` contributes the declaration row and ships the composition-authoring skills, and `persona` supplies the composable identity row. The four shipped presets (`standard`, `ptc`, `minimal`, `cordis`) travel as `presets/<id>.patch.yml` files of the `dsh-web-app` bundle.
+This group declares Agent capabilities through ordinary Cordis configuration and manages selection and runtime revisions. The Host shares the Agent loop; each Agent sees the tools, prompts and skills of its selected revision.
 
 ## Table of Contents
 
@@ -17,28 +17,20 @@ The preset group provides per-session agent composition: an agent preset is one 
 - [Related documentation](#related-documentation)
 - [Dev Note](#dev-note)
 
------
-
 <a id="packages"></a>
 ## Packages
 
 | Package | Role | ctx key |
 |---|---|---|
-| [`agent-preset-registry`](agent-preset-registry/README.md) | Preset roster: declared definitions, the standing mount a session joins, and revision retention | `ctx.agentPresets` |
-| [`agent-preset`](agent-preset/README.md) | One `@deepseek-ai/dsh-agent-preset` declaration row, plus the composition-authoring skills the `cordis` preset mounts | — |
-| [`persona`](persona/README.md) | The composable persona row a preset mounts to shadow or replace the deployment persona | — |
-
------
+| [agent-preset-registry](agent-preset-registry/README.md) | Selection, revision retention and profile editing | `ctx.agentPresets` |
+| [agent-preset](agent-preset/README.md) | Declarative child plugins and metadata | — |
+| [persona](persona/README.md) | Composable Agent persona | — |
 
 <a id="related-documentation"></a>
 ## Related documentation
 
-- [`AgentPresets` reference](../../docs/subsystems/core.md#ctxagentpresets--agentpresetregistry) — discovery, mounting, inheritance, and recomposition.
-- [Scope subsystem](../../docs/subsystems/scope.md) — scope keys and the parent chain the mount uses to join agents.
-- [System prompt subsystem](../../docs/subsystems/system-prompt.md) — how preset prompt sections register and assemble.
-- [Per-session agent presets note](../../.agents/notes/implemented/architecture/2026-08-03-per-session-agent-presets.md) — design rationale and alternatives.
-
------
+- [Scope](../../docs/subsystems/scope.md)
+- [Cordis](../../docs/cordis-primer.md)
 
 <a id="dev-note"></a>
 ## Dev Note

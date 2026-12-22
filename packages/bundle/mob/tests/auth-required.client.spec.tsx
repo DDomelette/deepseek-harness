@@ -1,4 +1,4 @@
-import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { allowAllAccess, contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 // @vitest-environment jsdom
 /**
  * AuthRequiredScreen: the screen a non-loopback browser sees when the Host
@@ -8,7 +8,7 @@ import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-ru
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConnectionFailure } from '@deepseek-ai/dsh-client-connection/client'
 import { AuthRequiredScreen, authRequiredBootFact } from '../src/client/AuthRequiredScreen.tsx'
 import { zh, type PairScreenKey } from '../src/client/pair-locales.ts'
@@ -33,7 +33,7 @@ function mount(options: {
   // the failure it was handed, exactly as the binding does.
   const useConnectionFailure = ((select: (failure: ConnectionFailure | undefined) => unknown) =>
     select(options.failure)) as never
-  render(<AuthRequiredScreen {...allowAllAccess} useContextMenu={contextMenuHook()}
+  render(<AuthRequiredScreen {...allowAllAccess} {...responsiveHooks()} {...themeHooks()} useContextMenu={contextMenuHook()}
     usePanelInfo={unused as never}
     useResource={unused as never}
     useSessionStatus={unused as never}

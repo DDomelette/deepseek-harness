@@ -2,7 +2,7 @@ import clsx from 'clsx'
 /** Shared automatic-reconnect fields for the MCP add and edit forms. */
 
 import type { ChangeEvent, ReactNode } from 'react'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpLocaleKey } from './locales.ts'
 import css from './AddServerForm.module.css'
 

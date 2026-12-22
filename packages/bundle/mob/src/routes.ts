@@ -11,18 +11,18 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
-import type { PairedDevice, PairedDeviceId } from '@deepseek-ai/dsh-client-connection'
+import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-client-connection'
-import type { FrontendService } from '@deepseek-ai/dsh-host-frontend-static'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { SettingsForms } from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-settings'
+import type { PairedDeviceId } from './device-brand.ts'
+import type { PairedDevice } from './device-types.ts'
+import type {} from './mobile-devices.ts'
 import { isPairingCode, PairingSessions } from './pairing.ts'
 import type {} from './pairing.ts'
 import type { ArpLookup } from './mac.ts'
 import { resolveMacAddress } from './mac.ts'
-
-/** Service name of the shell renderer, provided by `@deepseek-ai/dsh-host-frontend-static`. */
-const FRONTEND_SERVICE = 'frontend'
 
 /** Query parameter carrying the pairing code. */
 const CODE_QUERY = 'c'
@@ -148,31 +148,16 @@ function codeOf(req: IncomingMessage): string | undefined {
 }
 
 /**
- * Apply this route's access rule.
- * @param req - incoming request.
+ * Reject a caller that is not the local operator for an operator-authenticated route.
+ * @param peer - the Peer WebServer admitted for the request.
  * @param res - response owned when the request is refused.
- * @param ctx - plugin context carrying the Connection service.
- * @param access - `public` for the phone's two routes, `operator` for operator-authenticated management.
  * @returns true when the caller must stop without touching the pairing state.
  */
-function refused(
-  req: IncomingMessage,
-  res: ServerResponse,
-  ctx: Context,
-  access: 'public' | 'operator',
-): boolean {
-  const rejection = ctx.connection.requestRejection(req)
-  if (rejection !== undefined && (rejection === 403 || access === 'operator')) {
-    res.writeHead(rejection, { 'cache-control': 'no-store' })
-    res.end(rejection === 403 ? 'forbidden' : 'unauthorized')
-    return true
-  }
-  if (access === 'operator' && !ctx.connection.isLocalOperatorRequest(req)) {
-    res.writeHead(403, { 'cache-control': 'no-store' })
-    res.end('forbidden')
-    return true
-  }
-  return false
+function refusesOperator(peer: PeerScope | undefined, res: ServerResponse): boolean {
+  if (peer?.principal.kind === 'owner') return false
+  res.writeHead(403, { 'cache-control': 'no-store' })
+  res.end('forbidden')
+  return true
 }
 
 /** The phone screen shell: the boot fact the pairing component reads, nothing else. */
@@ -184,17 +169,23 @@ function bootFact(code: string): string {
 /**
  * The phone screen: the application shell carrying the pairing boot fact, so the
  * pairing component renders over the shell it already knows.
- * @param ctx - plugin context carrying the frontend service.
+ * @param ctx - plugin context carrying the WebServer and Connection services.
  * @param code - the code the phone claimed.
- * @returns the shell HTML, or undefined when this Host serves no application
- *   shell — no `frontend` service, or a dist without an index.html.
+ * @returns the shell HTML, or undefined when this Host serves no application shell.
  */
 async function pairingShell(ctx: Context, code: string): Promise<string | undefined> {
-  const frontend = ctx.get(FRONTEND_SERVICE) as FrontendService | undefined
-  if (frontend === undefined) return undefined
-  const html = await frontend.renderIndex()
-  if (html === undefined) return undefined
-  return html.replace(/<head(?:\s[^>]*)?>/i, open => `${open}${bootFact(code)}`)
+  const peer = ctx.connection.createPeer({ principal: { kind: 'mob-pairing' }, interactions: 'none' })
+  try {
+    const response = await ctx.webServer.readResource(new Request('http://dsh.invalid/index.html'), peer)
+    if (!response.ok) return undefined
+    const html = await response.text()
+    return html.replace(/<head(?:\s[^>]*)?>/i, open => `${open}${bootFact(code)}`)
+  } catch (error: unknown) {
+    ctx.logger.warn('mob: could not render the pairing shell: %s', String(error))
+    return undefined
+  } finally {
+    await peer.dispose()
+  }
 }
 
 /**
@@ -217,8 +208,8 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
   const reclaimUncollected = async (): Promise<void> => {
     for (const deviceId of pairing.sweepExpired()) {
       try {
-        await ctx.connection.devices.revoke(deviceId)
-        await ctx.connection.devices.purge(deviceId)
+        await ctx.mobileDevices.revoke(deviceId)
+        await ctx.mobileDevices.purge(deviceId)
       } catch (error) {
         // The two device writes are the only statements that can throw here, and a
         // failed reclamation only leaves the row for the operator to revoke.
@@ -236,16 +227,17 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
    */
   const deviceAction = (
     path: string,
-    act: (devices: Context['connection']['devices'], deviceId: PairedDeviceId) => Promise<boolean>,
+    act: (devices: Context['mobileDevices'], deviceId: PairedDeviceId) => Promise<boolean>,
   ) => ctx.webServer.register({
     kind: 'exact',
     path,
-    handler: async (req, res) => {
+    auth: 'required',
+    handler: async (req, res, peer) => {
       if (req.method !== 'POST') {
         sendMethodNotAllowed(res, 'POST')
         return
       }
-      if (refused(req, res, ctx, 'operator')) return
+      if (refusesOperator(peer, res)) return
       const body = await readJsonBody(req)
       const { deviceId } = body ?? {}
       if (typeof deviceId !== 'string') {
@@ -254,7 +246,7 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
       }
       // Wire boundary: the body carries the id as JSON text, and this is where
       // the validated string earns the registry's brand.
-      sendJson(res, 200, { ok: await act(ctx.connection.devices, deviceId as PairedDeviceId) })
+      sendJson(res, 200, { ok: await act(ctx.mobileDevices, deviceId as PairedDeviceId) })
     },
   })
 
@@ -262,12 +254,12 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.screen,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           sendMethodNotAllowed(res, 'GET, HEAD')
           return
         }
-        if (refused(req, res, ctx, 'public')) return
         const code = codeOf(req)
         if (code === undefined) {
           sendJson(res, 400, { error: 'expected one eight-character pairing code' })
@@ -288,12 +280,12 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.state,
+      auth: 'anonymous',
       handler: (req, res) => {
         if (req.method !== 'GET') {
           sendMethodNotAllowed(res, 'GET')
           return
         }
-        if (refused(req, res, ctx, 'public')) return
         const code = codeOf(req)
         if (code === undefined) {
           sendJson(res, 400, { error: 'expected one eight-character pairing code' })
@@ -304,7 +296,7 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
           sendJson(res, 200, state)
           return
         }
-        const setCookie = ctx.connection.devices.issueCookie(req, state.deviceId)
+        const setCookie = ctx.mobileDevices.issueCookie({ headers: req.headers }, state.deviceId)
         if (setCookie === undefined) {
           sendJson(res, 400, { error: 'unusable request authority' })
           return
@@ -314,7 +306,7 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
         // Last-seen bookkeeping is owed after the cookie is handed out, so the
         // phone never waits on a credential write; a failed write is reported
         // instead of becoming an unhandled rejection that ends the Host.
-        void ctx.connection.devices.touch(state.deviceId).catch((error: unknown) => {
+        void ctx.mobileDevices.touch(state.deviceId).catch((error: unknown) => {
           ctx.logger.warn('mob: could not record the last-seen time of device "%s": %s', state.deviceId, String(error))
         })
       },
@@ -322,12 +314,13 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.session,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'POST') {
           sendMethodNotAllowed(res, 'POST')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         // Opening a code is the operator's signal that pairing is in use again,
         // which is when a row no phone collected must stop being listed.
         await reclaimUncollected()
@@ -337,24 +330,26 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.requests,
-      handler: (req, res) => {
+      auth: 'required',
+      handler: (req, res, peer) => {
         if (req.method !== 'GET') {
           sendMethodNotAllowed(res, 'GET')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         sendJson(res, 200, { requests: pairing.pending() })
       },
     }),
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.approve,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'POST') {
           sendMethodNotAllowed(res, 'POST')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         const body = await readJsonBody(req)
         const { code, label, allowed } = body ?? {}
         if (typeof code !== 'string' || !isPairingCode(code) || typeof label !== 'string' || typeof allowed !== 'boolean'
@@ -383,7 +378,7 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
         const macAddress = source === undefined ? undefined : await resolveMacAddress(source, lookup)
         let device: PairedDevice
         try {
-          device = await ctx.connection.devices.register(
+          device = await ctx.mobileDevices.register(
             macAddress === undefined ? { label: deviceLabel } : { label: deviceLabel, macAddress },
           )
         } catch (error) {
@@ -399,8 +394,8 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
           // The code expired, or another read settled it, while the row was
           // being written: bin and purge the row rather than list a device no
           // phone holds; deletion is bin-only, so both steps are owed.
-          await ctx.connection.devices.revoke(device.id)
-          await ctx.connection.devices.purge(device.id)
+          await ctx.mobileDevices.revoke(device.id)
+          await ctx.mobileDevices.purge(device.id)
           sendJson(res, 410, { error: 'expired' })
           return
         }
@@ -410,27 +405,29 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.devices,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'GET') {
           sendMethodNotAllowed(res, 'GET')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         // A code that expired with its registration uncollected is reclaimed
         // before the list is read, so this response never shows that row.
         await reclaimUncollected()
-        sendJson(res, 200, { devices: await ctx.connection.devices.list() })
+        sendJson(res, 200, { devices: await ctx.mobileDevices.list() })
       },
     }),
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.lifetime,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'POST') {
           sendMethodNotAllowed(res, 'POST')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         const body = await readJsonBody(req)
         const { deviceId, days } = body ?? {}
         if (typeof deviceId !== 'string' || typeof days !== 'number'
@@ -441,18 +438,19 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
         // Wire boundary: the body carries the id as JSON text, and this is where
         // the validated string earns the registry's brand.
         const target = deviceId as PairedDeviceId
-        sendJson(res, 200, { ok: await ctx.connection.devices.setLifetime(target, days) })
+        sendJson(res, 200, { ok: await ctx.mobileDevices.setLifetime(target, days) })
       },
     }),
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.label,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'POST') {
           sendMethodNotAllowed(res, 'POST')
           return
         }
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         const body = await readJsonBody(req)
         const { deviceId, label } = body ?? {}
         if (typeof deviceId !== 'string' || typeof label !== 'string'
@@ -462,13 +460,14 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
         }
         // Wire boundary: the body carries the id as JSON text, and this is where
         // the validated string earns the registry's brand.
-        sendJson(res, 200, { ok: await ctx.connection.devices.rename(deviceId as PairedDeviceId, label.trim()) })
+        sendJson(res, 200, { ok: await ctx.mobileDevices.rename(deviceId as PairedDeviceId, label.trim()) })
       },
     }),
     ctx.webServer.register({
       kind: 'exact',
       path: PAIR_PATHS.bind,
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         if (req.method !== 'GET' && req.method !== 'POST') {
           sendMethodNotAllowed(res, 'GET, POST')
           return
@@ -478,7 +477,7 @@ export function registerPairingRoutes(ctx: Context, pairing: PairingSessions, lo
         // read or change it. The settings RPC reserves its own writes for the
         // same reason; this route is the page's API and states the restart
         // contract beside the controls.
-        if (refused(req, res, ctx, 'operator')) return
+        if (refusesOperator(peer, res)) return
         const settings = ctx.get('settings')
         if (settings === undefined) {
           sendJson(res, 503, { error: 'this Host composes no settings provider' })

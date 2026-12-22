@@ -24,14 +24,12 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用此包
 
-打开 Web 侧栏中的**插件**，在**实验性插件**下启用**自定义插件索引**。页面随后显示**已安装**和**发现**两个标签页；**发现**用于添加索引源并安装其中的组合包。禁用此组合包会移除发现标签页和 `plugin_market` 工具；已保存的索引源保留在 profile 中。
+打开 Web 侧栏中的**插件**，在**实验性插件**下启用**自定义插件索引**。页面随后显示**已安装**和**发现**两个标签页。在[发现](../../client/ui-plugin-market/README.zh.md#use-this-package)中添加直接返回 JSON 的地址或 Git 仓库，包括 Host 有权访问的私有仓库，并安装索引中的组合包。禁用此组合包会移除发现标签页和 `plugin_market` 工具。已保存的索引源保留在 profile 中。
 
 -----
 
 <a id="understand-the-implementation"></a>
 ## 理解实现
-
-不发布不变量伴随模块，因为本包只包含组装声明，加载器拥有由此产生的插件注册及生命周期。
 
 <details>
 <summary>维护者信息 — 点击展开</summary>

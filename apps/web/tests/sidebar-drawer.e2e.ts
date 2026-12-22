@@ -184,7 +184,11 @@ async function assertMaskFade(frame: Locator, from: number, to: number): Promise
   })
 }
 
-/** Sample both width transitions on the same clock to detect detached sidebar controls. */
+/**
+ * Sample both width transitions on the same clock to detect detached sidebar controls.
+ * Returns only after this sample's transitions can no longer dispatch an end event, so
+ * the caller's next posture change starts from a window that no pending event settles.
+ */
 async function assertFoldResize(toggle: Locator, from: number, to: number): Promise<void> {
   await expect.poll(() => toggle.evaluate((button, target) => {
     const frame = button.closest<HTMLElement>('[data-animating]')
@@ -208,7 +212,14 @@ async function assertFoldResize(toggle: Locator, from: number, to: number): Prom
     const start = at(0)
     const middle = at(0.5)
     const end = at(1)
-    for (const transition of transitions) transition.finish()
+    // Cancel instead of finish: a finished transition queues its transitionend for a
+    // later rendering update, and an end event arriving after the caller's next posture
+    // change settles the new window, drops data-animating and cancels the transition the
+    // next assertFoldResize looks for. A cancelled transition dispatches transitioncancel,
+    // which AppFrame does not observe, so this sample leaves no end event pending. Both
+    // values stay at the end state: cancelling drops the transition effect, and the
+    // computed grid lands on the same target the finished transition would show.
+    for (const transition of transitions) transition.cancel()
     frame.style.removeProperty('--ds-transition-duration-slow')
     return { endpoints: [start.width, end.width], start, middle }
   })
@@ -216,6 +227,13 @@ async function assertFoldResize(toggle: Locator, from: number, to: number): Prom
   expect(sample.middle.width).toBeGreaterThan(Math.min(from, to))
   expect(sample.middle.width).toBeLessThan(Math.max(from, to))
   expect(sample.middle.gap).toBeCloseTo(sample.start.gap, 1)
+  // AppFrame removes data-animating either from a transitionend or from its own 600 ms
+  // fallback, which is the only remaining settle path once the transitions are cancelled.
+  // Wait for that settle so the caller's next posture change starts from a clear window.
+  await expect.poll(
+    () => toggle.evaluate(button => button.closest('[data-animating]') === null),
+    { timeout: 5_000 },
+  ).toBe(true)
 }
 
 it('overlays the conversation and closes after navigation without losing its sidebar content', async () => {
@@ -236,9 +254,14 @@ it('overlays the conversation and closes after navigation without losing its sid
       const opener = page.getByRole('button', { name: 'Open sidebar', exact: true })
       await opener.waitFor()
       const frame = page.locator('[data-sidebar-drawer]')
-      expect(await page.locator('[data-shell-leading]').getByRole('button').count()).toBe(1)
+      // The hidden leading seat stays mounted without its opener; the sidebar's
+      // floating brand button is the one visible opener in the handset band.
+      expect(await page.locator('[data-shell-leading]').count()).toBe(1)
+      expect(await page.locator('[data-shell-leading]').getByRole('button').count()).toBe(0)
+      expect(await page.locator('[data-sidebar-opener]').count()).toBe(1)
+      expect(await page.locator('[data-sidebar-fab-opener]').count()).toBe(1)
       expect(await frame.evaluate(el => getComputedStyle(el).getPropertyValue('--dsh-frame-leading-clearance').trim()))
-        .toBe('48px')
+        .toBe('0px')
       await expect.poll(() => frame.getAttribute('data-sidebar-collapsed')).toBe('true')
       const sidebar = page.locator('[data-slot="sidebar"]')
       const original = await sidebar.elementHandle()
@@ -280,7 +303,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         label.selectNodeContents(tab)
         return label.getBoundingClientRect().left - tab.closest('header')!.getBoundingClientRect().left
       })
-      expect(await tabInset()).toBeCloseTo(20, 1)
+      expect(await tabInset()).toBeCloseTo(60, 1)
       // Restore CSS-probe markers in the same synchronous task, before rendering.
       const desktopInsets = await chatTab.evaluate((tab) => {
         const root = document.documentElement
@@ -295,7 +318,10 @@ it('overlays the conversation and closes after navigation without losing its sid
           delete root.dataset.platform
         }
       })
-      for (const inset of desktopInsets) expect(inset).toBeCloseTo(28, 1)
+      // The handset band's floating button offset still applies under a Desktop
+      // platform marker; its tab strip keeps the wider header's 8px tab padding,
+      // so the label starts 60 + 8px in.
+      for (const inset of desktopInsets) expect(inset).toBeCloseTo(68, 1)
       await page.setViewportSize({ width: 768, height: 844 })
       await frame.waitFor({ state: 'detached' })
       expect(await tabInset()).toBeCloseTo(28, 1)
@@ -560,7 +586,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         await pointerPage.setViewportSize({ width: 767, height: 844 })
         await pointerPage.getByRole('button', { name: 'Open sidebar', exact: true }).press('Enter')
         await pointerDrawer.waitFor()
-        expect(await pointerDrawer.evaluate(el => el.contains(document.activeElement))).toBe(true)
+        const pointerColumn = pointerPage.locator('[data-sidebar-drawer] > div').filter({ has: pointerDrawer })
+        expect(await pointerColumn.evaluate(el => el === document.activeElement)).toBe(true)
         await pointerPage.getByRole('button', { name: 'Search sessions', exact: true }).click()
         await expect.poll(() => pointerPage.getByPlaceholder('Search session names')
           .evaluate(el => el === document.activeElement)).toBe(true)
@@ -594,8 +621,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         'fold transitions: sidebar controls follow the divider in both directions; reduced motion changes width without animation',
         'drawer mask: opacity transitions from 0 to 1 on open and 1 to 0 on close',
         'reduced motion: drawer and mask settle without transitions',
-        'Web header: only the sidebar opener remains, with 48px leading clearance',
-        'below 768px: plugin and automation pages use 20px insets; Web view tabs align at 20px, while Desktop and wider Web tabs retain 28px',
+        'Web header: the floating sidebar button is the only opener; the hidden leading seat reserves no clearance',
+        'below 768px: plugin and automation pages use 20px insets; Web view tabs clear the floating button at 60px (68px with a Desktop platform marker), while wider Web tabs retain 28px',
         'touch selected Session: More remains visible; update time is hidden; pinned rows offer Unpin before More with Workspace action spacing',
         'touch Workspace: actions appear only while expanded, including after folding the focused row',
         'fine pointer: folded Workspace actions remain available on hover',
@@ -684,8 +711,8 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
         await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
         await page.keyboard.press(toggle)
         await drawer.waitFor()
-        const collapse = drawer.getByRole('button', { name: 'Collapse sidebar', exact: true })
-        await expect.poll(() => collapse.evaluate(el => document.activeElement === el)).toBe(true)
+        const column = page.locator('[data-sidebar-drawer] > div').filter({ has: drawer })
+        await expect.poll(() => column.evaluate(el => el === document.activeElement)).toBe(true)
         await expect.poll(() => drawer.evaluate((el) => {
           const box = el.getBoundingClientRect()
           return el.contains(document.elementFromPoint(box.left + 140, 30))
@@ -728,6 +755,63 @@ it('keeps drawer shortcuts and hit targets above fullscreen and floating right p
       const point = { x: (Math.max(0, box.x) + Math.min(390, box.x + box.width)) / 2, y: box.y + 40 }
       await expect.poll(() => floating.evaluate((el, at) => el.contains(document.elementFromPoint(at.x, at.y)), point)).toBe(true)
       await assertAboveRightPanel(point)
+    } finally {
+      await browser.close()
+    }
+  } finally {
+    await scaffold.close()
+  }
+})
+
+it('shows a fixed footer-action popover past the sidebar column and the open drawer', async () => {
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    extraInstallAnchors: [fileURLToPath(new URL('./fixtures/plugins/fixture-sidebar-footer-popover/package.json', import.meta.url))],
+  })
+  try {
+    await scaffold.ctx.loader.create({ name: '@fixture/sidebar-footer-popover' })
+    const browser = await chromium.launch()
+    try {
+      const page = await browser.newPage({ viewport: { width: 1024, height: 844 }, locale: 'en-US' })
+      const console = watchConsole(page)
+      await page.goto(scaffold.authenticatedUrl)
+      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).waitFor()
+      const trigger = page.locator('[data-slot="sidebar"]').getByRole('button', { name: 'Footer popover', exact: true })
+      const popover = page.locator('[data-footer-popover]')
+      // A clip leaves the popover's box intact, so only a hit test past the column edge shows whether it paints there.
+      const reach = () => popover.evaluate((panel) => {
+        const edge = panel.closest('[data-slot="sidebar"]')!.parentElement!.getBoundingClientRect().right
+        const box = panel.getBoundingClientRect()
+        const hit = document.elementFromPoint((edge + box.right) / 2, box.top + box.height / 2)
+        return { overhang: box.right - edge, shown: hit !== null && panel.contains(hit) }
+      })
+      await trigger.click()
+      await popover.waitFor()
+      const column = await reach()
+      expect(column.overhang).toBeGreaterThan(0)
+      expect(column.shown).toBe(true)
+      await trigger.click()
+      await popover.waitFor({ state: 'detached' })
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor()
+      const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
+      await drawer.waitFor({ state: 'hidden' })
+      await page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
+      await drawer.waitFor()
+      // The popover anchors where its trigger stands when it opens, so the slide lands first.
+      await drawer.evaluate((el) => {
+        for (const animation of el.closest('[data-sidebar-drawer]')!.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSTransition) animation.finish()
+        }
+      })
+      await trigger.click()
+      await popover.waitFor()
+      const open = await reach()
+      expect(open.overhang).toBeGreaterThan(0)
+      expect(open.shown).toBe(true)
+      expect(console.pageErrors).toEqual([])
+      expect(console.warnings).toEqual([])
     } finally {
       await browser.close()
     }

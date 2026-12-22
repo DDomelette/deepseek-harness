@@ -4,13 +4,13 @@
  * details modal, and the delete confirmation.
  */
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
 import {
   Button, IconInfoOutlineMedium, IconRefreshOutlineMedium, IconTrashOutlineMedium, Modal, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { countDescendants, deriveArchivedGroups, UNGROUPED_KEY } from './derive.ts'
 import type { ArchivedRow } from './derive.ts'
 import css from './ArchivedSection.module.css'
@@ -60,11 +60,90 @@ function confirmBody(row: ArchivedRow, descendants: number, t: Translate): strin
     : t('confirm.bodyWithDescendants', { title: row.title, count: String(descendants) })
 }
 
+interface ArchivedRowViewProps {
+  readonly row: ArchivedRow
+  readonly groupTitle: string
+  readonly busy: boolean
+  readonly restoreError: string | undefined
+  readonly t: Translate
+  readonly onOpenDetails: (row: ArchivedRow, groupTitle: string) => void
+  readonly onRestore: (sessionId: SessionId) => Promise<void>
+  readonly onRequestDelete: (row: ArchivedRow, groupTitle: string) => void
+}
+
+/** One archived row with stable per-row action callbacks. */
+function ArchivedRowView({
+  row, groupTitle, busy, restoreError, t, onOpenDetails, onRestore, onRequestDelete,
+}: ArchivedRowViewProps): ReactNode {
+  const openDetails = useCallback(() => { onOpenDetails(row, groupTitle) }, [onOpenDetails, row, groupTitle])
+  const restore = useCallback(() => { void onRestore(row.id) }, [onRestore, row.id])
+  const requestDelete = useCallback(() => { onRequestDelete(row, groupTitle) }, [onRequestDelete, row, groupTitle])
+  return (
+    <li className={css.row}>
+      <span className={css.rowMain}>
+        <span className={css.rowTitle} title={row.title}>{row.title}</span>
+        <span className={css.archivedAt}>
+          {row.archivedAt === undefined
+            ? t('row.archivedAtUnknown')
+            : t('row.archivedAt', { date: formatDate(row.archivedAt, t) })}
+        </span>
+      </span>
+      {row.running ? <span className={css.running}>{t('row.running')}</span> : null}
+      <span className={css.actions}>
+        <Tooltip label={t('row.details', { name: row.title })}>
+          <span className={css.actionAnchor}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={css.action}
+              aria-label={t('row.details', { name: row.title })}
+              onClick={openDetails}
+            >
+              <IconInfoOutlineMedium />
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip label={t('row.restore').replace('{name}', row.title)}>
+          <span className={css.actionAnchor}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={css.action}
+              aria-label={t('row.restore').replace('{name}', row.title)}
+              disabled={busy}
+              onClick={restore}
+            >
+              <IconRefreshOutlineMedium />
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip label={row.running
+          ? t('row.deleteDisabled')
+          : t('row.delete', { name: row.title })}
+        >
+          <span className={css.actionAnchor}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={css.action}
+              aria-label={t('row.delete', { name: row.title })}
+              disabled={busy || row.running}
+              onClick={requestDelete}
+            >
+              <IconTrashOutlineMedium />
+            </Button>
+          </span>
+        </Tooltip>
+      </span>
+      {restoreError === undefined
+        ? null
+        : <p className={css.error} role="alert">{restoreError}</p>}
+    </li>
+  )
+}
+
 export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
-  const { useSessions, useWorkspaces, close, t } = props
-  const restore = (sessionId: SessionId): Promise<boolean> => props.restore(sessionId)
-  const remove = (sessionId: SessionId): Promise<void> => props.remove(sessionId)
-  const refresh = (): Promise<void> => props.refresh()
+  const { useSessions, useWorkspaces, close, t, restore, remove, refresh } = props
   const sessions = useSessions(state => state)
   const workspaces = useWorkspaces(state => state)
   const [busy, setBusy] = useState<ReadonlySet<SessionId>>(new Set())
@@ -85,15 +164,15 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
     [sessions],
   )
 
-  const markBusy = (id: SessionId, busyNow: boolean): void => {
+  const markBusy = useCallback((id: SessionId, busyNow: boolean): void => {
     setBusy((current) => {
       const next = new Set(current)
       if (busyNow) next.add(id); else next.delete(id)
       return next
     })
-  }
+  }, [])
 
-  const onRestore = async (id: SessionId): Promise<void> => {
+  const onRestore = useCallback(async (id: SessionId): Promise<void> => {
     markBusy(id, true)
     try {
       const opened = await restore(id)
@@ -112,9 +191,9 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
     } finally {
       markBusy(id, false)
     }
-  }
+  }, [close, markBusy, restore])
 
-  const onDelete = async (id: SessionId): Promise<void> => {
+  const onDelete = useCallback(async (id: SessionId): Promise<void> => {
     setDeleting(true)
     setDeleteError(undefined)
     markBusy(id, true)
@@ -129,13 +208,24 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
       setDeleting(false)
       markBusy(id, false)
     }
-  }
+  }, [markBusy, remove])
 
-  const closeConfirm = (): void => {
+  const closeConfirm = useCallback((): void => {
     if (deleting) return
     setPendingDelete(undefined)
     setDeleteError(undefined)
-  }
+  }, [deleting])
+  const closeDetail = useCallback((): void => { setDetail(undefined) }, [])
+  const retry = useCallback((): void => { void refresh() }, [refresh])
+  const openDetails = useCallback((row: ArchivedRow, groupTitle: string): void => {
+    setDetail({ row, groupTitle })
+  }, [])
+  const requestDelete = useCallback((row: ArchivedRow, groupTitle: string): void => {
+    setPendingDelete({ row, groupTitle })
+  }, [])
+  const confirmDelete = useCallback((): void => {
+    if (pendingDelete !== undefined) void onDelete(pendingDelete.row.id)
+  }, [onDelete, pendingDelete])
 
   return (
     <div className={css.section}>
@@ -147,7 +237,7 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
           ? (
             <div role="alert">
               <p>{t('loadFailed')}: {workspaces.error?.message ?? ''}</p>
-              <Button variant="outline" onClick={() => { void refresh() }}>{t('retry')}</Button>
+              <Button variant="outline" onClick={retry}>{t('retry')}</Button>
             </div>
           )
           : groups.length === 0
@@ -164,66 +254,17 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
                       </h3>
                       <ul className={css.list}>
                         {group.rows.map(row => (
-                          <li key={row.id} className={css.row}>
-                            <span className={css.rowMain}>
-                              <span className={css.rowTitle} title={row.title}>{row.title}</span>
-                              <span className={css.archivedAt}>
-                                {row.archivedAt === undefined
-                                  ? t('row.archivedAtUnknown')
-                                  : t('row.archivedAt', { date: formatDate(row.archivedAt, t) })}
-                              </span>
-                            </span>
-                            {row.running ? <span className={css.running}>{t('row.running')}</span> : null}
-                            <span className={css.actions}>
-                              <Tooltip label={t('row.details', { name: row.title })}>
-                                <span className={css.actionAnchor}>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className={css.action}
-                                    aria-label={t('row.details', { name: row.title })}
-                                    onClick={() => { setDetail({ row, groupTitle }) }}
-                                  >
-                                    <IconInfoOutlineMedium />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip label={t('row.restore').replace('{name}', row.title)}>
-                                <span className={css.actionAnchor}>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className={css.action}
-                                    aria-label={t('row.restore').replace('{name}', row.title)}
-                                    disabled={busy.has(row.id)}
-                                    onClick={() => { void onRestore(row.id) }}
-                                  >
-                                    <IconRefreshOutlineMedium />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip label={row.running
-                                ? t('row.deleteDisabled')
-                                : t('row.delete', { name: row.title })}
-                              >
-                                <span className={css.actionAnchor}>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className={css.action}
-                                    aria-label={t('row.delete', { name: row.title })}
-                                    disabled={busy.has(row.id) || row.running}
-                                    onClick={() => { setPendingDelete({ row, groupTitle }) }}
-                                  >
-                                    <IconTrashOutlineMedium />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                            </span>
-                            {restoreErrors[row.id] === undefined
-                              ? null
-                              : <p className={css.error} role="alert">{restoreErrors[row.id]}</p>}
-                          </li>
+                          <ArchivedRowView
+                            key={row.id}
+                            row={row}
+                            groupTitle={groupTitle}
+                            busy={busy.has(row.id)}
+                            restoreError={restoreErrors[row.id]}
+                            t={t}
+                            onOpenDetails={openDetails}
+                            onRestore={onRestore}
+                            onRequestDelete={requestDelete}
+                          />
                         ))}
                       </ul>
                     </section>
@@ -235,7 +276,7 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
         open={detail !== undefined}
         title={t('details.title')}
         closeLabel={t('details.close')}
-        onClose={() => { setDetail(undefined) }}
+        onClose={closeDetail}
       >
         {detail === undefined
           ? null
@@ -294,7 +335,7 @@ export function ArchivedSection(props: ArchivedSectionProps): ReactNode {
               <Button
                 variant="primary"
                 disabled={deleting}
-                onClick={() => { void onDelete(pendingDelete.row.id) }}
+                onClick={confirmDelete}
               >
                 {t('confirm.confirm')}
               </Button>

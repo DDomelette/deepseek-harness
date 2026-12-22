@@ -112,9 +112,8 @@ The library is built on one boundary: share the timing and classification, keep 
 <a id="further-exploration"></a>
 ## Further Exploration
 
-Read these pages when you need the consumers or the boundary decision behind the library.
+Read these pages for the main consumers and the untimed local-file rule.
 
-- [Timeout-deadline library Agent Note](../../../.agents/notes/implemented/architecture/2026-07-06-timeout-deadline-library.md) — the shared-timing, local-kill boundary.
 - [Tool-call timeout policy](../../guard/timeout-policy/README.md) — the consumer that enforces declared tool timeouts.
 - [Bash provider](../../shell/bash-local/README.md) — a foreground deadline consumer that kills a process group.
 - [Filesystem subsystem](../../../docs/subsystems/filesystem.md) — why local file IO runs untimed.
@@ -151,5 +150,3 @@ These limits define what the library deliberately does not do. They are current 
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The library holds only the timer handles its callers dispose, and each capability that arms `deadline` or `idleWatchdog` still owns the process, socket, or task termination the signal notifies about.

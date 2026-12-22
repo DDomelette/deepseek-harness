@@ -1,8 +1,9 @@
 - banner:
   - navigation "Session hierarchy": Reply with a one-sentence description
   - text: Standard mode
-  - button "More actions"
+  - button "Session panel"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
@@ -13,8 +14,8 @@
 - status: Failed
 - button "Failed" [disabled] [expanded]
 - button "Injected context"
-- group:
-  - status: Retried model request (2/2) · {{duration}}
+- status: Retried model request (2/2) · {{duration}}
+- button "Retried model request (2/2) {{duration}}"
 - status:
   - text: This turn failedupstream 503
   - code: SERVER

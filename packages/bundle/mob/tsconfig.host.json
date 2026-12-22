@@ -6,11 +6,18 @@
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
   "files": [
+    "src/access-policy.ts",
     "src/controller.ts",
+    "src/device-brand.ts",
+    "src/device-types.ts",
+    "src/devices.ts",
     "src/index.ts",
     "src/join-url.ts",
     "src/mac.ts",
+    "src/mobile-auth.ts",
+    "src/mobile-devices.ts",
     "src/pairing.ts",
+    "src/request-authority.ts",
     "src/routes.ts",
     "src/types.ts"
   ],
@@ -22,13 +29,25 @@
       "path": "../../../vendor/loader"
     },
     {
+      "path": "../../../vendor/schemastery"
+    },
+    {
       "path": "../web-app"
+    },
+    {
+      "path": "../../api/remote-access/tsconfig.host.json"
     },
     {
       "path": "../../client/connection/tsconfig.host.json"
     },
     {
-      "path": "../../host/frontend-static"
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../host/device-hub/tsconfig.host.json"
     },
     {
       "path": "../../host/webserver"
@@ -38,6 +57,12 @@
     },
     {
       "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../workspace/workspace"
     }
   ]
 }

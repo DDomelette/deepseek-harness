@@ -10,9 +10,9 @@ A fork inherits workflow files without inheriting access to the upstream enterpr
 
 ## Decision
 
-The [pull-request workflow](../../../../.github/workflows/ci.yml) selects standard GitHub-hosted Linux and Windows runners when the repository receiving the event is a fork. The base repository's fork flag owns this choice; a contribution from a fork to the upstream repository retains upstream routing. The explicit repository-controlled [failover switches](2026-07-26-ci-failover-runbook.md) retain precedence and their Dependabot exclusion.
+The [pull-request workflow](../../../../.github/workflows/ci.yml) selects standard GitHub-hosted Linux and Windows runners when the repository receiving the event is a fork. The base repository owns this choice; a contribution from a fork to the upstream repository retains upstream routing. The explicit repository-controlled [failover switches](2026-07-26-ci-failover-runbook.md) retain precedence and their Dependabot exclusion.
 
-Fork jobs use smaller gate, coverage, browser, and snapshot concurrency budgets. They execute the same commands, test inventory, coverage thresholds, and aggregate dependencies as upstream jobs. Fork Linux coverage uses the same 90-second test and cleanup budget as Windows coverage: cold TypeScript generation and native process-range teardown share the smaller runner. Product deadlines and assertions remain unchanged. The existing non-blocking Windows lanes retain their status.
+Fork jobs use smaller gate, coverage, browser, and snapshot concurrency budgets. They execute the same commands, coverage thresholds, and aggregate dependencies as upstream jobs; the fork browser inventory is the retained subset recorded in the [0.3.0 sync decisions](../architecture/2026-12-16-upstream-030-rc2-sync.md). Fork Linux coverage uses the same 90-second test and cleanup budget as Windows coverage: cold TypeScript generation and native process-range teardown share the smaller runner. Product deadlines and assertions remain unchanged. The existing non-blocking Windows lanes retain their status.
 
 Each inline Vitest project receives the configured test, polling, and cleanup budget directly. Vitest's command-line overrides do not propagate hook and polling timeouts into inline projects.
 

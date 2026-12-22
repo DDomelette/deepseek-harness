@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/preset/README.md
 /:
-  en: f67a9bc1e0b5f2a4
-  zh: 9e47f9e5317be018
+  en: bf78775fc0ac661f
+  zh: 77736bbf08c5bdf1
 /packages-preset:
   en: f29a516e6f4757bd
   zh: f160326a4f7bb205
 /packages-preset/summary:
-  en: f6606659012250b1
-  zh: 2496aed7ace207c4
+  en: e0d647994002f9e9
+  zh: 73611257a7484b0a
 /packages-preset/table-of-contents:
-  en: 1eb35b015a6c423f
-  zh: a8a3dceee2c9e943
+  en: 09848f4d056e4fc1
+  zh: 6bca793b1f500b9b
 /packages-preset/packages:
-  en: a2c0fc1bb39c0294
-  zh: e6a3d787076c57a8
+  en: 251a41a763196f31
+  zh: 42576a406ace69e0
 /packages-preset/related-documentation:
-  en: 5bc3db7921c01c67
-  zh: 5f61ec07e9eb11b6
+  en: 36d791502fa4a0ba
+  zh: 5774858d818187d4
 /packages-preset/dev-note:
   en: 5de1d6304e00c58f
-  zh: 8d8225361cfa29e5
+  zh: 99af14fddf3db5e6

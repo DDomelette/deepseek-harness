@@ -11,17 +11,18 @@
  * the overlay slide. Desktop devices collapse the seat while the panel is shown.
  * It shares the panel's per-session store because both seats are session-scoped.
  *
- * The glyph is the panel-right outline: the divider sits at the right rail, so
- * the affordance reads as the right panel itself (and no longer twins with
- * the dock's add-tab control, whose outline plus rides in the same corner).
+ * The glyph is the left sidebar's collapse icon mirrored: the same affordance,
+ * on the other edge.
  */
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ReactNode } from 'react'
+import type { InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { useCallback, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, IconPanelLeftOutlineRegular, isMobileDevice, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+// Type-only: the `useMobile` standard prop merge.
+import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { createSidebarRightStore } from '../stores.ts'
 import css from './ExpandButton.module.css'
 
@@ -33,12 +34,14 @@ export type ExpandButtonProps =
   & InjectFace<{ hooks: { shortcuts: HostObservable<readonly ShortcutCatalogEntry[]> } }>
 
 /** Opens a collapsed panel; when expanded, hides and disables on mobile devices and renders nothing on desktop devices. */
-export function ExpandButton({ sessionId, useStore, actions, t, useShortcuts }: ExpandButtonProps): ReactNode {
+export function ExpandButton({ sessionId, useStore, actions, t, useShortcuts, useMobile }: ExpandButtonProps): ReactNode {
   // A session with no surface yet is collapsed: the panel seat materializes the
   // surface on its own mount, and until then there is nothing expanded.
   const shortcut = useShortcuts(entries => entries.find(entry => entry.id === 'sidebar.right.toggle'))
   const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
-  if (expanded && !isMobileDevice()) return null
+  const mobile = useMobile()
+  const expand = useCallback(() => { actions.setExpanded(sessionId, true) }, [actions, sessionId])
+  if (expanded && !mobile) return null
   return (
     <Tooltip label={t('chrome.expand')} shortcutKeys={shortcut?.keys} side="bottom" delayMs={500} disabled={expanded}>
       <Button
@@ -48,7 +51,7 @@ export function ExpandButton({ sessionId, useStore, actions, t, useShortcuts }: 
         aria-label={t('chrome.expandAria')}
         aria-keyshortcuts={shortcut?.aria}
         data-sidebar-right-expand
-        onClick={() => { actions.setExpanded(sessionId, true) }}
+        onClick={expand}
       >
         <IconPanelLeftOutlineRegular className={css.icon} />
       </Button>

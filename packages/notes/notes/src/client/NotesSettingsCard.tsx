@@ -13,11 +13,11 @@
  * feature pickers read the deployment's own catalog, so the card offers what
  * this deployment serves instead of a second copy of what is configured.
  */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
-import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
+import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NotesSettingsView } from '../types.ts'
 import { failureLine } from './failure-line.ts'
 import type { NotesPanelFailure } from './failure-line.ts'
@@ -129,13 +129,13 @@ function SettingsForm({ settings, commands, t }: {
     setPrompt(action?.prompt ?? '')
   }
   /** Start a feature that is not in the list yet. */
-  const addFeature = (): void => {
+  const addFeature = useCallback((): void => {
     setFeature('')
     setLabel('')
     setPrompt('')
-  }
+  }, [])
   /** Write the editor's feature into the complete list. */
-  const saveFeature = (): void => {
+  const saveFeature = useCallback((): void => {
     if (current === undefined) {
       const id = mintActionId(settings.actions)
       setFeature(id)
@@ -149,24 +149,23 @@ function SettingsForm({ settings, commands, t }: {
         ? { ...candidate, label, prompt }
         : candidate),
     })
-  }
+  }, [commands.saveSettings, current, feature, label, prompt, settings.actions])
+  const saveStrategy = useCallback((strategy: NotesSettingsView['strategy']): void => {
+    commands.saveSettings({ strategy })
+  }, [commands.saveSettings])
   return (
     <>
       <section className={css.section}>
         <h3 className={css.heading}>{t('settings.strategy')}</h3>
         <div className={css.strategyRow}>
           {(['manual', 'auto'] as const).map(option => (
-            <Button
+            <StrategyOption
               key={option}
-              size="sm"
-              className={css.strategyOption}
-              variant={settings.strategy === option ? 'primary' : 'outline'}
-              aria-pressed={settings.strategy === option}
-              data-notes-strategy={option}
-              onClick={() => { commands.saveSettings({ strategy: option }) }}
-            >
-              {t(option === 'manual' ? 'settings.strategyManual' : 'settings.strategyAuto')}
-            </Button>
+              option={option}
+              current={settings.strategy}
+              onSelect={saveStrategy}
+              t={t}
+            />
           ))}
         </div>
       </section>
@@ -281,6 +280,28 @@ function SettingsForm({ settings, commands, t }: {
         </div>
       </section>
     </>
+  )
+}
+
+/** One strategy choice; a pick saves the strategy it names. */
+function StrategyOption({ option, current, onSelect, t }: {
+  readonly option: NotesSettingsView['strategy']
+  readonly current: NotesSettingsView['strategy']
+  readonly onSelect: (strategy: NotesSettingsView['strategy']) => void
+  readonly t: PropsLocale<'notes'>['t']
+}): ReactNode {
+  const select = useCallback((): void => { onSelect(option) }, [onSelect, option])
+  return (
+    <Button
+      size="sm"
+      className={css.strategyOption}
+      variant={current === option ? 'primary' : 'outline'}
+      aria-pressed={current === option}
+      data-notes-strategy={option}
+      onClick={select}
+    >
+      {t(option === 'manual' ? 'settings.strategyManual' : 'settings.strategyAuto')}
+    </Button>
   )
 }
 

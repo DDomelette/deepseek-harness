@@ -102,5 +102,3 @@ The carrier adds no request-prefix content.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. This private carrier only builds the helper executable the connection owner launches; `dsh-ssh` owns the helper identity, launch arguments, and stream security.

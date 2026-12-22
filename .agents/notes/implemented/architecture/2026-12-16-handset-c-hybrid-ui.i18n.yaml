@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-16-handset-c-hybrid-ui.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-16-handset-c-hybrid-ui.md
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions:
+  en: 89644fe84a33d1be
+  zh: 93442f4920f37093
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions/problem:
+  en: 5cd6ff0531c37824
+  zh: b16505cf836b0c57
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions/decision:
+  en: 0cb379f15c5f2a2c
+  zh: c423fa131869b9a5
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions/alternatives-considered:
+  en: 0a26de92849154fe
+  zh: 990082e0661b945d
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions/consequences:
+  en: a66bbf3f4769f5f3
+  zh: 074793a7c181fe83
+/agent-note-handset-ui-keeps-the-upstream-responsive-base-and-the-fork-s-handset-interactions/related:
+  en: 3c2d0786b33e9678
+  zh: 5e8261d887b11cb7

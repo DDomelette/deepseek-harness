@@ -14,7 +14,7 @@ Status: implemented
 
 ## 决策
 
-- `packages/client/ui-primitives/src/Tooltip.tsx` 把气泡门控在 `(hover: hover) and (pointer: fine)` 上，于触发时求值，改在所有调用点共用的一层。hover 与 focus 两个通道都经过 `show()`，因此同时被覆盖；锚点的无障碍名称本就在其 `aria-label` 上，触屏用户不损失任何语义。引擎没有 `matchMedia` 的环境（jsdom 单元测试泳道）保持桌面答案。
+- `packages/client/ui-primitives/src/client/Tooltip.tsx` 把气泡门控在 `(hover: hover) and (pointer: fine)` 上，于触发时求值，改在所有调用点共用的一层。hover 与 focus 两个通道都经过 `show()`，因此同时被覆盖；锚点的无障碍名称本就在其 `aria-label` 上，触屏用户不损失任何语义。引擎没有 `matchMedia` 的环境（jsdom 单元测试泳道）保持桌面答案。
 - 两个选择器样式表在各自的容器查询之后追加 `@media (pointer: coarse)` 覆盖（优先级相同、源码顺序靠后生效）：权限触发器保留标签，模型触发器保留名称/推理档文字而不是替代图标。精确指针布局完全不受影响——该覆盖在那里不生效。没有新增文案：既有标签本就在各自上限内省略（`max-width: 220px`、`min(360px, 45cqw)`），composer 行的 `flex-wrap: wrap` 会在发送按钮受到任何挤压之前吸收残余压力——已通过在 390×844 下量测发送按钮的可命中性验证。
 - 疑似滚动重置先做了复现：以编程方式点击选项，滚动区的 `scrollTop` 纹丝不动（137 → 137）；而 Playwright 点击一个滚出视野的选项会先把它滚进视野（137 → 12）。观察到的跳动是 Playwright 的可操作性滚动，不是产品 bug；此项不改任何代码。
 

@@ -10,7 +10,7 @@ An open portal `Menu` ran a `requestAnimationFrame` placement loop for the list'
 
 ## Decision
 
-`packages/client/ui-primitives/src/Menu.tsx` places once before paint when the list opens, then measures in a frame loop that stops after `SETTLE_FRAMES = 2` consecutive measurements reporting no change. One measurement covers the anchor edges (`left`, `top`, `right`, `bottom`) and the list size (`offsetWidth`, `offsetHeight`); any difference from the previous measurement resets the counter, so the loop keeps running while the anchor or the list is still moving.
+`packages/client/ui-primitives/src/client/Menu.tsx` places once before paint when the list opens, then measures in a frame loop that stops after `SETTLE_FRAMES = 2` consecutive measurements reporting no change. One measurement covers the anchor edges (`left`, `top`, `right`, `bottom`) and the list size (`offsetWidth`, `offsetHeight`); any difference from the previous measurement resets the counter, so the loop keeps running while the anchor or the list is still moving.
 
 Six signals re-arm it: `scroll` in the capture phase, so a nested pane's scroll counts; `resize`; `pointermove` while a pointer button is held; `transitionrun`; `animationstart`; and a re-render of the list. The scroll and resize listeners place at once and then track the frames that follow the movement, and so does the opening measurement, because the list can still settle its own size in the first frames after it mounts. The pointer, transition, and animation listeners start the loop for its next frame. A re-render places once more before paint through the placement ref, since a stopped loop would otherwise leave the new size unclamped.
 

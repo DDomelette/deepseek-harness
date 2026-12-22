@@ -1,4 +1,4 @@
-import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { allowAllAccess, contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 // @vitest-environment jsdom
 /**
  * PairScreen: the phone's pairing screen polls the Host, shows the code and the
@@ -7,7 +7,7 @@ import { allowAllAccess, contextMenuHook } from '@deepseek-ai/dsh-client-test-ru
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { PairScreen, pairingBootFact, readPairingState, type PairingStateView } from '../src/client/PairScreen.tsx'
 import { zh, type PairScreenKey } from '../src/client/pair-locales.ts'
 
@@ -28,7 +28,7 @@ function mount(
   navigate: (path: string) => void = vi.fn(),
 ): { navigate: (path: string) => void; polls: () => number } {
   const poll = vi.fn(pollState)
-  render(<PairScreen {...allowAllAccess} useContextMenu={contextMenuHook()}
+  render(<PairScreen {...allowAllAccess} {...responsiveHooks()} {...themeHooks()} useContextMenu={contextMenuHook()}
     usePanelInfo={unused as never}
     useResource={unused as never}
     useSessionStatus={unused as never}
@@ -107,7 +107,7 @@ describe('PairScreen', () => {
   it('ignores an answer that arrives after the screen unmounted', async () => {
     let answer: ((state: PairingStateView) => void) | undefined
     const poll = vi.fn(async () => await new Promise<PairingStateView>((resolve) => { answer = resolve }))
-    render(<PairScreen {...allowAllAccess} useContextMenu={contextMenuHook()}
+    render(<PairScreen {...allowAllAccess} {...responsiveHooks()} {...themeHooks()} useContextMenu={contextMenuHook()}
       usePanelInfo={unused as never}
       useResource={unused as never}
       useSessionStatus={unused as never}
@@ -130,7 +130,7 @@ describe('PairScreen', () => {
   it('stops polling when the screen unmounts', async () => {
     vi.useFakeTimers()
     const poll = vi.fn(async (): Promise<PairingStateView> => ({ status: 'pending' }))
-    render(<PairScreen {...allowAllAccess} useContextMenu={contextMenuHook()}
+    render(<PairScreen {...allowAllAccess} {...responsiveHooks()} {...themeHooks()} useContextMenu={contextMenuHook()}
       usePanelInfo={unused as never}
       useResource={unused as never}
       useSessionStatus={unused as never}

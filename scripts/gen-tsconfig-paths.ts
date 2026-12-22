@@ -111,11 +111,7 @@ export function collectPackageAliases(): PackageAlias[] {
       directory: `${group}/${directory}`,
     })
   }
-  const companions = workspacePackages().flatMap(({ group, directory, name }) => {
-    const source = './packages/' + group + '/' + directory + '/src/invariant.ts'
-    return existsSync(resolve(ROOT, source)) ? [{ specifier: name + '/invariant', source }] : []
-  })
-  return [...bySpecifier.values(), ...companions]
+  return [...bySpecifier.values()]
     .map(({ specifier, source }) => ({ specifier, source }))
     .sort((left, right) => left.specifier.localeCompare(right.specifier))
 }

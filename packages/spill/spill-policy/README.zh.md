@@ -115,7 +115,7 @@ PTC 程序收到完整的规范值。含图片的子结果在转发给模型前�
 - [spill 存储服务](../spill/README.zh.md)——策略替换背后的 `saveText` 约定。
 - [dsh-spill-local](../spill-local/README.zh.md)——保存 spill 文本的本地后端。
 - [Token meter](../../llm/token-meter/README.zh.md) — 共享文字估算和模型图片计量。
-- [工具输出 spill 决策](../../../.agents/notes/implemented/architecture/2026-07-08-tool-output-spill-files.zh.md)——能力边界与设计依据。
+- [spill 子系统](../../../docs/subsystems/spill.zh.md)——共享词汇、归属与后端关系。
 
 -----
 
@@ -164,5 +164,3 @@ PTC 程序收到完整的规范值。含图片的子结果在转发给模型前�
 策略只处理最终已接受的内容。此前的提供方截断和工具自身的输出限制仍由各自负责。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。该策略就地改写被接受的 `tools/post-execute` 内容并存储完整结果；恢复文件由 spill 后端持有，规范程序值由 ToolRuntime 持有。

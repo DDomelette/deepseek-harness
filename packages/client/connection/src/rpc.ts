@@ -2,8 +2,6 @@
 
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { PeerScope, Principal } from '@deepseek-ai/dsh-typert-protocol'
-import type { PairedDevice, RegisterDeviceRequest } from './device-types.ts'
-import type { PairedDeviceId } from './device-brand.ts'
 
 /** Correlation id minted by a caller and echoed by the Connection response. */
 export type RpcId = Branded<'rpc-id'>
@@ -29,9 +27,6 @@ export type ConnectionRpcResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: ConnectionRpcFailure }
 
-/** Historical short name for a generic Connection result. */
-export type RpcResult<T> = ConnectionRpcResult<T>
-
 /** One binary value separated from a successful RPC result before transport framing. */
 export interface ConnectionRpcAttachment {
   /** Result-relative path occupied by the attachment's `null` placeholder. */
@@ -50,15 +45,8 @@ export type ConnectionRpcHandlerResult =
   }
   | { readonly ok: false; readonly error: ConnectionRpcFailure }
 
-/**
- * Outcome of admitting one request: the Peer it speaks for, or the status
- * refusing it. The Peer names the caller's own scope, never a broader one:
- * a paired device is admitted as its device Peer even though the operator's
- * request would be admitted as the operator Peer.
- */
-export type PeerAdmission =
-  | { readonly peer: PeerScope }
-  | { readonly rejection: 401 | 403 }
+/** Historical short name for a generic Connection result. */
+export type RpcResult<T> = ConnectionRpcResult<T>
 
 /**
  * Convert a rejected transport operation into a generic failure result.
@@ -110,56 +98,33 @@ export type RpcMessage = ClientRequest | ServerResponse
 export interface ConnectionTrustRequest {
   /** Request headers supplied by either the Fetch or node:http representation. */
   readonly headers: Headers | Readonly<Record<string, string | readonly string[] | undefined>>
-  /** Actual TCP peer from node:http; missing peer information cannot authorize the local operator. */
-  readonly socket?: { readonly remoteAddress?: string | undefined } | undefined
-}
-
-/** HTTP status returned before dispatch, or undefined when the request may proceed. */
-export type ConnectionRequestRejection = 401 | 403 | undefined
-
-
-
-/**
- * What an index request is allowed to receive. A non-loopback client that holds
- * no accepted session gets the application shell marked as needing
- * authentication, because the computer's launch token never reaches it: on a
- * LAN the only credential is a paired device cookie.
- */
-export type ConnectionIndexAccess =
-  /** The caller serves the application shell. */
-  | 'serve'
-  /** Connection wrote the complete response: a token redirect, or the loopback 401. */
-  | 'answered'
-  /** The caller serves the shell, marked with the auth-required boot fact, as a 401. */
-  | 'auth-required'
-
-/** Root/index request facts used by the browser-token exchange. */
-export interface ConnectionIndexRequest extends ConnectionTrustRequest {
+  /** Cancellation of a Fetch request. */
+  readonly signal?: AbortSignal | undefined
+  /** Current disconnection state and peer address of a Node carrier. */
+  readonly socket?: {
+    readonly destroyed: boolean
+    /** Server-observed TCP peer address; forwarding headers never supply it. */
+    readonly remoteAddress?: string | undefined
+  } | undefined
+  /** Method and target supplied by the HTTP carrier. */
   readonly method?: string | undefined
   readonly url?: string | undefined
 }
 
-/** Root/index response operations owned by the browser-token exchange. */
-export interface ConnectionIndexResponse {
+/** A credential verifier returning the existing Peer this request may represent. */
+export interface AuthenticationProvider {
   /**
-   * Stage a header written with the caller's status, such as the replacement
-   * `Set-Cookie` that aligns a device cookie with its registry window.
-   * @param name - header name.
-   * @param value - header value.
+   * Verify one request using this implementation's credentials.
+   * @param request - current request headers and cancellation facts.
+   * @returns a provider-owned Peer, or undefined to try the next provider.
    */
-  setHeader(name: string, value: string): unknown
-  writeHead(status: number, headers?: Readonly<Record<string, string>>): unknown
-  end(body?: string): unknown
+  authenticate(request: ConnectionTrustRequest): PeerScope | undefined
 }
 
-/** Socket admission claims API ownership until its carrier calls release, including failed upgrades. */
-export type ConnectionAdmission =
-  | {
-    readonly peer: PeerScope
-    /** Remove and dispose an API Peer; browser releases leave the shared browser Peer intact. */
-    readonly release: () => Promise<void>
-  }
-  | { readonly rejection: 401 | 403 | 409 }
+/** Outcome of admitting one request: the Peer it speaks for, or the status refusing it. */
+export type PeerAdmission =
+  | { readonly peer: PeerScope }
+  | { readonly rejection: 401 | 403 | 503 }
 
 /**
  * Handler invoked after Connection has decoded the transport envelope.
@@ -200,9 +165,18 @@ export interface ConnectionFetchRoute {
    */
   readonly requestBody: ConnectionRequestBodyMode
   /**
+   * Whether a non-owner Peer may reach this route. Omitted keeps the route
+   * owner-only. The shared handler asks before the route reads the request
+   * body; owner Peers reach every exact route without asking.
+   * @param request - the request being dispatched.
+   * @param peer - the authenticated caller.
+   * @returns true to dispatch to {@link fetch}; false answers 403.
+   */
+  readonly access?: (request: Request, peer: PeerScope) => boolean | Promise<boolean>
+  /**
    * Handle one request after the physical carrier has applied its trust and
-   * authentication policy. Only owner Peers reach an exact route; the shared
-   * handler answers 403 for every other principal.
+   * authentication policy. The route reaches this function only when the
+   * caller is the owner or {@link access} allows the request.
    */
   readonly fetch: (request: Request) => Promise<Response>
 }
@@ -244,13 +218,13 @@ export interface HostConnectionRpc {
   ): () => Promise<void>
 }
 
-/** Host `ctx.connection` shape consumed by transport-independent adapters. */
+/** Host `ctx.connection` members consumed by transport-independent adapters. */
 export interface HostConnectionHandle {
   /** Generic RPC channel registry. */
   readonly rpc: HostConnectionRpc
   /** Exact Fetch routes for streaming or browser-native responses. */
   readonly fetch: HostConnectionFetch
-  /** The owner Peer every authenticated browser connection shares. */
+  /** Connection-owned Peer for trusted in-process callers, not network authentication. */
   readonly browserPeer: PeerScope
 
   /**
@@ -260,6 +234,19 @@ export interface HostConnectionHandle {
   readonly allowsRemoteAuthorities: boolean
 
   /**
+   * Whether this request's transport may exchange the process launch token.
+   * The launch token is the operator's own credential, so its exchange requires
+   * the Host/Origin fence to pass and either a loopback authority with an
+   * observed loopback TCP peer or an authority this deployment declared: a
+   * `trustedHosts` entry or the listener's bind authority. Cookie verification
+   * and device authorization remain with their credential providers; this
+   * decision admits the transport exchange only.
+   * @param request - request headers and server-observed TCP peer.
+   * @returns true only when the launch-token exchange is admitted on this transport.
+   */
+  allowsLaunchTokenExchange(request: ConnectionTrustRequest): boolean
+
+  /**
    * Compose exact Fetch routes and the shared-channel RPC interceptor.
    * @param channel - shared channel mounted by Connection.
    * @returns Fetch handler for trusted, authenticated requests.
@@ -267,154 +254,20 @@ export interface HostConnectionHandle {
   createSharedFetchHandler(channel: '/api'): ConnectionFetchHandler
 
   /**
-   * Apply Connection's Host/Origin checks and browser authentication to
-   * another Web route.
-   * @param request - request headers from the HTTP or upgrade request.
-   * @returns rejection status, or undefined when the route may accept the request.
-   */
-  requestRejection(request: ConnectionTrustRequest): ConnectionRequestRejection
-
-  /**
-   * Admit an HTTP request against its signed browser or API credential and live Peer.
+   * Apply Host/Origin checks and admit the first live Peer returned by a registered credential verifier.
    * @param request - request headers from the HTTP or upgrade request.
    * @returns the credential's Peer, or the rejection status.
    */
   admit(request: ConnectionTrustRequest): PeerAdmission
 
-  /** The local operator's Peer; its scope lives as long as this Connection. */
-  readonly operator: PeerScope
-
   /**
    * Create an independent in-process Peer, disposed with the Context that read `ctx.connection`.
-   * @param options - fixed principal and optional interaction participation (default `answer`).
+   * @param options - fixed principal and interaction participation (default answer).
    * @returns a new Peer distinct from every other Peer.
    */
   createPeer(options: { readonly principal: Principal; readonly interactions?: 'answer' | 'none' }): PeerScope
 
-  /**
-   * Claim a physical socket for an API Peer; browser sockets share their owner Peer.
-   * @param request - authenticated upgrade request headers.
-   * @returns the Peer and idempotent release, or 409 for duplicate API ownership.
-   * The carrier releases on socket termination or failed upgrade; release removes
-   * API admission synchronously without cancelling independent HTTP calls.
-   */
-  admitConnection(request: ConnectionTrustRequest): ConnectionAdmission
 
-  /**
-   * Authenticate one frontend index request, owning a token redirect or 401.
-   * The cookie this mints is `Secure` when the mounted Web carrier serves TLS,
-   * which only that listener's protocol decides.
-   * @param request - root or configured-index HTTP request.
-   * @param response - response owned when the result is `answered`.
-   * @returns whether the caller serves the shell, and under which marking.
-   */
-  authorizeIndex(request: ConnectionIndexRequest, response: ConnectionIndexResponse): ConnectionIndexAccess
-
-  /**
-   * Add the fresh process token to an ordinary Web application URL.
-   * @param baseUrl - clean canonical browser origin.
-   * @returns root URL accepted by {@link authorizeIndex} for initial login.
-   */
-  authenticatedUrl(baseUrl: string): string
-
-  /**
-   * Whether a request authenticates the local operator for device management.
-   * @param request - HTTP headers and the actual TCP peer supplied by the server.
-   * @returns true for a loopback peer and authority with a valid launch-token cookie;
-   *   paired-device cookies never authorize management.
-   */
-  isLocalOperatorRequest(request: ConnectionTrustRequest): boolean
-
-  /**
-   * Reserve one shared-channel RPC endpoint to the operator's own credential.
-   * A paired device authenticates the use of the agent, never the
-   * administration of the Host, so an endpoint that changes Host configuration
-   * refuses that device's Peer even though it is authenticated. Reservations
-   * survive until released and apply to the shared `/api` channel only.
-   * @param endpoint - exact endpoint text after the channel, e.g. `settings/mutate`.
-   * @returns disposer releasing the reservation.
-   */
-  reserveOperatorOnly(endpoint: string): () => void
-
-  /** Paired-device registry and the device cookies the pairing handshake issues. */
-  readonly devices: HostConnectionDevices
-
-}
-
-/**
- * Paired-device registry of one Host. Every mutation refreshes the cookie check
- * of the running Connection, so an approval or revocation takes effect on the
- * next request without a restart. Revocation moves a device to the recycle
- * bin: its cookie stops authenticating while the entry stays restorable, and
- * only a binned device can be purged.
- */
-export interface HostConnectionDevices {
-  /**
-   * List the approved devices, binned ones included.
-   * @returns the stored devices in stored order.
-   */
-  list(): Promise<readonly PairedDevice[]>
-
-  /**
-   * Register a newly approved device.
-   * @param request - label the operator approved, after any edit.
-   * @returns the stored device entry whose id the device cookie carries.
-   */
-  register(request: RegisterDeviceRequest): Promise<PairedDevice>
-
-  /**
-   * Move one device to the recycle bin; its cookie stops authenticating on the
-   * next request while the entry stays restorable.
-   * @param deviceId - id of the device to bin.
-   * @returns true when an active device was binned.
-   */
-  revoke(deviceId: PairedDeviceId): Promise<boolean>
-
-  /**
-   * Restore one binned device; its cookie authenticates again while its window
-   * is still open.
-   * @param deviceId - id of the device to restore.
-   * @returns true when a binned device was restored.
-   */
-  restore(deviceId: PairedDeviceId): Promise<boolean>
-
-  /**
-   * Delete one binned device for good; an active device must be revoked first.
-   * @param deviceId - id of the device to remove.
-   * @returns true when a binned device was removed.
-   */
-  purge(deviceId: PairedDeviceId): Promise<boolean>
-
-  /**
-   * Rename one device; the label is operator-facing only.
-   * @param deviceId - id of the device to rename.
-   * @param label - the new operator-visible label.
-   * @returns true when a stored device was renamed.
-   */
-  rename(deviceId: PairedDeviceId, label: string): Promise<boolean>
-
-  /**
-   * Set one device's delivery window, restarting its countdown.
-   * @param deviceId - id of the device to re-schedule.
-   * @param days - window in days, an integer from 1 to 365.
-   * @returns true when a stored device was re-scheduled.
-   */
-  setLifetime(deviceId: PairedDeviceId, days: number): Promise<boolean>
-
-  /**
-   * Record that a device authenticated, throttled to once an hour.
-   * @param deviceId - id of the device that made the request.
-   * @returns true when the stored last-seen time was advanced.
-   */
-  touch(deviceId: PairedDeviceId): Promise<boolean>
-
-  /**
-   * Mint the cookie a phone receives when its pairing request is approved.
-   * @param request - request whose Host binds the cookie's authority.
-   * @param deviceId - id of the approved device.
-   * @returns the complete `Set-Cookie` value, or undefined when the request carries no usable Host.
-   */
-  issueCookie(request: ConnectionTrustRequest, deviceId: PairedDeviceId): string | undefined
 }
 
 /** Transport-independent Fetch handler used by HTTP and worker carriers. */
@@ -430,7 +283,7 @@ export interface ConnectionFetchHandler {
    * Dispatch one already-authenticated request.
    * @param request - Fetch request below the shared channel.
    * @param peer - Peer to dispatch as; required, never defaulted.
-   * @returns the registered response, a 403 response for an exact route and a non-owner Peer, or a 404 response.
+   * @returns the registered response, a 403 response when an exact route refuses a non-owner Peer, or a 404 response.
    */
   fetch(request: Request, peer: PeerScope): Promise<Response>
 }

@@ -24,22 +24,13 @@
       "path": "../../core/agent"
     },
     {
-      "path": "../../core/scope"
-    },
-    {
       "path": "../../core/tools"
-    },
-    {
-      "path": "../../core/session"
-    },
-    {
-      "path": "../../llm/llm"
     },
     {
       "path": "../cordis-host-runner"
     },
     {
-      "path": "../../boot/app-boot"
+      "path": "../../util/values"
     }
   ]
 }

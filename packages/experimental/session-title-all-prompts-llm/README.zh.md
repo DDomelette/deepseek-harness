@@ -46,8 +46,6 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为标题提供者将候选标题交给会话标题所有者，不保存独立的标题历史。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

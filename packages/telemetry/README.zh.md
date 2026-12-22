@@ -1,28 +1,38 @@
 ---
-description: "本地服务商用量记录与可选 HTTP 发送。"
+description: "供业务调用方共享的遥测传输插件。"
 kind: "package-group"
 ---
 
-# telemetry/ — 服务商用量
+# telemetry/ — 共享上报
 
 [English](README.md) | 中文
 
 ## 概述
 
-在本地记录服务商报告的令牌用量，并可选地将记录发送到 HTTP 端点。用量采集独立于[会话遥测子系统](../../docs/subsystems/session-telemetry.zh.md)的规范会话事件上报。
+本组提供产品埋点和反馈授权 Session 上传共用的上报基础设施。业务插件选择事件、身份、授权和脱敏规则；传输插件负责编码和投递。
 
 ## 目录
 
 - [包](#packages)
+- [相关文档](#related-documentation)
 - [开发备注](#dev-note)
 
 <a id="packages"></a>
 ## 包
 
-- [usage-telemetry](usage-telemetry/README.zh.md) 按服务商请求尝试记录用量；基础组合启用记录。
-- [usage-exporter](usage-exporter/README.zh.md) 负责发送及持久化游标；分发条目默认禁用。
+| 包 | 职责 |
+|---|---|
+| [`host-environment`](host-environment/README.zh.md) | 共享静态主机环境信息辅助库 |
+| [`otel`](otel/README.zh.md) | 创建独立普通事件通道和受字节上限约束的 Session 日志通道的 Cordis 服务 |
+| [`usage-exporter`](usage-exporter/README.zh.md) | 启用时 tail 本地 usage JSONL，并向 DeepSeek Monitor 推送确定性批次 |
+| [`usage-telemetry`](usage-telemetry/README.zh.md) | 按尝试归属把提供方 usage 捕获为本地 v1 JSONL |
+
+<a id="related-documentation"></a>
+## 相关文档
+
+- [OTel 子系统](../../docs/subsystems/otel.zh.md) — 共享服务与调用方职责。
 
 <a id="dev-note"></a>
-### 开发备注
+## 开发备注
 
 无。

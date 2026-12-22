@@ -36,7 +36,15 @@ async function openWebSearchFields(page: Page): Promise<Locator> {
   await revealNavigationDrawer(page, 'zh')
   await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
   const panel = page.locator('[data-plugin-panel]')
+  // The page keeps its selected Plugin view across navigations; the shipped
+  // search card lives on the Installed view.
+  const installed = panel.getByRole('tab', { name: '已安装', exact: true })
+  if (await installed.count() > 0) await installed.click()
   await panel.getByRole('button', { name: '查看 网页搜索与获取', exact: true }).click()
+  // The shipped composition selects no search provider, so the Search API's
+  // provider panel (and its result-count field) appears after selecting it.
+  await panel.locator('#plugin-config-web-search-provider').click()
+  await page.getByRole('menuitem', { name: 'DeepSeek Search API', exact: true }).click()
   await panel.locator('#plugin-config-web-search-count').waitFor({ timeout: 10_000 })
   return panel
 }
@@ -48,7 +56,9 @@ async function openWebSearchFields(page: Page): Promise<Locator> {
  * @param dialog - the open settings dialog.
  */
 async function expectSelectTouchTargets(dialog: Locator): Promise<void> {
-  const selects = dialog.locator('select')
+  // Only rendered selects are touch targets; a hidden tab panel may keep its
+  // own controls mounted without laying them out.
+  const selects = dialog.locator('select:visible')
   const count = await selects.count()
   expect(count).toBeGreaterThan(0)
   for (let index = 0; index < count; index += 1) {
@@ -112,7 +122,7 @@ describe('web e2e: settings at a handset viewport', () => {
       expect(menuBox!.x).toBeGreaterThanOrEqual(12)
       expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(width - 12)
 
-      await page.locator('[data-drawer-scrim]').click({ position: { x: width - 12, y: 300 } })
+      await page.locator('[data-sidebar-mask]').click({ position: { x: width - 12, y: 300 } })
       await expect.poll(() => menu.count()).toBe(0)
       await revealNavigationDrawer(page, 'zh')
       await trigger.click()
@@ -386,17 +396,6 @@ describe('web e2e: settings at a handset viewport', () => {
     await dialog.getByLabel('提供商', { exact: true }).waitFor({ timeout: 10_000 })
     await expectSelectTouchTargets(dialog)
 
-    // The Plugins section carries one tab occupancy, so it renders the inventory
-    // directly and draws no tab strip; the preset switcher arrives with the same
-    // snapshot the group picker renders from.
-    await dialog.getByRole('button', { name: '返回' }).click()
-    await dialog.getByRole('button', { name: '内置插件', exact: true }).click()
-    await dialog.getByRole('button', { name: '选择要查看的 Agent 预设' }).waitFor({ timeout: 10_000 })
-    // The inventory's group picker is a menu trigger, not a native select, so the
-    // 44px touch floor is asserted on the control that renders.
-    const switcher = await dialog.getByRole('button', { name: '选择要查看的 Agent 预设' }).boundingBox()
-    expect(switcher?.height ?? 0, 'preset switcher').toBeGreaterThanOrEqual(44)
-
     await dialog.getByRole('button', { name: '返回' }).click()
     await dialog.getByRole('button', { name: 'MCP', exact: true }).click()
     const mcpSearch = dialog.getByRole('searchbox', { name: '搜索 MCP 服务器', exact: true })
@@ -405,6 +404,17 @@ describe('web e2e: settings at a handset viewport', () => {
 
     await dialog.getByRole('button', { name: '关闭' }).click()
     await expect.poll(async () => await dialog.count()).toBe(0)
+
+    // Agent-preset plugin groups live on the Plugins page's Plugin list tab rather
+    // than a Settings section. Its group picker is a menu trigger, not a native
+    // select, so the 44px touch floor is asserted on the control that renders.
+    await revealNavigationDrawer(page, 'zh')
+    await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
+    const panel = page.locator('[data-plugin-panel]')
+    await panel.getByRole('tab', { name: '插件列表', exact: true }).click()
+    const presetSwitcher = panel.getByRole('button', { name: '选择要查看的 Agent 预设', exact: true })
+    await presetSwitcher.waitFor({ timeout: 10_000 })
+    expect((await presetSwitcher.boundingBox())?.height ?? 0, 'preset switcher').toBeGreaterThanOrEqual(44)
     expect(tripwire.pageErrors).toEqual([])
   })
 

@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/rejected/process/2026-06-11-architectural-conformance.md
 /agent-note-architectural-conformance-dependency-rules-and-the-adapter-kit:
-  en: 708fe0c94db3e25a
-  zh: 07437d3cb67a9240
+  en: 3b0e8fdc3c74e286
+  zh: 56ac71f9061ef03a
 /agent-note-architectural-conformance-dependency-rules-and-the-adapter-kit/problem:
-  en: 4d4b4f495131559d
-  zh: b50043968ca90e0f
+  en: 88d953b5a684ee7e
+  zh: 68f524b87ec779cc
 /agent-note-architectural-conformance-dependency-rules-and-the-adapter-kit/proposal:
-  en: 81d30d5657ece906
-  zh: 1e7c61e5b9229ef6
+  en: f93a28244aa58c68
+  zh: b78ab80cf01be508
 /agent-note-architectural-conformance-dependency-rules-and-the-adapter-kit/plan:
   en: 56bb9b7b97ba6bf5
   zh: 2e3f0a70ce391029

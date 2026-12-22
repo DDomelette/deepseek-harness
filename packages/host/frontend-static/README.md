@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Serve the built Web shell to browsers from its configured distribution directory. The root and configured index path render the bootstrapped index; existing assets are served directly, while missing or non-file paths return 404, traversal returns 403, and unsupported methods return 405. Index access requires a valid process token or browser cookie, but static assets remain public. Only one instance can handle unmatched routes at a time; a second activation fails, and unloading the active instance makes unmatched requests return 404.
+Serve the built Web shell from its configured distribution directory. Root and configured-index entries require an authenticated Peer and render its startup data; other assets need no credentials but still pass active Connection source checks. Missing or non-file paths return 404, traversal returns 403, and admitted requests with unsupported methods return 405. Only one instance can own unmatched requests; a second activation fails, and unloading it leaves unmatched requests at 404.
 
 ## Table of Contents
 
@@ -39,13 +39,11 @@ Compose this plugin in a browser-facing host that serves the built Web shell: it
 
 ### What the server enforces
 
-Requests are served from the dist root (the directory containing `distIndex`). The dist root and the configured index path render `index.html` with HTTP 200; any other existing file is served directly with its MIME type, and unknown extensions ship as `application/octet-stream`. A path that resolves outside the root is rejected with 403, so a crafted path cannot read files above the dist. An absent or non-file target inside the dist root — a missing file, a directory, or a missing configured index — returns an empty 404. Non-GET/HEAD requests without a matching named route are answered 405. The fallback is a webserver resource. Every successful index response is rendered through the webserver's `renderIndex` — for `connection.browserPeer`, the Peer Connection's browser authentication admits, over HTTP, and for `peer` in a `webServer.readResource(request, peer)` read, which skips browser authentication — so the boot manifest and that Peer's access snapshot reach the page on `/` and on the configured index path.
+Requests are served from the dist root (the directory containing `distIndex`). The root, configured index, and any path that resolves to the configured index file render `index.html` with 200; other existing files use their MIME type, or `application/octet-stream` for unknown extensions. Paths outside the root return 403; missing or non-file targets return empty 404 responses. After admission, non-GET/HEAD requests return 405. The fallback resource renders each index through `webServer.renderIndex` with the Peer WebServer admitted, or the explicit Peer supplied to trusted `webServer.readResource(request, peer)`. The boot manifest and that Peer's access snapshot reach both index entry paths.
 
-Root and configured-index requests pass the HTTP socket address to `ctx.connection.authorizeIndex` before reading HTML. A valid process token receives a 303 redirect with the persistent browser cookie. A valid cookie serves the index, and the response includes any device cookie renewal staged by Connection. An unauthenticated loopback request or a request that fails the Host and Origin checks receives a plain 401. An unauthenticated request from another trusted authority receives the shell with status 401 and `__DSH_AUTH_REQUIRED__`, which `@deepseek-ai/dsh-mob` uses to prompt for pairing. Connection owns the [authentication decisions](../../client/connection/README.md#browser-authentication-and-request-trust).
+The served HTML carries one document base, `<base href="./">`, ahead of every injected resource row, so it freezes the entry directory the page was loaded from: the shell's own app-directory-relative references and the Host's plugin-resource rows both resolve under the mount that served the page. The same index therefore serves the origin root and whatever mount a prefix-stripping proxy owns; this plugin renders it only for the dist root, the configured index path, or a path that resolves to that index file.
 
-Static files outside the index are public.
-
-A named Host route that serves its own page asks this package for the shell through the `frontend` service: `renderIndex()` returns the rendered index with the document base spliced in after the head tag, or `undefined` when the dist has no readable index, which the caller answers. [`dsh-mob`](../../bundle/mob/README.md) serves its `/pair` screen this way, so a phone receives the same boot manifest as `/`.
+The fallback's synchronous `auth` selector requires `required` for root, configured-index, and resolved-index requests and declares other files `anonymous`. A case-insensitive alias or symlink to the index therefore takes the authenticated entry; a candidate that cannot be resolved remains an ordinary static request. WebServer centralizes admission through Connection before file serving; anonymous assets skip credential verification, not Connection's source policy. The resource receives the admitted Peer directly and captures it for index rendering without another authentication call. Token middleware handles the root Cookie exchange before routing under Connection's launch-token transport decision; an unauthenticated request to a protected index receives WebServer's plain 401 refusal without a shell or client boot fact, while a paired device authenticates through its own ConnectionAuthentication provider and receives the index as its admitted Peer. After reading index bytes, rendering checks that both request and Peer remain live.
 
 Browsers revalidate every served file except the index. Such a response carries `cache-control: no-cache` and a weak ETag built from a SHA-1 of the file's bytes, so a file whose content changes gets a new ETag even when its name stays the same; a request whose `If-None-Match` equals the current ETag receives an empty 304. The rendered index carries no cache headers.
 
@@ -63,7 +61,7 @@ Traversal returns 403 rather than an error page. An absent or non-file target in
 
 ### Design concept
 
-The package is one function plugin around `serveStatic`, which maps a Fetch `Request` to a `Response`: `apply` resolves the dist root from `distIndex` and registers a fallback resource under an effect scope. For each request the resource passes `serveStatic` an `authorizeIndex` closure, which runs `ctx.connection.authorizeIndex` only when no Peer came with the request, and a `renderIndex` closure that runs `ctx.webServer.renderIndex` over the raw `index.html` for that Peer or the browser Peer and splices the document base in after the opening head tag (after the raw taps, so it precedes their markup too). `apply` also provides the `frontend` service, whose `renderIndex` runs that renderer for a named Host route's page. The seat is single-owner by the webserver's contract — a second registration throws — and effect-scoped, so disposing the fiber releases the seat.
+The function plugin wraps `serveStatic`, which maps a Fetch `Request` to a `Response`. Its fallback declares route auth and consumes the Peer WebServer supplies; in-process reads use the caller's explicit Peer. The renderer runs index transforms and inserts the document base before resource references. The plugin scope owns the fallback registration and releases its single-owner seat on disposal.
 
 ### The traversal fence
 
@@ -107,7 +105,7 @@ None; this package neither assembles nor sends a provider request.
 
 These limits define when a served asset class is not yet covered. They are current package constraints, not a task backlog.
 
-- **The starter MIME table is minimal** — it covers the Vite-emitted asset set, the shipped PWA manifest, and the icon fonts (`.woff2`/`.woff`/`.ttf`) and images (`.png`/`.svg`) the shell bundles; other extensions fall back to `application/octet-stream` until an asset class ships.
+- **The starter MIME table is minimal** — it covers the Vite-emitted asset set, the shipped PWA manifest, and the fonts (`.woff2`/`.woff`/`.ttf`) and images (`.png`/`.svg`) the shell bundles; other extensions fall back to `application/octet-stream` until an asset class ships.
 - **Pathname routing is explicit** — the current client enters through the root or configured index path and has no History API pathname routes. Adding one requires an explicit server rule and real-composition coverage rather than a broad fallback for every miss.
 
 <a id="dev-note"></a>
@@ -119,5 +117,3 @@ These limits define when a served asset class is not yet covered. They are curre
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The only owned relation is the single fallback seat, which cannot be probed from the teardown stream — `internal/plugin` fires before the disposing fiber's effects run, so the legitimate owner still holds the seat at notification time and any claim probe would false-positive on every correct disposal (unlike the webserver companion, whose reserved-path probes never collide with a live registration). The seat's register/release symmetry is covered by the package's real-composition HMR-safety test instead.

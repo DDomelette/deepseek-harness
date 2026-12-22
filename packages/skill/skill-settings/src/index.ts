@@ -14,21 +14,9 @@
 import { Context, FiberState, type Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-settings'
+// Type-only: the Loader's `loader/volatile-update` event.
+import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { isSkillName, type SkillInvocationPolicy } from '@deepseek-ai/dsh-skill'
-
-declare module '@deepseek-ai/cordis' {
-  interface Events {
-    /**
-     * Volatile config values were committed into the running fiber without a
-     * remount. Declared here because this package does not load the Loader's
-     * own event declarations; a Loader that declares it merges as an identical
-     * overload.
-     * @mode emit
-     * @param paths - changed paths, each an array of object keys.
-     */
-    'loader/volatile-update'(paths: readonly (readonly string[])[]): void
-  }
-}
 
 export const name = 'skill-settings'
 export const inject = ['skills']

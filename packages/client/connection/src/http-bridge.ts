@@ -3,7 +3,7 @@
  * web carrier; the fetch-shaped handler itself is transport-agnostic).
  */
 
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage } from 'node:http'
 import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
 import { Readable } from 'node:stream'
 import type { ConnectionFetchHandler } from './rpc.ts'
@@ -14,9 +14,21 @@ import type { ConnectionFetchHandler } from './rpc.ts'
  * each body in memory, so this cap is also the per-request resident bound. */
 export const DEFAULT_MAX_REQUEST_BODY_BYTES = 300 * 1024 * 1024
 
+interface BridgeServerResponse {
+  readonly destroyed: boolean
+  readonly writableEnded: boolean
+  on(event: 'close', listener: () => void): this
+  off(event: 'close' | 'drain', listener: () => void): this
+  once(event: 'close' | 'drain', listener: () => void): this
+  getHeader(name: string): number | string | string[] | undefined
+  writeHead(statusCode: number, headers?: Record<string, string | string[]>): unknown
+  write(chunk: Uint8Array): boolean
+  end(): unknown
+}
+
 /**
  * Bridge one node:http request to the fetch-shaped handler (client close
- * aborts; response bodies stream out chunk by chunk).
+ * aborts; response writes respect backpressure and stop on disconnect).
  * @param req - incoming node:http request.
  * @param res - node:http response the bridge writes and owns to completion.
  * @param apiHandler - fetch-shaped API carrier the request is dispatched to.
@@ -25,7 +37,7 @@ export const DEFAULT_MAX_REQUEST_BODY_BYTES = 300 * 1024 * 1024
  */
 export async function bridge(
   req: IncomingMessage,
-  res: ServerResponse,
+  res: BridgeServerResponse,
   apiHandler: ConnectionFetchHandler,
   peer: PeerScope,
   maxRequestBodyBytes = DEFAULT_MAX_REQUEST_BODY_BYTES,
@@ -55,6 +67,8 @@ export async function bridge(
     req.destroy()
     return
   }
+  const upperMethod = method.toUpperCase()
+  const streamingBody = bodyMode === 'streaming' && upperMethod !== 'GET' && upperMethod !== 'HEAD'
   let request: Request
   if (bodyMode === 'none') {
     request = new Request(url, { method, headers, signal: abort.signal })
@@ -85,7 +99,7 @@ export async function bridge(
       ...chunks.length > 0 ? { body: Buffer.concat(chunks) } : {},
       signal: abort.signal,
     })
-  } else {
+  } else if (streamingBody) {
     request = new Request(url, {
       method,
       headers,
@@ -93,24 +107,24 @@ export async function bridge(
       signal: abort.signal,
       duplex: 'half',
     } as RequestInit & { duplex: 'half' })
+  } else {
+    request = new Request(url, {
+      method,
+      headers,
+      signal: abort.signal,
+    })
   }
+  const stagedCookies = cookieValues(res.getHeader('set-cookie'))
   const response = await apiHandler.fetch(request, peer)
-  if (abort.signal.aborted || res.destroyed || res.writableEnded) {
-    await response.body?.cancel()
-    return
-  }
-  const requestUnread = bodyMode === 'streaming' && !req.readableEnded
+  const requestUnread = streamingBody && !req.readableEnded
   // `set-cookie` is the one response header that may repeat, and a renewal the
   // request path staged before dispatch is a cookie the response must not
   // replace: every value is forwarded, staged ones first and in order.
   const responseHeaders: Record<string, string | string[]> = {}
-  const cookies: string[] = []
   for (const [name, value] of response.headers) {
-    if (name === 'set-cookie') cookies.push(value)
-    else responseHeaders[name] = value
+    if (name !== 'set-cookie') responseHeaders[name] = value
   }
-  const staged = res.getHeader('set-cookie')
-  if (staged !== undefined) cookies.unshift(...Array.isArray(staged) ? staged.map(String) : [String(staged)])
+  const cookies = [...stagedCookies, ...response.headers.getSetCookie()]
   if (cookies.length > 0) responseHeaders['set-cookie'] = cookies
   res.writeHead(response.status, requestUnread ? { ...responseHeaders, connection: 'close' } : responseHeaders)
   if (response.body === null) {
@@ -118,16 +132,14 @@ export async function bridge(
     if (requestUnread) req.destroy()
     return
   }
-  // A client that goes away mid-stream never drains again and has already emitted
-  // its single 'close', so every exit from the loop below reads the response state
-  // rather than waiting for another event — otherwise the loop parks and the body
-  // stream is never cancelled.
-  const writable = (): boolean => !abort.signal.aborted && !res.destroyed
   for await (const chunk of response.body) {
-    if (!writable()) break
+    // Drain without writing after disconnect: cancelling Node multipart bodies
+    // can race their producer and reject with ERR_INVALID_STATE.
+    if (abort.signal.aborted) continue
     // Backpressure: a false return means the socket buffer is full — wait for drain
-    // instead of buffering unboundedly (slow or suspended consumers).
-    if (!res.write(chunk)) {
+    // instead of buffering unboundedly (slow or suspended consumers). 'close' also
+    // resolves so a mid-wait disconnect cannot park this loop forever.
+    if (!res.write(chunk) && !res.destroyed) {
       await new Promise<void>((resolve) => {
         const done = (): void => {
           res.off('drain', done)
@@ -136,21 +148,27 @@ export async function bridge(
         }
         res.once('drain', done)
         res.once('close', done)
-        // The disconnect may have landed before these listeners existed: 'close'
-        // is one-shot, so re-read the state instead of waiting for a new event.
-        if (!writable()) done()
       })
-      if (!writable()) break
     }
   }
-  if (writable()) res.end()
+  res.end()
   if (requestUnread) req.destroy()
 }
 
 /**
- * Whether the wire frame declares a request body on a method Fetch forbids one
- * for. Node rejects a malformed `content-length` before a handler sees it, so
- * the length here is either absent, a byte count, or a chunked stream.
+ * Normalize one staged Node response header value into emitted strings.
+ * @param value - header value returned by `getHeader`.
+ * @returns the header values in their stored order.
+ */
+function cookieValues(value: number | string | string[] | undefined): string[] {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value.map(String) : [String(value)]
+}
+
+/**
+ * Whether the client framed a request body. Node rejects a malformed
+ * `content-length` before a handler sees it, so the length here is either
+ * absent, a byte count, or a chunked stream.
  * @param req - incoming node:http request.
  * @returns true when the client framed a body.
  */

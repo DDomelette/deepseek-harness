@@ -12,7 +12,7 @@ The panel read the waiting requests from a two-second interval with no in-flight
 
 ## Decision
 
-The authenticated-request path records the device as well as the credential: `noteDeviceRequest` stages the aligned cookie when the credential lags the registry window and then advances that device's stored last use. The registry's existing one-hour throttle keeps a phone that is in use at one credential write an hour, and a failed write is reported as a warning instead of thrown, so it cannot fail a request the Host has already authorized.
+The authenticated-request path records the device as well as the credential: `MobileDevices.noteRequest` stages the aligned cookie when the credential lags the registry window and then advances that device's stored last use. The registry's existing one-hour throttle keeps a phone that is in use at one credential write an hour, and a failed write is reported as a warning instead of thrown, so it cannot fail a request the Host has already authorized.
 
 The panel reads the waiting list through one shared read that holds at most one request in flight — a tick that lands during a read is dropped rather than started. A decision marks any answer already on the wire as overtaken, discards it whole because it describes the list from before the decision, waits for it to settle, and only then reads again, so the refresh always starts after the decision it reports. The answered request leaves the list immediately, which removes the window in which a decided row could be clicked a second time.
 
@@ -28,4 +28,4 @@ The panel reads the waiting list through one shared read that holds at most one 
 
 ## Consequences
 
-The panel's last-used column follows real use, at the cost of at most one registry write an hour per device. A slow Host costs one in-flight read instead of one per tick, the list on screen is the newest answer the panel asked for, and an answered request cannot be clicked again. The connection README's claim that `dsh web --host 0.0.0.0` is unsupported is replaced with the current default bind and the LAN addresses it trusts. The backlog items this note owns are marked fixed in the [pairing backlog](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.md).
+The panel's last-used column follows real use, at the cost of at most one registry write an hour per device. A slow Host costs one in-flight read instead of one per tick, the list on screen is the newest answer the panel asked for, and an answered request cannot be clicked again. The connection README now states the concrete bind and trusted-authority requirements. The backlog items this note owns are marked fixed in the [pairing backlog](../../proposed/bug-fix/2026-10-06-phone-access-and-web-surface-defect-backlog.md).

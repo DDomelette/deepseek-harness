@@ -47,7 +47,7 @@ dsh web --host 192.168.1.5 --port 8080
 
 ### 被吊销之后重新接入
 
-设备已被吊销——或 cookie 已过期——的手机到达 Host 时不带任何会话，直到操作者从回收站恢复该设备或让它重新配对。此时 `frontend-static` 以 401 提供携带 `__DSH_AUTH_REQUIRED__` 启动事实的外壳，浏览器半层据此把「需要重新登录」界面注册到 `shell.overlay`：它说明本设备的凭证已过期或被吊销，指出电脑端用哪个设置项生成新配对码，并提供重新加载按钮，用来接上手机在另一个标签页里刚换到的设备 cookie。该界面在 Host 拒绝文档的地方渲染，也会在一个已被接受、但连接报告该凭证失效的页面上立刻出现——手机必然处于的折叠 rail 会隐藏侧栏的连接指示器，因此这里就是它说明原因的地方。持有可用会话的手机不会看到它，而电脑自己的回环页面仍得到 Connection 的 401，提示重新打开打印出的 URL。
+设备已被吊销——或 cookie 已过期——的手机到达 Host 时不带任何会话，直到操作者从回收站恢复该设备或让它重新配对。当前 Host 对这种未认证的文档返回最小化的 401 响应而不是应用外壳，因此全新的页面加载不会挂载应用，也不会挂载它的重新登录遮罩。已经接受过会话的页面仍会把移动端的重新登录界面注册到 `shell.overlay`：当实时连接报告凭证已失效时，该界面说明本设备的凭证已过期或被吊销，并提供重新加载按钮，用来接上手机在另一个标签页里取得的设备 cookie。持有可用会话的手机不会看到它，而电脑自己的回环页面仍得到 Connection 负责的 401，提示重新打开打印出的 URL。
 
 ### 你会得到什么
 
@@ -87,7 +87,6 @@ dsh web --host 192.168.1.5 --port 8080
 | [`src/client/PairingPanel.tsx`](src/client/PairingPanel.tsx) | 电脑端配对面板：短码与倒计时、允许/拒绝、设备列表与回收站 |
 | [`src/client/pairing-api.ts`](src/client/pairing-api.ts) | 面板调用 `/pair*` 路由的客户端半边，含设备名与配对 URL 两个 helper |
 | [`locale/*.json`](locale/en.json)、[`icon.svg`](icon.svg) | 插件管理页里本行的标题、描述与图标，从不激活插件的包导出资源读取 |
-| — | 不发布运行时不变量伴随件；每个可观察效果都在每次调用时从部署声明的 origin 推导（见下文不变量归属）。 |
 | [`tests/mob.spec.ts`](tests/mob.spec.ts) | Host 半层：命名空间注册、加入应答、销毁 |
 | [`tests/web-profile-composition.spec.ts`](tests/web-profile-composition.spec.ts) | 真实 Loader 组合的 `web` profile：部署声明的 origin 与 `mob/no-advertised-origin` |
 | [`tests/join-url.spec.ts`](tests/join-url.spec.ts) | URL 拼装器与 `joinUrl` Remote 方法的局域网/回环两路 |
@@ -98,10 +97,6 @@ dsh web --host 192.168.1.5 --port 8080
 | [`tests/pairing-api.client.spec.ts`](tests/pairing-api.client.spec.ts) | 配对路由的客户端半边：请求形状、应答解析与 helper |
 | [`tests/apply.client.spec.ts`](tests/apply.client.spec.ts) | 设置页注册、延后槽位声明、注入的 `joinUrl` 与绑定写入、销毁 |
 | [`tests/section.client.spec.tsx`](tests/section.client.spec.tsx) | 设置页：地址状态、绑定方式写入、配对面板与只读部署 |
-
-### 不变量归属
-
-不发布不变量伴随件，因为插件的可观察效果只有 `mob.joinUrl` 的应答，它在每次调用时从栅栏快照推导，不存在第二个观察者可能与之分叉的缓存状态；Remote 产物接线由 Typert 生成器在构建时校验。
 
 </details>
 

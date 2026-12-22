@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import type { ShortcutCatalogEntry, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -13,7 +14,7 @@ import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts
 import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import type { DesktopUpdateView } from '../src/types.ts'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -41,6 +42,7 @@ type Step = { id: string; order: number }
 /** Slot-content stand-ins: the shell renders whatever the seats contribute. */
 const SEAT_CONTENT: Record<string, string> = {
   'settings.trigger': 'Settings',
+  'settings.notice': 'Account notice',
   'settings.header': 'Settings Title',
   'settings.action': 'Open configuration file',
   'settings.close': 'Close',
@@ -50,6 +52,8 @@ type AttentionSnapshot = Parameters<Parameters<SettingsRootComponentProps['useSe
 type ConnectionSnapshot = Parameters<Parameters<SettingsRootComponentProps['useConnectionState']>[0]>[0]
 const noAttention: AttentionSnapshot = new Map()
 const useSessionStatus: SettingsRootComponentProps['useSessionStatus'] = selector => selector(noAttention)
+/** The renderer's portal into this test document, as a mounted slot receives it. */
+const Portal = createDocumentPortal(document)
 
 function mount({
   shortcuts = [],
@@ -87,10 +91,8 @@ function mount({
   const connectionListeners = new Set<() => void>()
   const reconnect = vi.fn()
   const renderSlot = vi.fn(
-    ((key: string, _owner: unknown, opts?: { only?: string; fallback?: import('react').ReactNode }) => {
-      if (key === 'settings.section') return <div data-testid={`section-${opts?.only ?? 'all'}`} />
-      return SEAT_CONTENT[key] ?? opts?.fallback
-    }) as SettingsRootComponentProps['renderSlot'],
+    ((key: string, _owner: unknown, opts?: { only?: string; fallback?: import('react').ReactNode }) =>
+      SEAT_CONTENT[key] ?? opts?.fallback) as SettingsRootComponentProps['renderSlot'],
   )
   const activeId = SessionId('active-session')
   const sessions: SessionListState = {
@@ -107,6 +109,10 @@ function mount({
     },
     phase: 'ready', projectionsBySession: {},
   }
+  const renderFactorySlot = vi.fn(
+    ((name: string, factoryProps: { id: string }) =>
+      name === 'settings.section.view' ? <div data-testid={`section-${factoryProps.id}`} /> : null) as SettingsRootComponentProps['renderFactorySlot'],
+  )
   const unusedHook = (() => { throw new Error('unused by SettingsRoot') }) as never
   const shell = createSettingsShellStore().create()
   const props: SettingsRootComponentProps = {
@@ -117,6 +123,7 @@ function mount({
     usePanelInfo, useSessionRetainInfo: () => undefined, useResource,
     useWorkspaces: unusedHook,
     ...allowAllAccess,
+    ...responsiveHooks({ portal: Portal }), ...themeHooks(),
     useContextMenu: contextMenuHook(),
     wide,
     reconnect,
@@ -143,6 +150,7 @@ function mount({
       return select(current)
     },
     renderSlot,
+    renderFactorySlot,
   }
   const view = render(<SettingsRoot {...props} />)
   const bump = (next: Row[]) => {
@@ -161,6 +169,7 @@ function mount({
     desktopUpdate = next
     view.rerender(<SettingsRoot {...props} />)
   }
+  const setWide = (next: boolean) => { view.rerender(<SettingsRoot {...props} wide={next} />) }
   const setShortcuts = (next: readonly ShortcutCatalogEntry[]) => {
     shortcuts = next
     view.rerender(<SettingsRoot {...props} />)
@@ -172,7 +181,10 @@ function mount({
     act(() => { sessions.byId[activeId] = { ...session, blank: next } })
     view.rerender(<SettingsRoot {...props} />)
   }
-  return { view, renderSlot, bump, listeners, reconnect, setConnectionState, setDesktopUpdate, setShortcuts, setOnboardingActive }
+  return {
+    view, renderSlot, renderFactorySlot, bump, listeners, reconnect,
+    setConnectionState, setDesktopUpdate, setShortcuts, setOnboardingActive, setWide,
+  }
 }
 
 function openPanel() {
@@ -363,7 +375,8 @@ describe('SettingsPanel close paths', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reference control' }))
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     const settings = screen.getByRole('dialog', { name: 'Settings Title' })
-    expect(settings.parentElement?.parentElement).toBe(document.body)
+    // The overlay sits in the application document portal's wrapper, a body child after the reference Modal.
+    expect(settings.parentElement?.parentElement?.parentElement).toBe(document.body)
     expect(reference.parentElement!.compareDocumentPosition(settings.parentElement!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'General' }))
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -526,18 +539,24 @@ describe('SettingsPanel navigation', () => {
         { id: 'plugins', order: 40, label: 'Plugins' },
         { id: 'skills', order: 50, label: 'Skills' },
         { id: 'mcp', order: 60, label: 'MCP' },
-        { id: 'archived', order: 70, label: 'Archived sessions' },
-        { id: 'contributed', order: 80, label: 'Contributed' },
+        { id: 'archived', order: 70, label: 'Archived' },
+        { id: 'archived-sessions', order: 80, label: 'Archived sessions' },
+        { id: 'remote-connection', order: 90, label: 'Remote connection' },
+        { id: 'contributed', order: 100, label: 'Contributed' },
       ],
     })
     openPanel()
     // Each product glyph names its sprite symbol id in data-icon.
-    const labels = ['General', 'Models', 'Connect phone', 'Agent presets', 'Plugins', 'Skills', 'MCP', 'Archived sessions']
-    const glyphs = [...labels, 'Contributed']
+    const labels = ['General', 'Models', 'Connect phone', 'Agent presets', 'Plugins', 'Skills', 'MCP', 'Archived']
+    const glyphs = [...labels, 'Archived sessions', 'Remote connection', 'Contributed']
       .map(name => screen.getByRole('button', { name }).querySelector('svg')?.getAttribute('data-icon'))
 
     expect(glyphs.every(glyph => glyph !== undefined && glyph !== '')).toBe(true)
     expect(new Set(glyphs.slice(0, labels.length)).size).toBe(labels.length)
+    // The archived-sessions id shares the archive glyph; remote-connection and
+    // unknown ids keep their own and gear-seat glyphs.
+    expect(glyphs[labels.length]).toBe(glyphs[labels.indexOf('Archived')])
+    expect(glyphs[labels.length + 1]).toBe('dsw-icon-remote-connection-outline-medium')
     expect(glyphs.at(-1)).toBe('dsw-icon-settings-outline-medium')
   })
 
@@ -611,6 +630,39 @@ describe('SettingsPanel navigation', () => {
     appRoot.remove()
   })
 
+  it('keeps the section it opened on when a row registers ahead of it', () => {
+    const general = { id: 'general', order: 0, label: 'General' }
+    const account = { id: 'account', order: -10, label: 'Account' }
+    const { bump } = mount({ rows: [general] })
+    openPanel()
+    expect(screen.getByTestId('section-general')).toBeTruthy()
+    // A sign-in adds the account section in front of the list while the panel is open.
+    bump([account, general])
+    expect(screen.getByRole('button', { name: 'Account' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('button', { name: 'General' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByTestId('section-general')).toBeTruthy()
+    expect(screen.queryByTestId('section-account')).toBeNull()
+    // The next opening starts from the first row again.
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    openPanel()
+    expect(screen.getByTestId('section-account')).toBeTruthy()
+    // The section it opened on leaves: the panel shows the first remaining row.
+    bump([general])
+    expect(screen.getByTestId('section-general')).toBeTruthy()
+  })
+
+  it('shows a requested section once it registers', () => {
+    const general = { id: 'general', order: 0, label: 'General' }
+    const { bump, renderSlot } = mount({ rows: [general] })
+    const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')
+    act(() => { (launcher?.[1] as { openSettings: (id: string) => void }).openSettings('account') })
+    // The requested section is not registered yet, so the first row stands in for it.
+    expect(screen.getByTestId('section-general')).toBeTruthy()
+    bump([{ id: 'account', order: -10, label: 'Account' }, general])
+    expect(screen.getByTestId('section-account')).toBeTruthy()
+  })
+
   it('falls back to the first row when the active entry unregisters', () => {
     const { bump } = mount()
     openPanel()
@@ -621,12 +673,11 @@ describe('SettingsPanel navigation', () => {
   })
 
   it('renders an empty content column and focuses the title when the ledger is empty', () => {
-    const { renderSlot } = mount({ rows: [] })
+    const { renderFactorySlot } = mount({ rows: [] })
     openPanel()
     expect(document.activeElement).toBe(screen.getByText('Settings Title'))
     expect(screen.getByRole('dialog')).toBeTruthy()
-    const sectionCalls = renderSlot.mock.calls.filter(c => c[0] === 'settings.section')
-    expect(sectionCalls).toHaveLength(0)
+    expect(renderFactorySlot).not.toHaveBeenCalled()
   })
 
   it('drops the ledger subscription on unmount', () => {
@@ -660,6 +711,14 @@ it('opens Account from the contributed sidebar launcher', () => {
   expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.launcher').at(-1)?.[1]).toMatchObject({ settingsOpen: false })
 })
 
+it('opens the section requested by the contributed sidebar launcher', () => {
+  const { renderSlot } = mount({ rows: [{ id: 'general', order: 0, label: 'General' }, { id: 'account', order: 1, label: 'Account' }] })
+  const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')!
+  act(() => { (launcher[1] as { openSettings: (sectionId?: string) => void }).openSettings('account') })
+  expect(screen.getByTestId('section-account')).toBeTruthy()
+  expect(screen.queryByTestId('section-general')).toBeNull()
+})
+
 it('shows the effective settings binding on focus and exposes it to assistive technology', () => {
   mount({ shortcuts: [{ id: 'settings.open' as ShortcutCommandId, label: 'Open settings', aliases: [], keys: ['⌘', ','], aria: 'Meta+,', binding: { code: 'Comma', modifiers: ['meta'] }, modified: false, conflicts: [], issue: null }] })
   const trigger = screen.getByRole('button', { name: 'Settings' })
@@ -679,4 +738,25 @@ it('passes current Settings key labels to the launcher and removes them when unb
 
   setShortcuts([{ ...row, keys: [], aria: undefined, binding: null, modified: true }])
   expect(launcher()).not.toHaveProperty('settingsShortcut')
+})
+
+it('renders the notice row before the launcher row and opens the requested section', () => {
+  const { renderSlot } = mount({ rows: [{ id: 'general', order: 0, label: 'General' }, { id: 'account', order: 1, label: 'Account' }] })
+  const notice = screen.getByText('Account notice').parentElement!
+  expect(notice.nextElementSibling?.contains(screen.getByRole('button', { name: 'Settings' }))).toBe(true)
+  const owner = renderSlot.mock.calls.find(call => call[0] === 'settings.notice')!
+  act(() => { (owner[1] as { openSettings: (sectionId?: string) => void }).openSettings('account') })
+  expect(screen.getByTestId('section-account')).toBeTruthy()
+})
+
+it('hides the notice row in the collapsed rail and keeps the same node', () => {
+  const { setWide } = mount()
+  const notice = screen.getByText('Account notice').parentElement!
+  expect(notice.hidden).toBe(false)
+  setWide(false)
+  expect(screen.getByText('Account notice').parentElement).toBe(notice)
+  expect(notice.hidden).toBe(true)
+  setWide(true)
+  expect(screen.getByText('Account notice').parentElement).toBe(notice)
+  expect(notice.hidden).toBe(false)
 })

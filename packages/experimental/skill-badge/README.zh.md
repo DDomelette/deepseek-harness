@@ -59,8 +59,6 @@ agent（智能体）可以通过该内置提供方加载官方「powered by dsh�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-不发布不变量伴随模块，因为本包提供技能资源与指令，由技能注册表拥有生成的注册。
-
 <details>
 <summary>实现细节——点击展开</summary>
 

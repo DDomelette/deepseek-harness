@@ -27,20 +27,20 @@ id: 2026-11-09-fork-message-attribution
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-10-27-retry-control-input"
-    after: "f20da3423ed3d2452f33548231bf0362959802d2e096459ce93df7d0838435fa"
+    previous: "2026-11-25-latest-reminder-source"
+    after: "e827ad35962b804ae8fee7afeb067ccca0cd10c634c8b60e0e07444f7b119e99"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-10-27-retry-control-input"
-    after: "f5ef498e5c56d95722e9f9578a9c0eaf2fb7c2a242ac7cd08230fc78135abdec"
+    previous: "2026-11-25-latest-reminder-source"
+    after: "2d3d56e64f5e8bec17a462cfe240f8db2a687797492fe47bc4647dcd895fb0ad"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-10-27-retry-control-input"
-    after: "bf5b7e9c5b978f63f8d57822ccabcf74739f51c96bb6ffff5aa97cccf8a71c2d"
+    previous: "2026-11-25-latest-reminder-source"
+    after: "79f1f8162585e454212e9e0d13d6d0b1797f9d454b55b760607e5118cf6e5e2e"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-10-27-retry-control-input"
-    after: "b43ff7e745430a64aad9418ae0a99bc0493d6542a119aea68da889300010ae41"
+    previous: "2026-11-25-latest-reminder-source"
+    after: "3b18fd5083acc3e25dc24fc5c96d8d33a98d28823742ccfd242f3c6f03f16064"
     decision: same-version
 ```
 

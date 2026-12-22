@@ -34,8 +34,13 @@ async function openPairing(page: Page, welcomePending = false): Promise<Locator>
   // drawer renders the Settings row itself.
   const settingsItem = page.getByRole('menuitem', { name: '设置', exact: true })
   const account = page.getByRole('button', { name: '账号菜单', exact: true })
+  const directSettings = page.getByRole('button', { name: '设置', exact: true })
   if (await account.isVisible()) {
     await account.click()
+  } else if (await directSettings.isVisible()) {
+    // A paired phone has no account menu but still reaches Settings from the
+    // desktop sidebar footer, where the restricted phone page remains reachable.
+    await directSettings.click()
   } else {
     await page.getByRole('button', { name: '打开侧边栏' }).click()
     // The drawer opens with an animation; the row exists as soon as it settles.
@@ -103,6 +108,25 @@ describe.skipIf(MODE === 'record')('web e2e: phone pairing', () => {
       expect(await handset.getByRole('combobox', { name: '绑定方式' }).count()).toBe(0)
       expect((await phone.request.get(new URL('/pair/devices', scaffold.baseUrl).href)).status()).toBe(403)
       await compareOrRefreshGolden(EXPECTED, await restricted.ariaSnapshot(), MODE)
+      expect(pageErrors).toEqual([])
+
+      // Revoking closes the phone's live Peer. The open page learns the auth
+      // loss when the lazily fetched MCP roster is refused, then shows its
+      // signed-out overlay; restoring re-admits the cookie for a reload.
+      const revoke = management.getByRole('button', { name: '吊销凭证', exact: true })
+      await revoke.waitFor()
+      await revoke.click()
+      await management.getByRole('button', { name: '恢复', exact: true }).waitFor()
+      await handset.getByRole('dialog', { name: '设置', exact: true })
+        .getByRole('button', { name: 'MCP', exact: true }).click()
+      await handset.locator('[data-auth-required-screen]').waitFor()
+      expect(await handset.locator('[data-auth-required-screen]').getByRole('status').textContent())
+        .toBe('本设备的凭证已过期或被吊销。请在电脑端打开 设置 → 通用设置 → 连接手机，生成配对码后在本设备上打开该链接。')
+      const restore = management.getByRole('button', { name: '恢复', exact: true })
+      await restore.click()
+      await management.getByRole('button', { name: '吊销凭证', exact: true }).waitFor()
+      expect((await handset.reload())?.status()).toBe(200)
+      await expect.poll(() => handset.locator('[data-auth-required-screen]').count()).toBe(0)
       expect(pageErrors).toEqual([])
     } catch (error) {
       console.error('phone pairing browser errors:', pageErrors)

@@ -27,6 +27,8 @@ The `speech` Remote connects browser recordings to `ctx.speechToText`. It expose
 
 Compose with the speech Service Definition and Typert. `maxAudioBytes` and `maxDurationSeconds` limit accepted recordings. The browser UI mounts this package’s generated `/remote` contribution when enabled.
 
+A provider failure becomes `speech/transcription-failed`; when the provider throws `SpeechTranscriptionError`, the details carry its `SpeechFailureCode` as `code`, and `reason` keeps the Host diagnostic.
+
 `prepare(providerId, { downloadSource })` forwards one advertised source to the provider; omission keeps its configured policy. The catalog carries `downloadSources` for the picker. The provider rejects unavailable choices and changes to an active task’s source.
 
 -----
@@ -78,5 +80,3 @@ No direct effect; ordinary submission owns the message content.
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. This Typert Remote controller projects `ctx.speechToText` onto the authenticated gateway; the speech capability seam owns provider readiness and preparation tasks, the gateway owns authentication and cancellation transport, and recordings never enter the Session log.

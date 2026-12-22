@@ -62,20 +62,25 @@ export const apply = ctx => ctx.provide('webStartup', globalThis.__dshMobWebStar
 `)
   writeFileSync(join(root, 'connection.mjs'), `
 export const inject = ['webServer']
-export const apply = ctx => ctx.provide('connection', {
-  requestRejection: () => undefined,
-  isLocalOperatorRequest: () => true,
-  devices: {
-    list: async () => [],
-    register: async () => ({ id: 'device-1', label: 'phone', registeredAt: 1, lastSeenAt: 1 }),
-    revoke: async () => true,
-    restore: async () => true,
-    purge: async () => true,
-    rename: async () => true,
-    touch: async () => true,
-    issueCookie: () => 'dsh-auth-test=v2.body.signature',
-  },
-})
+export const apply = ctx => {
+  const auth = { register: () => () => {} }
+  const records = new Map()
+  ctx.provide('connection.authentication', auth)
+  ctx.provide('credentials', {
+    async readRecord(key) { return records.get(String(key)) },
+    async modifyRecord(key, mutate) {
+      const next = await mutate(records.get(String(key)))
+      if (next !== undefined) records.set(String(key), next)
+      return records.get(String(key))
+    },
+  })
+  ctx.provide('remoteAccess', { registerPolicy: () => () => {} })
+  ctx.provide('deviceHub', { bind: () => () => {} })
+  ctx.provide('connection', {
+    authentication: auth,
+    createPeer: () => ({ dispose: async () => {} }),
+  })
+}
 `)
   // Node imports the fixture row outside Vite's source resolver, so delegate
   // to the source-plane plugin already imported by this test.
@@ -96,14 +101,9 @@ export const apply = ctx => globalThis.__dshMobApply(ctx)
     '',
   ].join('\n'))
 
-  const globals = globalThis as unknown as {
-    __dshMobApply: typeof apply
-    __dshMobWebStartup: { trustedHosts: string[] }
-    __dshMobRoutes: string[]
-  }
-  globals.__dshMobApply = apply
-  globals.__dshMobWebStartup = { trustedHosts: facts.lanAddresses }
-  globals.__dshMobRoutes = []
+  Reflect.set(globalThis, '__dshMobApply', apply)
+  Reflect.set(globalThis, '__dshMobWebStartup', { trustedHosts: facts.lanAddresses })
+  Reflect.set(globalThis, '__dshMobRoutes', [])
 
   const ctx = new Context()
   contexts.push(ctx)
@@ -149,8 +149,9 @@ describe('mob join namespace over a Loader tree', () => {
 
   it('registers every pairing route through the real Loader tree', async () => {
     await bootTree({ host: '127.0.0.1', lanAddresses: [] })
-    const globals = globalThis as unknown as { __dshMobRoutes: string[] }
-    expect([...globals.__dshMobRoutes].sort()).toEqual([
+    const routes = Reflect.get(globalThis, '__dshMobRoutes')
+    if (!Array.isArray(routes)) throw new Error('the fixture recorded no route list')
+    expect([...routes].sort()).toEqual([
       '/pair', '/pair/approve', '/pair/bind', '/pair/devices', '/pair/devices/label', '/pair/devices/lifetime', '/pair/devices/purge',
       '/pair/devices/restore', '/pair/requests', '/pair/revoke', '/pair/session', '/pair/state',
     ])

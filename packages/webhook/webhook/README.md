@@ -78,8 +78,6 @@ The initial prompt begins a new Session, so it establishes rather than invalidat
 <a id="dev-note"></a>
 ### Dev Note
 
-No invariant companion is published because ingress dispatch delegates Session and Agent ownership to their services; the adapter keeps no second durable Session registry.
-
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

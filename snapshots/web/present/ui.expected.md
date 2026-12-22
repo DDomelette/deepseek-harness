@@ -1,8 +1,9 @@
 - banner:
   - navigation "Session hierarchy": Use one run_code program to
   - text: PTC mode
-  - button "More actions"
+  - button "Session panel"
   - button "Open the notes panel"
+  - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
@@ -14,10 +15,12 @@
 - button "Completed in {{duration}}" [expanded]
 - button "Called tools, ran code, ran commands" [expanded]
 - button "Context injection runtime-context"
+- button "Context injection skill-catalog"
 - button "Context injection time-context"
 - button "Think The user wants one run_code program that:"
+- button "Tool call ×3 Present files then deliberately throw AFTER_PRESENT Failed" [expanded]
 - text: Failed
-- 'button "Code Error: code run failed (exception): AFTER_PRESENT"'
+- 'button "Source code Error: code run failed (exception): AFTER_PRESENT"'
 - button "Present files Delivery failed missing.txt"
 - button "Bash Write DELIVERED_REPORT and DELIVERED_NOTE to files"
 - button "Present files Delivered report.txt, 说明.txt"

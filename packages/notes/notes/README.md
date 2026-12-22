@@ -178,5 +178,3 @@ This Dev Note is working context for maintainers: open directions that are not d
 What is left is the navigation half of the locate entry and capturing the conversation itself: the locate entry exists and reports where the material came from, but opening that row needs `IConversation.openView` on the product side, and a screenshot comes from the panel's picker or a paste rather than from a region of the conversation. The design record for the whole feature is `docs/superpowers/specs/2026-09-11-dsh-notes-design.md`.
 
 </details>
-
-**Runtime invariant:** No companion is published. The domain, the material store, the conversation records, and the settings owner each read the authority they own, so no independent observations can diverge.

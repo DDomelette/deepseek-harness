@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-从配置的发布目录向浏览器提供已构建的 Web 壳。根路径与配置的 index 路径渲染包含启动信息的 index；已有资产直接提供，而缺失或非文件路径返回 404、路径遍历返回 403、不支持的方法返回 405。访问 index 需要有效的进程 token 或浏览器 cookie，但静态资产仍可公开访问。同一时间只能有一个实例处理未匹配的路由；第二个实例启动失败，卸载活动实例后，未匹配的请求返回 404。
+从配置的发布目录提供已构建的 Web 壳。根路径与配置的 index 入口要求认证 Peer，并渲染其启动数据；其他资源无需凭据，但仍经过活动 Connection 的来源检查。缺失或非文件路径返回404、遍历返回403，已准入但方法不受支持的请求返回405。同一时间只能有一个实例拥有未匹配请求；第二次激活失败，卸载后未匹配请求返回404。
 
 ## 目录
 
@@ -39,13 +39,11 @@ kind: "package-reference"
 
 ### 服务器实施的约束
 
-请求从 dist 根目录（包含 `distIndex` 的目录）提供。dist 根目录与配置的 index 路径以 HTTP 200 渲染 `index.html`；任何其他已有文件按自身 MIME 类型直接提供，未知扩展名按 `application/octet-stream` 提供。解析到根目录之外的路径以 403 拒绝，因此精心构造的路径无法读取 dist 之上的文件。dist 根目录内不存在或不是文件的目标——文件缺失、目录或配置的 index 缺失——返回空 404。没有匹配具名路由的非 GET／HEAD 请求返回 405。回退是一个 webserver resource。每个成功的 index 响应都经 webserver 的 `renderIndex` 渲染——经 HTTP 时为 `connection.browserPeer`（Connection 浏览器认证所准入的 Peer），在 `webServer.readResource(request, peer)` 读取中为 `peer` 且跳过浏览器认证——因此启动 manifest（元数据清单）与该 Peer 的访问快照会通过 `/` 与配置的 index 路径送达页面。
+请求从 dist 根目录（包含 `distIndex` 的目录）提供。根路径、配置 index 以及任何解析到该 index 文件的路径以 200 渲染 `index.html`；其他已有文件使用其 MIME 类型，未知扩展名使用 `application/octet-stream`。根目录外路径返回403，缺失或非文件目标返回空404。准入后，非 GET/HEAD 请求返回405。回退 resource 通过 `webServer.renderIndex` 渲染各 index，使用 WebServer 准入的 Peer，或可信 `webServer.readResource(request, peer)` 显式传入的 Peer。启动 manifest（元数据清单）与该 Peer 的访问快照会送达两个 index 入口。
 
-对根路径和配置的 index 路径发起请求时，服务端在读取 HTML 前将 HTTP 套接字地址传给 `ctx.connection.authorizeIndex`。有效的进程令牌会收到 303 重定向和持久浏览器 Cookie。携带有效 Cookie 的请求会收到 index，响应也会包含 Connection 为设备签发的续期 Cookie。未经认证的回环请求或未通过 Host 和 Origin 检查的请求会收到纯文本 401。发往其他受信任地址的未认证请求会收到状态为 401 的应用外壳，并携带 `__DSH_AUTH_REQUIRED__`，供 `@deepseek-ai/dsh-mob` 提示配对。[认证判定](../../client/connection/README.zh.md#browser-authentication-and-request-trust)由 Connection 负责。
+所服务的 HTML 携带唯一的文档 base `<base href="./">`，位于每一条注入资源行之前，因此它冻结页面加载时所处的入口目录：shell 自身的应用目录相对引用与宿主的插件资源行都在服务该页面的挂载下解析。同一份 index 因而既服务源站根目录，也服务剥离前缀的代理所拥有的任一挂载；本插件只为 dist 根目录、配置的 index 路径或解析到该 index 文件的路径渲染它。
 
-index 以外的静态文件可公开访问。
-
-服务自身页面的具名 Host 路由通过 `frontend` 服务向本包索取外壳：`renderIndex()` 返回拼接了文档 base 的渲染结果；dist 中没有可读 index 时返回 `undefined`，由调用方决定如何应答。[`dsh-mob`](../../bundle/mob/README.zh.md) 的 `/pair` 页面就是这样提供的，因此手机收到的启动 manifest 与 `/` 一致。
+回退的同步 `auth` 选择器对根路径、配置 index 和解析到 index 的请求要求 `required`，其余文件声明 `anonymous`。因此，指向 index 的大小写别名或符号链接同样走受认证入口；无法解析的候选仍是普通静态请求。WebServer 在文件服务前通过 Connection 集中准入；匿名资源免凭据验证，但仍执行 Connection 来源策略。resource 直接接收准入 Peer 并供 index 渲染闭包使用，不重复认证。Token 中间件在路由前按 Connection 的启动令牌传输判定处理根路径 Cookie 交换；未认证的受保护 index 请求收到 WebServer 的纯文本 401 拒绝，不带外壳或客户端启动事实，而已配对设备通过自己的 ConnectionAuthentication Provider 认证，并以其准入 Peer 获得 index。读取 index 内容后，渲染检查请求与 Peer 均仍存活。
 
 除 index 外，所有提供的文件都由浏览器重新验证。这类响应携带 `cache-control: no-cache` 和由文件内容 SHA-1 生成的弱 ETag，因此文件内容变化后即使名字不变也会得到新的 ETag；`If-None-Match` 等于当前 ETag 的请求得到空的 304。渲染出的 index 不带缓存头。
 
@@ -63,7 +61,7 @@ index 以外的静态文件可公开访问。
 
 ### 设计理念
 
-本包是围绕 `serveStatic` 的一个函数插件，`serveStatic` 把 Fetch `Request` 映射为 `Response`：`apply` 从 `distIndex` 解析出 dist 根目录，并在 effect 作用域下注册回退 resource。每个请求中，resource 交给 `serveStatic` 一个 `authorizeIndex` 闭包——只在请求没有携带 Peer 时运行 `ctx.connection.authorizeIndex`——以及一个 `renderIndex` 闭包：它为该 Peer 或浏览器 Peer 对原始 `index.html` 运行 `ctx.webServer.renderIndex`，并把文档 base 拼接在起始 head 标签之后（在原始转换之后执行，因此也先于其标记）。`apply` 还提供 `frontend` 服务，其 `renderIndex` 为具名 Host 路由的页面运行同一个渲染器。按 webserver 的约定，席位只有单一所有者——第二次注册会抛错——且受 effect 作用域约束，因此 dispose fiber 即释放席位。
+函数插件包装 `serveStatic`，将 Fetch `Request` 映射为 `Response`。回退声明路由 auth，使用 WebServer 提供的 Peer；进程内读取使用调用方的显式 Peer。renderer 执行 index 转换，并在资源引用前插入文档 base。插件作用域拥有回退注册，并在 dispose 时释放唯一席位。
 
 ### 遍历栅栏
 
@@ -107,7 +105,7 @@ index 以外的静态文件可公开访问。
 
 这些限制说明某个资产类别何时尚未被覆盖。它们是当前包约束，不是任务积压。
 
-- **初始 MIME 表很精简**：它覆盖 Vite 输出的资产集合、交付的 PWA manifest，以及壳自带的图标字体（`.woff2`／`.woff`／`.ttf`）与图片（`.png`／`.svg`）；其他扩展名在相应资产类别发布前都会回退到 `application/octet-stream`。
+- **初始 MIME 表很精简**：它覆盖 Vite 输出的资产集合、交付的 PWA manifest，以及壳自带的字体（`.woff2`／`.woff`／`.ttf`）与图片（`.png`／`.svg`）；其他扩展名在相应资产类别发布前都会回退到 `application/octet-stream`。
 - **Pathname 路由是显式声明**——当前客户端从根目录或配置的 index 路径进入，没有 History API pathname 路由。新增一条需要显式服务器规则与真实组合覆盖，而不是对每次未命中做宽泛回退。
 
 <a id="dev-note"></a>
@@ -119,5 +117,3 @@ index 以外的静态文件可公开访问。
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。唯一受本包所有的关系是单个回退席位，但无法从 teardown 流中探测它：`internal/plugin` 在正在释放的 fiber 执行 effect disposer 前触发，因此通知发出时合法所有者仍占据席位，任何占位探测都会把每次正确释放误报为失败；这不同于 webserver companion 对保留路径的探测，后者不会与存活注册冲突。席位的注册／释放对称性由本包真实组合的 HMR（热模块替换）安全测试覆盖。

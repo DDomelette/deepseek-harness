@@ -119,13 +119,12 @@ notice 是单向的，且从不携带机密：一条消息，以及可选的「�
 <a id="further-exploration"></a>
 ## 进一步探索
 
-当包级约定不够用时阅读以下页面。它们从共享凭据词汇逐步进入 flow 写入的记录存储，以及本 seam 背后的决策证据。
+当包级约定不够用时阅读以下页面。它们从共享凭据词汇逐步进入 flow 写入的记录存储，以及本 seam 遵循的能力 seam 结构。
 
 - [凭据子系统参考](../../../docs/subsystems/credentials.zh.md)——两个键空间与两个 seam 的生成 Cordis 接口面。
 - [凭据包映射](../README.zh.md)——凭据引用、本地存储与授权三个包。
 - [凭据引用 seam](../credentials/README.zh.md)——每个 flow 都经由它提交的记录存储。
 - [能力 seam](../../../docs/capability-seams.zh.md)——本 seam 遵循的 Service Definition / Service Provider / Consumer 拆分。
-- [凭据记录与授权 flow](../../../.agents/notes/implemented/architecture/2026-08-13-credential-records-and-authorization-flows.zh.md)——记录半侧与本 seam 背后的理由与决策。
 
 -----
 
@@ -155,12 +154,10 @@ notice 是单向的，且从不携带机密：一条消息，以及可选的「�
 <details>
 <summary>维护者的工作上下文——点击展开</summary>
 
-本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为、限制与既定理由以上文、包代码和相关 Agent Note 为准。
+本开发备注是维护者的工作上下文：开放问题与尚未决定的探索方向。它明确不具权威性——已交付的行为、限制与既定理由以上文和包代码为准。
 
 上文限制点名的开放方向——可恢复的尝试、服务端吊销、孤儿记录发现——每一项落地前都需要各自的设计与存储。
 
 </details>
 
 flow 可使用 session.commit(record) 拒绝取消后的写入。提交一旦获准，cancel() 会保留执行，直到持久化和流程结束。通过自有凭证适配器写入的 flow 仍须负责自身的取消顺序。
-
-**运行时不变式：** 不发布伴生入口。服务持有 flow 注册表与每个 key 单次尝试的槽位，而凭据记录的写入由 `ctx.credentials` 持有，prompt 由调用方提供的交互界面持有。

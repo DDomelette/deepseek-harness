@@ -45,7 +45,7 @@ Each replacement is a name the sheets declare, checked against `design-platform.
 Three names in the referenced-but-undefined diff are not broken references and are unchanged:
 
 - `--dsw-elevation-*` is a wildcard inside a comment in `packages/client/ui-theme/src/styles/gradient-shadow-text.css` that explains per-element rebinding; the comment is prose, not a `var()` call.
-- `--dsw-hovercard-bg` is a component-local property that `packages/client/ui-primitives/src/HoverCard.module.css` both declares and reads, which the styling ownership rule allows.
+- `--dsw-hovercard-bg` is a component-local property that `packages/client/ui-primitives/src/client/HoverCard.module.css` both declares and reads, which the styling ownership rule allows.
 - `--dsw-radius-missing` is a fixture string in `packages/client/ui-theme/tests/radius-styles.client.spec.ts` that proves the radius scanner reports an unknown radius token.
 
 ## Enforcement

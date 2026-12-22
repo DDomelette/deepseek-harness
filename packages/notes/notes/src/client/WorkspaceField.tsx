@@ -8,11 +8,11 @@
  * saves on the pick. A deployment that serves no native chooser gets the
  * in-card browser over the host's directory listing instead.
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NotesInjected } from './face.ts'
 import css from './WorkspaceField.module.css'
 
@@ -40,7 +40,7 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
    * Read one directory level into the card's browser.
    * @param path - the level to show, or null for the host's home directory.
    */
-  const readLevel = async (path: string | null): Promise<void> => {
+  const readLevel = useCallback(async (path: string | null): Promise<void> => {
     setReading(true)
     const level = await commands.listDirectories(path)
     setReading(false)
@@ -49,9 +49,9 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
     if (level === null) return
     setListed(level)
     setBrowsing('level')
-  }
+  }, [commands.listDirectories])
   /** Fill the directory field from the host's own chooser, or browse when it serves none. */
-  const browse = async (): Promise<void> => {
+  const browse = useCallback(async (): Promise<void> => {
     const chosen = await commands.pickDirectory()
     if (chosen.kind === 'picked') {
       setWorkspace(chosen.path)
@@ -61,7 +61,17 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
     }
     if (chosen.kind === 'cancelled') return
     await readLevel(null)
-  }
+  }, [commands.pickDirectory, commands.saveSettings, readLevel])
+  const startBrowse = useCallback((): void => { void browse() }, [browse])
+  const openLevel = useCallback((path: string): void => { void readLevel(path) }, [readLevel])
+  const showDrives = useCallback((): void => { setBrowsing('drives') }, [])
+  const closeBrowser = useCallback((): void => { setBrowsing('closed') }, [])
+  const chooseWorkspace = useCallback((path: string): void => {
+    setWorkspace(path)
+    // A level chosen in the browser is deliberate, like a native pick.
+    commands.saveSettings({ workspace: path })
+    setBrowsing('closed')
+  }, [commands.saveSettings])
   /**
    * Write the directory field. The field is free text, so it commits on blur
    * or Enter rather than on every keystroke; a blank-after-trim value unsets
@@ -92,7 +102,7 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
           className={css.browse}
           aria-label={t('settings.browse')}
           data-notes-browse
-          onClick={() => { void browse() }}
+          onClick={startBrowse}
         >
           {t('settings.browse')}
         </Button>
@@ -103,16 +113,11 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
           listed={listed}
           reading={reading}
           t={t}
-          open={(path) => { void readLevel(path) }}
-          showDrives={() => { setBrowsing('drives') }}
+          open={openLevel}
+          showDrives={showDrives}
           createDirectory={commands.createDirectory}
-          choose={() => {
-            setWorkspace(listed.path)
-            // A level chosen in the browser is deliberate, like a native pick.
-            commands.saveSettings({ workspace: listed.path })
-            setBrowsing('closed')
-          }}
-          close={() => { setBrowsing('closed') }}
+          onChoose={chooseWorkspace}
+          close={closeBrowser}
         />
       )}
     </>
@@ -134,13 +139,13 @@ export function WorkspaceField({ workspace: resolved, commands, t }: WorkspaceFi
  * @param props - the view, its level, the read state, navigations, and copy.
  * @returns the browser.
  */
-function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, close, createDirectory, t }: {
+function DirectoryBrowser({ view, listed, reading, open, showDrives, onChoose, close, createDirectory, t }: {
   readonly view: 'level' | 'drives'
   readonly listed: DirectoryListing
   readonly reading: boolean
   readonly open: (path: string) => void
   readonly showDrives: () => void
-  readonly choose: () => void
+  readonly onChoose: (path: string) => void
   readonly close: () => void
   readonly createDirectory: NotesInjected['createDirectory']
   readonly t: PropsLocale<'notes'>['t']
@@ -153,7 +158,7 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
   const [createError, setCreateError] = useState<'exists' | 'failed' | null>(null)
   const [busy, setBusy] = useState(false)
   /** Create the named child under the level in view and step into it. */
-  const create = async (): Promise<void> => {
+  const create = useCallback(async (): Promise<void> => {
     const trimmed = name.trim()
     if (trimmed === '' || busy) return
     setBusy(true)
@@ -167,7 +172,13 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
     setCreating(false)
     setName('')
     open(created.path)
-  }
+  }, [busy, createDirectory, listed.path, name, open])
+  const startCreate = useCallback((): void => { void create() }, [create])
+  const startNewFolder = useCallback((): void => {
+    setCreateError(null)
+    setCreating(true)
+  }, [])
+  const choose = useCallback((): void => { onChoose(listed.path) }, [listed.path, onChoose])
   return (
     <div className={css.browser} data-notes-browser>
       <p className={css.browserPath} data-notes-browser-path>
@@ -195,7 +206,7 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
             className={css.browse}
             data-notes-new-folder-create
             disabled={name.trim() === '' || busy}
-            onClick={() => { void create() }}
+            onClick={startCreate}
           >
             {t('settings.folderCreate')}
           </Button>
@@ -223,15 +234,7 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
       <div className={css.browserActions}>
         {/* Up one level, or on to the volumes where this level is a root. */}
         {view === 'level' && parent !== undefined && (
-          <Button
-            size="sm"
-            variant="outline"
-            data-notes-browse-up
-            disabled={reading}
-            onClick={() => { open(parent.path) }}
-          >
-            {t('settings.browseUp')}
-          </Button>
+          <UpButton path={parent.path} open={open} reading={reading} t={t} />
         )}
         {view === 'level' && parent === undefined && drives.length > 0 && (
           <Button
@@ -249,10 +252,7 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
             size="sm"
             variant="outline"
             data-notes-browse-new-folder
-            onClick={() => {
-              setCreateError(null)
-              setCreating(true)
-            }}
+            onClick={startNewFolder}
           >
             {t('settings.browseNewFolder')}
           </Button>
@@ -267,5 +267,26 @@ function DirectoryBrowser({ view, listed, reading, open, showDrives, choose, clo
         </Button>
       </div>
     </div>
+  )
+}
+
+/** The browser's control for stepping up to the parent level. */
+function UpButton({ path, open, reading, t }: {
+  readonly path: string
+  readonly open: (path: string) => void
+  readonly reading: boolean
+  readonly t: PropsLocale<'notes'>['t']
+}): ReactNode {
+  const up = useCallback((): void => { open(path) }, [open, path])
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      data-notes-browse-up
+      disabled={reading}
+      onClick={up}
+    >
+      {t('settings.browseUp')}
+    </Button>
   )
 }

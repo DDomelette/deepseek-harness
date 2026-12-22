@@ -63,7 +63,6 @@ Fiber states map onto the public phase vocabulary, with `disposed` folding into 
 |---|---|
 | [`src/index.ts`](src/index.ts) | `PluginInventoryGateway`: the `pluginInventory` Remote service and the Loader projection |
 | [`src/types.ts`](src/types.ts) | Public payload types: `PluginInventoryEntry`, `PluginInventorySnapshot`, `PluginFiberPhase` |
-| — | No runtime invariant companion is published; every snapshot is projected directly from Loader-owned state. |
 
 Typert generates the Host and Client Remote artifacts exposed by `./typert` and `./remote`.
 
@@ -74,11 +73,11 @@ Typert generates the Host and Client Remote artifacts exposed by `./typert` and 
 <a id="further-exploration"></a>
 ## Further Exploration
 
-Read these when the inventory contract is not enough: how the Remote reaches clients, then the Loader it projects and the surface that renders it.
+Read these when the inventory contract is not enough: how the Remote reaches clients, then the Loader it projects and the page that reads it.
 
 - [Remote assembly](../../api/remotes/README.md) — how clients consume `pluginInventory/list` without importing the Host implementation.
 - [Cordis plugin loader](../../../vendor/loader/README.md) — the Loader whose entries this package projects.
-- [Plugin inventory settings surface](../../client/ui-settings-plugin-inventory/README.md) — the browser-side projection that renders the inventory.
+- [Plugin manager page](../../client/ui-plugin-manager/README.md) — the Web Plugins page, which asks the inventory whether the Host manages a profile after a `pluginManager` read fails.
 
 -----
 

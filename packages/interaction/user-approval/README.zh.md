@@ -96,10 +96,9 @@ kind: "package-reference"
 <a id="further-exploration"></a>
 ## 进一步探索
 
-当包级约定不够用时阅读以下页面。它们从审批词汇逐步进入消费方与设计依据。
+当包级约定不够用时阅读以下页面。它们从审批词汇逐步进入消费方与同组交互包。
 
 - [审批子系统参考](../../../docs/subsystems/approval.zh.md)——共享的请求／结果词汇与 `ctx.approval` 的 Cordis 接口面。
-- [审批 seam Agent Note](../../../.agents/notes/implemented/feature/2026-07-06-approval-seam.zh.md)——该 seam 的设计依据。
 - [沙箱 参考](../../shell/tool-bash/README.zh.md)——沙箱 bash 工具如何为升权重试消费审批。
 - [交互组映射](../README.zh.md)——相邻的权限预设与问答包。
 
@@ -176,5 +175,3 @@ The user changed the approval policy from "ask the user for approval" to "never 
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。服务把每个请求交由 `approval/request` waterfall 分发，并追加 `approval/asked`／`approval/decided` 事件对；决定由所组合的应答者持有，审计记录由发起请求的会话审计日志持有。

@@ -27,6 +27,8 @@ kind: "package-reference"
 
 与语音服务定义和 Typert 组合。`maxAudioBytes` 与 `maxDurationSeconds` 限制接收的录音。浏览器 UI 启用时挂载本包生成的 `/remote` 贡献。
 
+Provider 失败时返回 `speech/transcription-failed`；Provider 抛出 `SpeechTranscriptionError` 时，详情的 `code` 携带其 `SpeechFailureCode`，`reason` 保留 Host 诊断信息。
+
 `prepare(providerId, { downloadSource })` 将公布的一个下载源转发给提供方，省略时保留其配置策略。目录通过 `downloadSources` 提供选择器选项。提供方拒绝不可用的源，以及对进行中任务的源变更。
 
 -----
@@ -78,5 +80,3 @@ kind: "package-reference"
 无。
 
 </details>
-
-**运行时不变式：** 不发布伴生入口。这个服务定义把 `ctx.speechToText` 投射到已鉴权的网关上；语音能力持有提供方就绪状态与准备任务，网关持有鉴权与取消传输，录音绝不进入会话日志。

@@ -5,9 +5,9 @@ import clsx from 'clsx'
  * the injected `addServer` and the tab returns to the roster on acceptance.
  */
 
-import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useCallback, useMemo, useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpLocaleKey } from './locales.ts'
 import {
   DEFAULT_RECONNECT_FORM, parseReconnect,
@@ -151,7 +151,7 @@ export function AddServerForm({ existingNames, addServer, t, onDone, onCancel }:
   const ready = useMemo(() => readyDraft(state, existingNames), [state, existingNames])
   const blocked = 'error' in ready ? ready.error : null
 
-  const submit = (): void => {
+  const submit = useCallback((): void => {
     // The save button is disabled while busy or blocked; this guards a racing
     // click that lands before the next render paints the disabled state.
     /* v8 ignore next -- defensive race guard behind the disabled button */
@@ -172,7 +172,12 @@ export function AddServerForm({ existingNames, addServer, t, onDone, onCancel }:
         setSaveError('saveFailed')
       },
     )
-  }
+  }, [addServer, busy, onDone, ready])
+
+  const handleNameChange = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    const name = event.currentTarget.value
+    setState(prev => ({ ...prev, name }))
+  }, [])
 
   return (
     <div className={clsx(css.form)}>
@@ -193,10 +198,7 @@ export function AddServerForm({ existingNames, addServer, t, onDone, onCancel }:
       </div>
       <label className={clsx(css.field)} htmlFor="mcp-server-name">
         <span className={clsx(css.fieldLabel)}>{t('serverNameLabel')}</span>
-        <Input className={clsx(css.fieldInput)} id="mcp-server-name" value={state.name} onChange={(event) => {
-          const name = event.currentTarget.value
-          setState(prev => ({ ...prev, name }))
-        }} placeholder={t('serverNamePlaceholder')} />
+        <Input className={clsx(css.fieldInput)} id="mcp-server-name" value={state.name} onChange={handleNameChange} placeholder={t('serverNamePlaceholder')} />
       </label>
       <ServerFormFields
         transport={state.transport}

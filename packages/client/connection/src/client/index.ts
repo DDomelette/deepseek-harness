@@ -8,11 +8,12 @@ import {
   type ConnectionSinks,
   type ConnectionState,
 } from './connection.ts'
-import { createFixtureConnectionRpc } from './fixture.ts'
-import { ConnectionHttpError, createWebConnectionRpc, type RpcFetch, type RpcStreamOpen } from './rpc.ts'
+import { createWebConnectionRpc, type RpcFetch, type RpcStreamOpen } from './rpc.ts'
 import { isLoopbackHostname } from '../loopback-hostname.ts'
 import type { ClientConnectionRpc } from '../rpc.ts'
 import { resolveConnectionConfig } from '../recovery-config.ts'
+import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
+import type { ConnectionConfig } from '../types.ts'
 import type { ConnectionInteractions } from '../connect-protocol.ts'
 import { openConnectionWebSocket, type ConnectionWebSocket, type ConnectionWebSocketFactory } from './socket.ts'
 
@@ -173,7 +174,6 @@ export interface ClientTransportHooks {
 /** Page global carrying {@link ClientTransportHooks}; absent in the served web app. */
 interface ClientTransportGlobal {
   __DSH_TRANSPORT__?: ClientTransportHooks
-  __DSH_CONNECTION_RECOVERY__?: unknown
 }
 
 /** Browser location fields used to classify loopback authority. */
@@ -283,31 +283,22 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
   const transport = options.transport
   const recovery = options.recovery ?? {}
   const interactions = options.interactions ?? (pageLocation === undefined ? 'none' : 'answer')
-  const created = transport?.rpc ?? createWebConnectionRpc(transport?.fetch, transport?.openStream)
+  /** Status of the last refused unary call, the only HTTP evidence a failed upgrade lacks. */
+  let refusedStatus: number | undefined
+  const created = transport?.rpc ?? createWebConnectionRpc(transport?.fetch, transport?.openStream, {
+    onSuccess: () => { refusedStatus = undefined },
+    onHttpFailure: (status) => { refusedStatus = status },
+  })
+  // RPC semantics are unchanged; the record is what lets a failed generation tell
+  // an expired session (401) from an unreachable Host, since a rejected WebSocket
+  // upgrade reaches the client as an opaque connection error.
+  const rpc = created
   let generationSource: ConnectionGenerationSource | undefined
   let owner: ConnectionOwner | undefined
   let generationId = 0
   let generation: ConnectionGeneration | undefined
   let state: ConnectionState | undefined
   let failure: ConnectionFailure | undefined
-  /** Status of the last refused unary call, the only HTTP evidence a failed upgrade lacks. */
-  let refusedStatus: number | undefined
-  // RPC semantics are unchanged; the record is what lets a failed generation tell
-  // an expired session (401) from an unreachable Host, since a rejected WebSocket
-  // upgrade reaches the client as an opaque connection error.
-  const rpc: ClientConnectionRpc = {
-    ...created,
-    async call(channel, endpoint, payload, signal) {
-      try {
-        const result = await created.call(channel, endpoint, payload, signal)
-        refusedStatus = undefined
-        return result
-      } catch (error) {
-        refusedStatus = error instanceof ConnectionHttpError ? error.status : refusedStatus
-        throw error
-      }
-    },
-  }
   const generationListeners = new Set<() => void>()
   const stateListeners = new Set<() => void>()
   const failureListeners = new Set<() => void>()
@@ -424,7 +415,10 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
           sinks.onFailure?.(error)
         },
       }, { ...recovery, ...config })
-      const current = { token, source, controller, stopNetworkWatch: watchBrowserNetwork(controller) }
+      const current = {
+        token, source, controller,
+        stopNetworkWatch: controller.followsBrowserNetwork ? watchBrowserNetwork(controller) : () => {},
+      }
       owner = current
       controller.start()
       return {
@@ -438,18 +432,15 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
 /**
  * Client plugin body: install ctx.connection from the page's carriers and location.
  * @param ctx - client Cordis context.
+ * @param config - Host-synced recovery timing, read once here; an absent value uses the recovery defaults.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: Context, config: SyncedConfig<ConnectionConfig>): void {
   const globals = globalThis as ClientTransportGlobal
   const pageLocation = typeof location === 'undefined' ? undefined : location
-  const declared = globals.__DSH_TRANSPORT__
-  // A page without a carrier can select the recorded fixture Host with `?fixture`.
-  const transport = declared === undefined && pageLocation !== undefined && new URLSearchParams(pageLocation.search).has('fixture')
-    ? { rpc: createFixtureConnectionRpc() }
-    : declared
+  const transport = globals.__DSH_TRANSPORT__
   installConnection(ctx, {
     ...(transport === undefined ? {} : { transport }),
-    recovery: resolveConnectionConfig(globals.__DSH_CONNECTION_RECOVERY__),
+    recovery: resolveConnectionConfig(config.recovery.get()),
     ...(pageLocation === undefined ? {} : { location: pageLocation }),
   })
 }

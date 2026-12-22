@@ -1,13 +1,14 @@
 /**
- * Client-safe recursive catalog rows, the complete direct-child catalog the
- * browser reads, and browser continuation requests, receipts, and failures.
+ * Client-safe recursive catalog rows and browser continuation requests,
+ * receipts, and failures.
  *
  * @module @deepseek-ai/dsh-subagent/control-types
  */
 
+import type { ModelSelection } from '@deepseek-ai/dsh-agent/types'
 import type { PromptContentPart } from '@deepseek-ai/dsh-attachment/types'
 import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { KnownSubagentCatalogFields } from './projection-types.ts'
 // Type-only: the Workspace registry's archive-admission family map this runtime merges `subagent` into.
@@ -58,12 +59,6 @@ export type SubagentListEntry =
     readonly reason: 'corrupt' | 'unsupported' | 'unavailable'
   }
 
-/** Complete direct-child catalog plus the delivery-time parent availability hint. */
-export interface SubagentCatalog {
-  readonly entries: readonly SubagentListEntry[]
-  readonly parentAvailable: boolean
-}
-
 /** Durable parent/child browsing address; unknown mode is resolved when child history is read. */
 export type SubagentAddress =
   & {
@@ -106,9 +101,22 @@ export interface SubagentInterruptReceipt {
   readonly accepted: true
 }
 
+/** Complete human-selected model choice for a continuable child. */
+export interface SubagentSelectModelRequest {
+  readonly childSessionId: SessionId
+  readonly provider: string
+  readonly model: string
+  /** Omission clears an explicit effort and uses the selected model's default. */
+  readonly reasoningEffort?: string
+}
+
+/** Choice returned after the child's persistence barrier confirms it. */
+export interface SubagentSelectModelReceipt {
+  readonly selected: ModelSelection
+}
+
 /**
- * Failure details the control surface answers with. Catalog reads, prompts,
- * and interrupts share this vocabulary with the Client Remote result.
+ * Subagent activity reported to Workspace archive admission.
  */
 declare module '@deepseek-ai/dsh-workspace/types' {
   interface SessionActivityKindMap {
@@ -129,7 +137,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'subagent/attachment-invalid': { readonly reason: string }
     /** The child exists but its inbox cannot admit the message now. */
     'subagent/delivery-unavailable': { readonly childSessionId: SessionId }
-    /** The deployment mounts no session-projection registry. */
-    'subagent/projections-unavailable': {}
+    /** The requested route or effort is unavailable; the previous choice is unchanged. */
+    'subagent/model-unavailable': { readonly childSessionId: SessionId }
+    /** The child cannot accept a model selection now. */
+    'subagent/model-selection-unavailable': { readonly childSessionId: SessionId }
+    /** Selection may have changed; reload child state before deciding whether to retry. */
+    'subagent/model-selection-unconfirmed': { readonly childSessionId: SessionId }
   }
 }

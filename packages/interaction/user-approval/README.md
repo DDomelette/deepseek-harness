@@ -96,10 +96,9 @@ The system-prompt contribution `approval:policy` states the complete current mea
 <a id="further-exploration"></a>
 ## Further Exploration
 
-Read these pages when the package-level contract is not enough. They move from the approval vocabulary to the consumers and the design rationale.
+Read these pages when the package-level contract is not enough. They move from the approval vocabulary to the consumers and sibling interaction packages.
 
 - [Approval subsystem reference](../../../docs/subsystems/approval.md) — the shared request/outcome vocabulary and the `ctx.approval` Cordis surface.
-- [Approval seam Agent Note](../../../.agents/notes/implemented/feature/2026-07-06-approval-seam.md) — design rationale for the seam.
 - [Sandbox reference](../../shell/tool-bash/README.md) — how the sandboxed bash tool consumes approvals for escalated retries.
 - [Interaction group map](../README.md) — adjacent permission preset and question packages.
 
@@ -176,5 +175,3 @@ These limits define when the seam is a poor fit or needs special composition car
 None.
 
 </details>
-
-**Runtime invariant:** No companion is published. The service dispatches each request through the `approval/request` waterfall and appends the `approval/asked`/`approval/decided` pair; composed answerers own the decision, and the requesting Session log owns the audit record.
